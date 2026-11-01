@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=17';
+import * as E from './engine.js?v=18';
 const { validate, arrange, addOptions, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -428,8 +428,8 @@ function render(prev) {
   $('#gCoin').textContent = v.me.coins || 0; $('#bHint').hidden = !(v.campaign || v.daily) || !(v.turn === v.me.seat && v.phase === 'play');
   if (prev && prev.me && (v.me.coins || 0) > (prev.me.coins || 0)) { const k = Object.keys(v.me.ev || {}).find((x) => (v.me.ev[x] || 0) > ((prev.me.ev || {})[x] || 0)); coinPop(v.me.coins - (prev.me.coins || 0), k && E.COIN_EV[k] ? E.COIN_EV[k].label : 'Dobra poteza'); }
   $('#scores').innerHTML = v.players.map((p) => `<span class="chip"><i style="background:${COLORS[p.seat]}">${ini(p.name)}</i>${esc(p.name)} <em>${p.score}</em></span>`).join('');
-  $('#deckN').textContent = v.deckCount + ' kart'; $('#disN').textContent = v.discardCount + ' kart';
-  const ds = $('#disStack'); ds.innerHTML = ''; for (let k = 0; k < Math.min(2, v.discardCount - 1); k++) { const b = document.createElement('div'); b.className = 'card blank'; ds.appendChild(b); } v.discard.forEach((c) => ds.appendChild(cardEl(c)));
+  $('#deckN').innerHTML = `<b>${v.deckCount}</b><span>${v.deckCount === 1 ? 'karta' : v.deckCount === 2 ? 'karti' : v.deckCount < 5 && v.deckCount > 0 ? 'karte' : 'kart'}</span>`; $('#disN').textContent = v.discardCount + ' kart';
+  const ds = $('#disStack'); ds.innerHTML = ''; for (let k = 0; k < Math.min(2, v.discardCount - 1); k++) { const b = document.createElement('div'); b.className = 'card blank'; ds.appendChild(b); } v.discard.forEach((c) => ds.appendChild(cardEl(c))); if (!v.discardCount) ds.innerHTML = '<div class="dis-empty"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 12l6 6 6-6"/></svg></div>';
   $('#bAll').hidden = !(myTurn && v.phase === 'draw' && v.discardCount > 1); $('#bAllN').textContent = v.discardCount;
   document.body.classList.toggle('no-timer', !!v.noTimer);
   const hot = myTurn && v.phase === 'draw'; $('#pDeck').classList.toggle('hot', hot); $('#pDis').classList.toggle('hot', hot); document.body.classList.toggle('need-draw', hot && !v.paused);
@@ -553,7 +553,15 @@ function showLog(auto) {
   const all = v.rounds; const tot = v.players.map((p) => p.score); const lead = Math.max(...tot);
   $('#pts').innerHTML = `<thead><tr><th>Runda</th>${v.players.map((p) => `<th class="num"><i class="dot" style="background:${COLORS[p.seat]}"></i>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${all.length ? all.map((r, i) => `<tr class="${i === all.length - 1 && v.phase === 'roundEnd' ? 'cur' : ''}"><td>${i + 1}</td>${r.map((n) => `<td class="num">${f(n)}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="5" class="small-note">Prva runda še teče.</td></tr>'}</tbody><tfoot><tr><td>Skupaj <small>/ ${v.goal}</small></td>${tot.map((n) => `<td class="num ${n === lead && all.length ? 'lead' : ''}">${n}</td>`).join('')}</tr></tfoot>`;
   const mini = (cs) => cs.length ? cs.map((c) => cardEl(c, 'xs').outerHTML).join('') : '<em>nič</em>';
-  $('#cards').innerHTML = re ? re.rows.map((r) => { const p = v.players[r.seat]; return `<div class="cr"><div class="cr-h"><i class="dot" style="background:${COLORS[r.seat]}"></i><b>${esc(p.name)}</b><span class="mono">${f(r.table)} miza · ${f(-r.hand)} roka</span><b class="cr-sum ${r.hand ? 'neg' : 'pos'}">${r.hand ? '-' + r.hand : '0'} v roki</b></div><div class="cr-l"><span class="mono">Miza</span><div class="cs">${mini(r.tableCards)}</div></div><div class="cr-l"><span class="mono">Roka</span><div class="cs">${mini(r.handCards)}</div></div></div>`; }).join('') : '<p class="small-note">Karte se pokažejo ob koncu runde.</p>';
+  const grpPts = (cs) => cs.reduce((s, x) => s + E.tableVal({ c: parse(x.c), as: x.as }), 0);
+  const gcards = (cs) => `<div class="cs">${cs.map((x) => cardEl(x.c, 'xs', x.as).outerHTML).join('')}</div>`;
+  const kk = (n) => (n === 1 ? 'karta' : n === 2 ? 'karti' : n < 5 ? 'karte' : 'kart');
+  if (re && re.rows.every((r) => r.melds)) $('#cards').innerHTML = re.rows.map((r) => { const p = v.players[r.seat]; const out = re.winner === r.seat; const tot = r.table - r.hand; const nm = (s) => { const n = v.players[s].name.replace(' (avtomatsko)', ''); return n.endsWith('a') ? n.slice(0, -1) + 'i' : n + 'u'; };
+    return `<div class="rr ${out ? 'rout' : ''}"><div class="rr-h"><span class="av" style="background:${COLORS[r.seat]}">${ini(p.name)}</span><b>${esc(p.name.replace(' (avtomatsko)', ''))}${r.seat === v.me.seat ? ' <small>(ti)</small>' : ''}</b>${out ? '<span class="rr-out">ven</span>' : ''}
+      <div class="rr-sum"><div class="pos"><small>miza</small><b>+${r.table}</b></div><div class="${r.hand ? 'neg' : ''}"><small>roka</small><b>${r.hand ? '-' + r.hand : '0'}</b></div><div class="rr-tot ${tot >= 0 ? 'pos' : 'neg'}"><small>runda</small><b>${tot >= 0 ? '+' : ''}${tot}</b></div></div></div>
+      <div class="rr-b"><div><div class="rr-l">Na mizi</div><div class="rr-ms">${r.melds.map((m) => `<div class="rg"><div class="rg-t">${esc(m.t)}<em>+${grpPts(m.cards)}</em></div>${gcards(m.cards)}</div>`).join('')}${r.give.map((g) => `<div class="rg give"><div class="rg-t">Dodal<em>+${grpPts(g.cards)}</em></div>${gcards(g.cards)}<div class="rg-to">k ${esc(nm(g.to))}</div></div>`).join('')}${!r.melds.length && !r.give.length ? '<em class="rr-none">nič položenega</em>' : ''}</div></div>
+      <div><div class="rr-l">V roki</div>${r.handCards.length ? `<div class="rh"><div class="rg-t">${r.handCards.length} ${kk(r.handCards.length)}<em>-${r.hand}</em></div>${gcards(r.handCards.map((c) => ({ c })))}</div>` : '<div class="rh empty">nič v roki ✓</div>'}</div></div></div>`; }).join('');
+  else $('#cards').innerHTML = re ? re.rows.map((r) => { const p = v.players[r.seat]; return `<div class="cr"><div class="cr-h"><i class="dot" style="background:${COLORS[r.seat]}"></i><b>${esc(p.name)}</b><span class="mono">${f(r.table)} miza · ${f(-r.hand)} roka</span><b class="cr-sum ${r.hand ? 'neg' : 'pos'}">${r.hand ? '-' + r.hand : '0'} v roki</b></div><div class="cr-l"><span class="mono">Miza</span><div class="cs">${mini(r.tableCards)}</div></div><div class="cr-l"><span class="mono">Roka</span><div class="cs">${mini(r.handCards)}</div></div></div>`; }).join('') : '<p class="small-note">Karte se pokažejo ob koncu runde.</p>';
   const rn = v.players.filter((p) => p.ready).length; $('#readyN').textContent = rn; $('#readyT').textContent = v.players.length;
   const inEnd = v.phase === 'roundEnd' && v.status === 'playing';
   $('#readys').innerHTML = inEnd ? v.players.map((p) => `<button class="ready ${p.ready ? 'on' : ''}" ${p.seat === v.me.seat && !p.ready ? 'data-me="1"' : 'disabled'}>${p.seat === v.me.seat ? 'Ti · Ready' : esc(p.name)}</button>`).join('') : '';

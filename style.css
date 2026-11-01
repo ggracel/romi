@@ -1034,3 +1034,61 @@ body:not(.mob) .hand{min-width:0;max-width:100%}
 #disN{display:none}
 @media (max-width:1240px){body:not(.mob) #bSize .szl{display:none}}
 .mob #bSize .szl{display:inline}
+
+/* v30: kupček na mizi (ležišče v blagu, vtisnjena puščica, število kart) */
+.center .pile{gap:0}
+.center .pile .lab{margin-bottom:16px}
+.center .pile .stack::before{content:"";position:absolute;inset:-3px;border-radius:calc(var(--cw) * .14);background:rgba(0,0,0,.16);box-shadow:inset 0 3px 9px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.06),0 1px 0 rgba(255,255,255,.05);pointer-events:none}
+#deckN{margin-top:12px;display:inline-flex;align-items:baseline;gap:5px;padding:3px 10px 3px 9px;border-radius:99px;background:rgba(0,0,0,.2);box-shadow:inset 0 1px 3px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.05)}
+#deckN b{font:700 12.5px var(--mono);color:rgba(255,255,255,.9);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#deckN span{font:600 9px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.45)}
+.mob #deckN{margin-top:6px;padding:2px 8px}.mob #deckN b{font-size:11px}.mob #deckN span{font-size:8px;letter-spacing:.1em}
+.dis-empty{position:absolute;inset:0;display:grid;place-items:center}
+.dis-empty svg{width:calc(var(--cw) * .42);height:calc(var(--cw) * .42);animation:disNudge 2.6s ease-in-out infinite}
+.dis-empty path{fill:none;stroke:rgba(0,0,0,.5);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(255,255,255,.14))}
+@keyframes disNudge{0%,100%{transform:translateY(-3px);opacity:.85}50%{transform:translateY(4px);opacity:1}}
+/* v30: karte te runde po kombinacijah */
+.log-card:has(#cards:not([hidden]) .rr){width:min(1060px,94vw);max-height:92dvh;overflow:auto}
+.rr{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.015);padding:12px 14px;margin-bottom:10px}
+.rr.rout{border-color:rgba(70,190,197,.35);background:rgba(70,190,197,.04)}
+.rr-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rr-h .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 10.5px var(--mono);color:#0d2c2e;flex:0 0 auto}
+.rr-h > b{font-size:15px}.rr-h > b small{font-weight:500;color:var(--mute);font-size:12px}
+.rr-out{font:700 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#0d2c2e;background:var(--teal);border-radius:99px;padding:2px 8px}
+.rr-sum{margin-left:auto;display:flex;align-items:center;gap:14px}
+.rr-sum > div{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.rr-sum small{font:600 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.rr-sum b{font:700 14px var(--mono)}
+.rr-sum .pos b{color:var(--pos)}.rr-sum .neg b{color:var(--bad)}
+.rr-tot{min-width:66px;padding-left:14px;border-left:1px solid var(--line)}.rr-tot b{font-size:20px!important}
+.rr-b{display:grid;grid-template-columns:1fr 210px;gap:14px;align-items:start}
+.rr-l{font:600 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.rr-ms{display:flex;flex-wrap:wrap;gap:8px}
+.rg,.rh{border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line);padding:6px 8px 8px}
+.rg.give{border-style:dashed;background:transparent}
+.rg-t{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px;font:600 11px var(--inter);color:var(--dim)}
+.rg-t em{font:700 11px var(--mono);font-style:normal;color:var(--pos)}
+.rg .cs,.rh .cs{display:flex}.rg .cs .card+.card,.rh .cs .card+.card{margin-left:-6px}
+.rg-to{font:600 10px var(--mono);color:var(--mute);margin-top:4px;text-align:center}
+.rh{background:rgba(232,120,138,.05);border-color:rgba(232,120,138,.22);min-height:70px}
+.rh .rg-t em{color:var(--bad)}
+.rh.empty{display:grid;place-items:center;color:var(--pos);font:600 12px var(--inter);background:rgba(95,211,154,.05);border-color:rgba(95,211,154,.25)}
+.rr-none{font-size:12px;color:var(--mute)}
+.mob .rr-h{flex-wrap:wrap}.mob .rr-sum{width:100%;margin-left:36px}.mob .rr-tot{margin-left:auto}
+.mob .rr-b{grid-template-columns:1fr}
+.rg .card,.rh .card{--cw:40px;--ch:56px}
+.rg .card .pips,.rg .card .face,.rg .card .ace,.rg .card .ix.b,.rh .card .pips,.rh .card .face,.rh .card .ace,.rh .card .ix.b{display:none}
+.rg .card .ix,.rh .card .ix{font-size:15px;left:5px;top:5px;font-weight:800}
+.rg .card .ix i,.rh .card .ix i{font-size:13px}
+.rg .card.joker .jk b{font-size:18px}.rg .card.joker .jl{font-size:7px;bottom:3px}
+.center{align-items:flex-start!important}
+.dis-empty path{stroke:rgba(255,255,255,.3);filter:drop-shadow(0 -1px 0 rgba(0,0,0,.55)) drop-shadow(0 1px 0 rgba(255,255,255,.06))}
+
+/* v30: glavni meni in ostali pogledi se na računalniku dajo scrollati (prej body overflow:hidden + višina 100vh = vsebina pod robom ni bila dosegljiva) */
+.lobby{display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+.lobby > .lobby-in{margin:auto 0;flex:0 0 auto}
+.mob .lobby{height:auto;min-height:100dvh;overflow:visible}
+.mob .lobby > .lobby-in{margin:0}
+.lg{height:100vh;height:100dvh;overflow-y:auto}
+.mob .lg{height:auto}
+.log-card{max-height:92dvh;overflow-y:auto}

@@ -345,7 +345,10 @@ function endRound(g, winnerSeat, now) {
     const tc = g.melds.flatMap((m) => m.cards).filter((x) => x.by === p.seat);
     const table = tc.reduce((a, x) => a + tableVal({ c: parse(x.c), as: x.as }), 0);
     const hand = p.hand.reduce((a, c) => a + val(parse(c)), 0);
-    return { seat: p.seat, table, hand, sum: table - hand, tableCards: tc.map((x) => x.c), handCards: [...p.hand] };
+    // po kombinacijah: svoje kombinacije (samo karte tega igralca) in karte, dodane drugim
+    const melds = g.melds.filter((m) => m.owner === p.seat).map((m) => { const v = validate(m.cards.map((x) => parse(x.c))); return { t: v ? v.label : 'Kombinacija', cards: m.cards.filter((x) => x.by === p.seat).map((x) => ({ c: x.c, as: x.as })) }; }).filter((x) => x.cards.length);
+    const give = g.melds.filter((m) => m.owner !== p.seat).map((m) => ({ to: m.owner, cards: m.cards.filter((x) => x.by === p.seat).map((x) => ({ c: x.c, as: x.as })) })).filter((x) => x.cards.length);
+    return { seat: p.seat, table, hand, sum: table - hand, tableCards: tc.map((x) => x.c), handCards: [...p.hand], melds, give };
   });
   rows.forEach((r) => { g.players[r.seat].score += r.sum; });
   g.rounds.push(rows.map((r) => r.sum));
