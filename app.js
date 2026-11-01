@@ -428,8 +428,8 @@ function render(prev) {
     const zm = z.querySelector('.zm'); const mine = v.melds.map((m, i) => [m, i]).filter(([m]) => m.owner === seat);
     if (!mine.length) zm.innerHTML = '<div class="none">' + (seat === v.me.seat ? 'Še nisi odprt. Izberi 3+ kart in klikni Položi.' : 'Še ni odprt') + '</div>';
     mine.forEach(([m, i]) => { const e = document.createElement('div'); e.className = 'meld'; e.dataset.mi = i; e.dataset.n = m.cards.length; const cs4 = m.cards.map((x) => parse(x.c)); const vv = validate(cs4); if (vv && vv.type === 'set' && m.cards.length === 4) e.classList.add('complete'); if (vv && vv.type === 'run' && m.cards.length >= 10) e.classList.add('complete');
-      const opt = myTurn && v.phase === 'play' && cs.length === 1 && (v.me.opened || true) ? addOptions(meldObj(m), cs[0]) : null; if (opt) e.classList.add('can');
-      m.cards.forEach((x, k) => { const ce = cardEl(x.c, x.by !== m.owner ? 'added' : '', x.as); if (S.flying && S.flying.has(x.c)) ce.style.visibility = 'hidden'; if (x.by !== m.owner) ce.style.setProperty('--who', COLORS[x.by]);
+      const opt = myTurn && v.phase === 'play' && cs.length === 1 && v.me.opened ? addOptions(meldObj(m), cs[0]) : null; if (opt) e.classList.add('can');
+      e.style.setProperty('--n', m.cards.length); e.appendChild(Object.assign(document.createElement('i'), { className: 'mbg' })); m.cards.forEach((x, k) => { const ce = cardEl(x.c, x.by !== m.owner ? 'added' : '', x.as); ce.style.setProperty('--i', k); if (S.flying && S.flying.has(x.c)) ce.style.visibility = 'hidden'; if (x.by !== m.owner) ce.style.setProperty('--who', COLORS[x.by]);
         if (opt && opt.swap === k) { ce.classList.add('swap'); const sp = document.createElement('button'); sp.className = 'pad sw'; sp.dataset.side = 'swap'; sp.innerHTML = '⇄<small>zamenjaj</small>'; sp.onclick = (ev) => { ev.stopPropagation(); doAdd(i, 'swap'); }; ce.appendChild(sp); }
         e.appendChild(ce); });
       if (opt && opt.swap !== undefined) { e.classList.add('swapable'); e.onclick = () => doAdd(i, 'swap'); }
@@ -449,8 +449,9 @@ function render(prev) {
   // predogled
   const pv = $('#prev');
   if (cs.length >= 2) { const arr = arrange(cs, val3); pv.className = 'prev on ' + (val3 ? '' : 'bad');
-    pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : `<span class="lab">Ni veljavno</span>` + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join(''); }
+    pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : `<span class="lab">Ni veljavno</span>` + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join('') + (myTurn && v.phase === 'play' && v.melds.length ? '<span class="tipx">Za dodajanje k mizi označi po eno karto</span>' : ''); }
   else if (myTurn && v.phase === 'draw') { pv.className = 'prev on draw'; pv.innerHTML = '<span class="lab">Najprej povleci</span><span class="dh">Tapni kup ali odložene ↑</span>'; }
+  else if (myTurn && v.phase === 'play' && !cs.length && v.me.opened && v.melds.length) { pv.className = 'prev on tip'; pv.innerHTML = '<span class="dh">Za dodajanje k mizi označi po eno karto</span>'; }
   else pv.className = 'prev';
   const keep = v.turnsInRound < v.playersCount ? 2 : 1;
   const canLay = myTurn && v.phase === 'play' && val3 && v.me.hand.length - cs.length >= keep;

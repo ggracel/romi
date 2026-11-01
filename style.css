@@ -975,3 +975,34 @@ body:not(.mob) .hand{justify-content:safe center;overflow-x:auto;overflow-y:hidd
 .mob #btnSize{display:none}
 body:not(.mob) .hand-wrap{min-width:0;flex:1 1 auto;max-width:100%}
 body:not(.mob) .hand{min-width:0;max-width:100%}
+
+/* v26: stisnjena kombinacija se ob prehodu z miško razpre (samo naprave z miško); okvir se razširi skupaj s kartami */
+@media (hover:hover) and (pointer:fine){
+  body:not(.mob) .meld{--mc:60px;--sp:.3;--a:calc((var(--n,1) - 1) / 2);isolation:isolate;background:transparent!important;border-color:transparent!important;transform:none!important}
+  body:not(.mob) .z-left .meld{--a:0}
+  body:not(.mob) .z-right .meld{--a:calc(var(--n,1) - 1)}
+  body:not(.mob) .meld[data-n="3"],body:not(.mob) .meld[data-n="4"]{--sp:.18}
+  body:not(.mob) .meld[data-n="5"],body:not(.mob) .meld[data-n="6"]{--sp:.36}
+  body:not(.mob) .meld[data-n="7"],body:not(.mob) .meld[data-n="8"]{--sp:.42}
+  body:not(.mob) .meld[data-n="9"],body:not(.mob) .meld[data-n="10"],body:not(.mob) .meld[data-n="11"],body:not(.mob) .meld[data-n="12"],body:not(.mob) .meld[data-n="13"]{--sp:.48}
+  /* okvir je zdaj ločen sloj za kartami, da se lahko animirano razširi */
+  .meld > .mbg{display:none}
+  body:not(.mob) .meld > .mbg{display:block;position:absolute;z-index:-1;left:0;right:0;top:0;bottom:0;border-radius:12px;background:rgba(20,17,18,.72);border:1px solid var(--line);backdrop-filter:blur(4px);pointer-events:none;
+    transition:left .32s cubic-bezier(.2,.9,.25,1.1),right .32s cubic-bezier(.2,.9,.25,1.1),top .32s,bottom .32s,border-color .18s,background .18s,box-shadow .3s}
+  body:not(.mob) .meld.can > .mbg{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim)}
+  body:not(.mob) .meld.can.drop-over > .mbg{background:rgba(70,190,197,.14)}
+  body:not(.mob) .meld.complete > .mbg{background:rgba(70,190,197,.06);border-color:transparent}
+  body:not(.mob) .meld.complete::before{transition:opacity .2s}
+  body:not(.mob) .meld.complete:hover::before{opacity:0}
+  body:not(.mob) .meld:hover{z-index:20}
+  body:not(.mob) .meld:hover > .mbg{left:calc(var(--a) * var(--mc) * var(--sp) * -1 - 8px);right:calc((var(--n,1) - 1 - var(--a)) * var(--mc) * var(--sp) * -1 - 8px);top:-8px;bottom:-5px;border-color:var(--teal);background:rgba(16,30,31,.92);box-shadow:0 14px 30px rgba(0,0,0,.45)}
+  body:not(.mob) .meld .card{transition:transform .32s cubic-bezier(.2,.9,.25,1.15),box-shadow .25s,opacity .2s}
+  body:not(.mob) .meld:hover .card{transform:translateX(calc((var(--i,0) - var(--a)) * var(--mc) * var(--sp))) translateY(-3px) scale(1.05);box-shadow:0 8px 18px rgba(0,0,0,.4)}
+  body:not(.mob) .meld:hover .card.added{opacity:1}
+}
+
+/* v27: subtilen namig za dodajanje */
+.prev.tip{background:rgba(20,17,18,.55);border-color:transparent;padding:4px 10px}
+.prev.tip .dh{font-size:11.5px;color:var(--mute)}
+.prev .tipx{font-size:11px;color:var(--mute);margin-left:6px;padding-left:8px;border-left:1px solid var(--line2);white-space:nowrap}
+.mob .prev .tipx{display:none}
