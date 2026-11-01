@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=16';
+import * as E from './engine.js?v=17';
 const { validate, arrange, addOptions, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -97,7 +97,7 @@ if (!MOCK) {
     const g = M.game; if (!g) throw new Error('Igra še ni začeta.');
     if (body.action === 'quit') { E.quit(g, 0, now); M.players = M.players.filter((p) => p.user_id !== 'me'); notify(); return { quit: true }; }
     if (body.action === 'hint') { if (M.wallet.coins < 20) throw new Error('Za namig rabiš 20 cekinov.'); const h = E.findHint(g, 0); if (h) M.wallet.coins -= 20; return { hint: h, view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
-    if (body.action === 'pause') { g.paused = true; g.pausedAt = now; } else if (body.action === 'resume') { g.turnStarted += now - g.pausedAt; g.paused = false; botPlay(); }
+    if (body.action === 'pause') { g.paused = true; g.pausedAt = now; } else if (body.action === 'resume') { g.turnStarted += now - g.pausedAt; g.pausedMs = (g.pausedMs || 0) + (now - g.pausedAt); g.paused = false; botPlay(); }
     else if (body.action === 'view' || body.action === 'tick') { if (E.checkTimeout(g, now)) { botPlay(); notify(); } mockAward(g); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
     else { if (E.checkTimeout(g, now)) { botPlay(); throw new Error('Čas je potekel, poteza je bila odigrana samodejno.'); } E.act(g, 0, { type: body.action, ...body }, now); if (body.action === 'discard') botPlay(); if (g.phase === 'roundEnd') botsReady(); }
     mockAward(g); notify(); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; };
@@ -390,7 +390,19 @@ function seatMap() { // moj sedež spodaj, ostali v smeri urinega kazalca: levo,
   const map = { me }; zones.forEach((z, i) => (map[z] = order[i])); return map;
 }
 function turnLeft() { const v = S.view; if (!v) return 0; if (v.paused) return Math.max(0, Math.ceil((v.turnTime * 1000 - (v.pausedAt || 0)) / 1000)); return Math.max(0, Math.ceil((v.turnTime * 1000 - (Date.now() - S.offset - v.turnStarted)) / 1000)); }
+/* čas igre: teče samo med igranjem, ob pavzi in shranjeni igri obstane */
+const fmtPlay = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; const p = (n) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`; };
+function gameClock() {
+  const el = $('#gTime'); const v = S.view; if (!el) return; if (!v || v.playMs == null) { el.hidden = true; return; } el.hidden = false;
+  const run = !!v.playRun; const s = (v.playMs + (run ? Math.max(0, Date.now() - S.offset - v.now) : 0)) / 1000;
+  el.classList.toggle('paused', !!v.paused && v.status === 'playing'); el.classList.toggle('run', run);
+  const t = el.querySelector('.time'); const str = fmtPlay(s); if (t.dataset.v === str) return; const old = t.dataset.v || '';
+  if (old.length !== str.length) t.innerHTML = [...str].map((ch) => (ch === ':' ? '<i class="sep">:</i>' : `<span class="d"><span>${ch}</span></span>`)).join('');
+  else [...str].forEach((ch, i) => { if (ch === ':' || ch === old[i]) return; const d = t.children[i]; const cur = d.querySelector('span:not(.out)'); const n = document.createElement('span'); n.textContent = ch; n.className = 'in'; d.appendChild(n); requestAnimationFrame(() => { n.className = ''; if (cur) { cur.className = 'out'; setTimeout(() => cur.remove(), 460); } }); });
+  t.dataset.v = str; const sec = Math.floor(s) % 60; el.querySelector('.hand').style.transform = `rotate(${sec * 6}deg)`; el.querySelector('.prog').style.strokeDashoffset = 32.7 * (1 - sec / 60);
+}
 function tickTimer() {
+  gameClock();
   const v = S.view; if (!v || v.phase === 'roundEnd' || v.status !== 'playing') { document.body.classList.remove('hurry', 'hurry2'); return; }
   const left = v.paused ? Math.ceil((v.turnTime * 1000 - (v.pausedAtLeft || 0)) / 1000) : turnLeft();
   $$('[data-timer]').forEach((e) => { e.textContent = left; e.style.setProperty('--p', left / v.turnTime); });
@@ -782,7 +794,7 @@ function renderHist() {
   $('#hList').innerHTML = L.map((g) => { const r = myRes(g); const open = S.histOpen === g.id; const n = g.players.length;
     const rows = (g.rounds || []).map((rd, i) => `<tr><td>${i + 1}</td>${g.players.map((p) => `<td class="${rd[p.seat] > 0 ? 'pos' : rd[p.seat] < 0 ? 'neg' : ''}">${g.outs && g.outs[i] === p.seat ? '<i class="out" title="šel ven"></i>' : ''}${rd[p.seat] > 0 ? '+' : ''}${rd[p.seat] ?? ''}</td>`).join('')}</tr>`).join('');
     const tbl = `<div class="hdet"><table class="htbl"><thead><tr><th>Runda</th>${g.players.map((p) => `<th><i style="background:${COLORS[p.seat]}"></i>${esc(p.name)}${p.id === S.user.id ? ' (ti)' : ''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Skupaj</td>${g.players.map((p) => `<td>${p.score}</td>`).join('')}</tr></tfoot></table>${g.outs ? '<small class="small-note"><i class="out"></i> je šel ven v tej rundi</small>' : ''}${!g.is_natural ? '<small class="small-note">Igro je admin končal pred ciljem.</small>' : ''}</div>`;
-    return `<article class="hg ${open ? 'open' : ''} ${r.won ? 'won' : ''}" data-h="${g.id}"><button class="hg-h"><span class="hg-pl"><b>${r.place || '-'}.</b><small>mesto</small></span><span class="hg-t"><b>${esc(g.name || H_KIND[g.kind])}</b><small>${fmtWhen(g.finished_at)} · <span class="kt k-${g.kind}">${H_KIND[g.kind] || ''}</span> · ${(g.rounds || []).length} ${(g.rounds || []).length === 1 ? 'runda' : (g.rounds || []).length === 2 ? 'rundi' : (g.rounds || []).length < 5 ? 'runde' : 'rund'}</small></span><span class="hg-ps">${r.order.map((p) => `<span class="chip ${p.id === S.user.id ? 'you' : ''}"><i style="background:${COLORS[p.seat]}">${ini(p.name)}</i>${esc(p.name)} <em>${p.score}</em>${g.winner === p.seat ? ' <span class="crown">★</span>' : ''}</span>`).join('')}</span><span class="hg-c">${r.me && r.me.coins ? `<span class="coin">Q</span>+${r.me.coins}` : ''}</span><span class="hg-x">⌄</span></button>${open ? tbl : ''}</article>`; }).join('');
+    return `<article class="hg ${open ? 'open' : ''} ${r.won ? 'won' : ''}" data-h="${g.id}"><button class="hg-h"><span class="hg-pl"><b>${r.place || '-'}.</b><small>mesto</small></span><span class="hg-t"><b>${esc(g.name || H_KIND[g.kind])}</b><small>${fmtWhen(g.finished_at)} · <span class="kt k-${g.kind}">${H_KIND[g.kind] || ''}</span> ${g.dur_s ? ' · ' + (g.dur_s >= 3600 ? Math.floor(g.dur_s / 3600) + ' h ' + Math.round((g.dur_s % 3600) / 60) + ' min' : Math.max(1, Math.round(g.dur_s / 60)) + ' min') : ''} · ${(g.rounds || []).length} ${(g.rounds || []).length === 1 ? 'runda' : (g.rounds || []).length === 2 ? 'rundi' : (g.rounds || []).length < 5 ? 'runde' : 'rund'}</small></span><span class="hg-ps">${r.order.map((p) => `<span class="chip ${p.id === S.user.id ? 'you' : ''}"><i style="background:${COLORS[p.seat]}">${ini(p.name)}</i>${esc(p.name)} <em>${p.score}</em>${g.winner === p.seat ? ' <span class="crown">★</span>' : ''}</span>`).join('')}</span><span class="hg-c">${r.me && r.me.coins ? `<span class="coin">Q</span>+${r.me.coins}` : ''}</span><span class="hg-x">⌄</span></button>${open ? tbl : ''}</article>`; }).join('');
   $$('#hList .hg-h').forEach((b) => (b.onclick = () => { const id = b.parentElement.dataset.h; S.histOpen = S.histOpen === id ? null : id; renderHist(); }));
 }
 $('#btnHist').onclick = () => openHist();

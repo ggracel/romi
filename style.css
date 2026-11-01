@@ -484,7 +484,7 @@ body.mob.tab{--mw:44px}
 .mob .top{padding:8px 12px;gap:10px}
 .mob .brand-t.sm{font-size:16px}
 .mob .room-tag{gap:10px;font-size:12px;flex:1;justify-content:center;min-width:0}
-.mob .room-tag span:first-child{display:none}
+.mob .room-tag > span:first-child{display:none}
 .mob .mnu{display:inline-flex;padding:7px 12px;font-size:16px;line-height:1;border-radius:11px}
 .mob .scores{display:none}
 .mob.menu-open .menu-shade{display:block;position:fixed;inset:0;z-index:62;background:rgba(8,6,7,.6);backdrop-filter:blur(4px)}
@@ -866,13 +866,13 @@ body.t-grafit.mob[data-screen=game] #bg::after{opacity:0}
 .room.saved .dl{font:600 11.5px var(--mono);color:var(--warn)}
 /* glava igre: gumbi in podatki v eni vrstici */
 body:not(.mob) .top{gap:14px}
-body:not(.mob) .top .btn,body:not(.mob) .room-tag span{white-space:nowrap}
+body:not(.mob) .top .btn,body:not(.mob) .room-tag > span{white-space:nowrap}
 body:not(.mob) .room-tag{gap:12px;min-width:0;flex:0 1 auto}
-body:not(.mob) .room-tag span:first-child{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+body:not(.mob) .room-tag > span:first-child{max-width:180px;overflow:hidden;text-overflow:ellipsis}
 body:not(.mob) .scores{min-width:0;align-items:center}
 body:not(.mob) #scores{min-width:0;overflow:hidden}
 @media (max-width:1460px){body:not(.mob) #scores .chip{padding-right:8px}body:not(.mob) #scores .chip em{display:none}}
-@media (max-width:1280px){body:not(.mob) #scores{display:none!important}}
+@media (max-width:1680px){body:not(.mob) #scores{display:none!important}}
 @media (max-width:420px){.mob .rd .ok{display:none}.mob .rd.got{background:rgba(90,216,174,.08)}}
 
 /* v21: večje polje za odlaganje med vlečenjem */
@@ -1006,3 +1006,31 @@ body:not(.mob) .hand{min-width:0;max-width:100%}
 .prev.tip .dh{font-size:11.5px;color:var(--mute)}
 .prev .tipx{font-size:11px;color:var(--mute);margin-left:6px;padding-left:8px;border-left:1px solid var(--line2);white-space:nowrap}
 .mob .prev .tipx{display:none}
+
+/* v29: čas igre */
+.gt{--c:var(--teal);display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px 0 5px;border-radius:99px;background:rgba(70,190,197,.07);border:1px solid rgba(70,190,197,.28);color:var(--fg);position:relative;transition:background .3s,border-color .3s}
+.gt[hidden]{display:none}
+.gt svg{width:17px;height:17px;flex:0 0 auto;overflow:visible}
+.gt .rim{fill:none;stroke:var(--c);stroke-width:1.6;opacity:.9;transition:stroke .3s}
+.gt .prog{fill:none;stroke:var(--c);stroke-width:1.6;stroke-linecap:round;opacity:.35;transform:rotate(-90deg);transform-origin:9px 9px;transition:stroke .3s,stroke-dashoffset .4s}
+.gt .hand{stroke:var(--c);stroke-width:1.8;stroke-linecap:round;transform-origin:9px 9px;transition:stroke .3s,transform .4s cubic-bezier(.3,1.4,.5,1)}
+.gt .dot{fill:var(--c);transition:fill .3s}
+.gt .time{display:flex;font:600 12.5px var(--mono);letter-spacing:.02em;line-height:1;color:var(--fg)}
+.gt .d{position:relative;display:inline-block;width:.62em;height:1.05em;overflow:hidden;text-align:center}
+.gt .d span{position:absolute;left:0;right:0;top:0;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .35s}
+.gt .d span.out{transform:translateY(-110%);opacity:0}.gt .d span.in{transform:translateY(110%);opacity:0}
+.gt .sep{font-style:normal;width:.42em;text-align:center;opacity:.55}
+.gt.run .sep{animation:gtBlink 2s steps(1) infinite}
+@keyframes gtBlink{50%{opacity:.2}}
+.gt .lbl{display:none;font:700 9px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--warn);margin-left:2px}
+@property --gang{syntax:'<angle>';inherits:false;initial-value:0deg}
+.gt.run::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:conic-gradient(from var(--gang),transparent 0 80%,rgba(70,190,197,.75) 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gtSpin 6s linear infinite;pointer-events:none}
+@keyframes gtSpin{to{--gang:360deg}}
+.gt.paused{--c:var(--warn);background:rgba(229,184,74,.08);border-color:rgba(229,184,74,.35);animation:gtPulse 1.8s ease-in-out infinite}
+.gt.paused .lbl{display:inline}
+@keyframes gtPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,184,74,0)}50%{box-shadow:0 0 0 5px rgba(229,184,74,.14)}}
+.mob .gt{height:23px;padding:0 8px 0 4px;gap:5px}.mob .gt svg{width:14px;height:14px}.mob .gt .time{font-size:11.5px}
+@media (max-width:400px){.mob .room-tag > span:nth-child(3){display:none}}
+#disN{display:none}
+@media (max-width:1240px){body:not(.mob) #bSize .szl{display:none}}
+.mob #bSize .szl{display:inline}

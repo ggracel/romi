@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 <script defer src="/track.js?v=2"></script>
 </head>
 <body data-screen="boot">
@@ -117,8 +117,8 @@
 <section class="view" data-view="game" hidden>
 <header class="top">
   <div class="brand-t sm">foqs.<b>romi</b><i>.</i></div>
-  <div class="room-tag"><span>Soba <b id="gRoom"></b></span><span>Runda <b id="gRound"></b></span><span>Cilj <b id="gGoal">500</b></span><span class="gcoin" id="gCoinWrap" title="Cekini, zasluženi v tej igri"><span class="coin">Q</span><b id="gCoin">0</b></span></div>
-  <div class="scores"><span id="scores" style="display:flex;gap:6px"></span><button class="btn" id="bLog" style="padding:5px 12px;font-size:12.5px;border-radius:99px;margin-left:6px">Dnevnik</button><button class="btn" id="bShop" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Trgovina">Trgovina</button><button class="btn" id="bSize" style="padding:5px 12px;font-size:12.5px;border-radius:99px" title="Velikost kart">Aa Velikost</button><button class="btn" id="bPause" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Pavza</button><button class="btn" id="bSave" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Igra počaka 24 ur">Shrani igro</button><button class="btn" id="bEnd" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Končaj igro</button><button class="btn" id="bQuit" style="padding:5px 12px;font-size:12.5px;border-radius:99px">Zapusti</button></div>
+  <div class="room-tag"><span>Soba <b id="gRoom"></b></span><span>Runda <b id="gRound"></b></span><span>Cilj <b id="gGoal">500</b></span><span class="gt" id="gTime" title="Čas igre (brez pavz)"><svg viewBox="0 0 18 18"><circle class="rim" cx="9" cy="9" r="7.6"/><circle class="prog" cx="9" cy="9" r="5.2" stroke-dasharray="32.7" stroke-dashoffset="32.7"/><line class="hand" x1="9" y1="9" x2="9" y2="3.6"/><circle class="dot" cx="9" cy="9" r="1.3"/></svg><span class="time"></span><span class="lbl">pavza</span></span><span class="gcoin" id="gCoinWrap" title="Cekini, zasluženi v tej igri"><span class="coin">Q</span><b id="gCoin">0</b></span></div>
+  <div class="scores"><span id="scores" style="display:flex;gap:6px"></span><button class="btn" id="bLog" style="padding:5px 12px;font-size:12.5px;border-radius:99px;margin-left:6px">Dnevnik</button><button class="btn" id="bShop" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Trgovina">Trgovina</button><button class="btn" id="bSize" style="padding:5px 12px;font-size:12.5px;border-radius:99px" title="Velikost kart">Aa<span class="szl"> Velikost</span></button><button class="btn" id="bPause" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Pavza</button><button class="btn" id="bSave" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Igra počaka 24 ur">Shrani igro</button><button class="btn" id="bEnd" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Končaj igro</button><button class="btn" id="bQuit" style="padding:5px 12px;font-size:12.5px;border-radius:99px">Zapusti</button></div>
   <button class="btn mnu" id="bMenu" aria-label="Meni">☰</button>
 </header>
 <div class="menu-shade" id="menuShade"></div>
@@ -178,6 +178,6 @@
 <p class="small-note">Shrani se na tej napravi, zato imaš lahko na telefonu druge velikosti kot na računalniku. Ostali igralci tega ne vidijo.</p></div></div>
 <div class="modal" id="mShop" hidden><div class="modal-in wide"><div class="shop-h"><div><span class="mono">Trgovina</span><h2>Izgled kart in mize</h2></div><span class="coinchip cbig"><span class="coin">Q</span><b id="shopN">0</b></span><button class="x-close" id="shopX" aria-label="Zapri">×</button></div><p class="small-note">Cekine dobiš z igranjem: igre s prijatelji, dobre poteze, dnevna nagrada in dnevni izziv. Kupljen videz vidiš samo ti.</p><p class="small-note shop-game" id="shopGame" hidden>Med igro lahko porabiš samo cekine, ki si jih imel pred začetkom igre. Cekini iz te igre pridejo na račun ob koncu.</p><div class="shop" id="shopList"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-<script type="module" src="app.js?v=36"></script>
+<script type="module" src="app.js?v=37"></script>
 </body>
 </html>

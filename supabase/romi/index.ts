@@ -76,7 +76,7 @@ async function saveHistory(roomId, roomName, g) {
   const players = g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name.replace(" (avtomatsko)", ""), score: p.score, bot: !!p.bot && !p.left, coins: g.awards?.[p.seat]?.credited ?? null }));
   const ids = g.players.filter((p) => (!p.bot || p.left) && UUID.test(String(p.id))).map((p) => p.id);
   if (!ids.length) return;
-  const { error } = await admin.from("romi_history").upsert({ room_id: roomId, name: roomName, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, is_natural: !!g.finishedNaturally || !!g.daily, players, rounds: g.rounds || [], outs: g.outs && g.outs.length === (g.rounds || []).length ? g.outs : null, user_ids: ids }, { onConflict: "room_id" });
+  const { error } = await admin.from("romi_history").upsert({ room_id: roomId, name: roomName, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, is_natural: !!g.finishedNaturally || !!g.daily, players, rounds: g.rounds || [], outs: g.outs && g.outs.length === (g.rounds || []).length ? g.outs : null, dur_s: Math.round(E.playMs(g, Date.now()) / 1000), user_ids: ids }, { onConflict: "room_id" });
   if (error) console.error("history", error);
 }
 function ue(m) { const e = new Error(m); e.user = true; return e; }
@@ -248,7 +248,7 @@ Deno.serve(async (req) => {
     if (action === "end") {
       if (r.admin !== uid) throw ue("Samo admin.");
       const g = await loadGame(roomId);
-      if (g) { g.status = "finished"; g.log.push({ t: now, m: "Admin je končal igro." }); if (g.rounds && g.rounds.length) { if (g.winner == null) g.winner = [...g.players].sort((a, b) => b.score - a.score)[0].seat; await saveHistory(roomId, r.name, g); } await saveGame(roomId, g); }
+      if (g) { if (!g.endedAt) g.endedAt = g.paused && g.pausedAt ? g.pausedAt : now; g.status = "finished"; g.log.push({ t: now, m: "Admin je končal igro." }); if (g.rounds && g.rounds.length) { if (g.winner == null) g.winner = [...g.players].sort((a, b) => b.score - a.score)[0].seat; await saveHistory(roomId, r.name, g); } await saveGame(roomId, g); }
       await bump(roomId, { status: "finished" }); return ok({});
     }
 
@@ -309,7 +309,7 @@ Deno.serve(async (req) => {
       const { data: other } = await admin.from("romi_rooms").select("id,name").eq("admin", uid).eq("status", "saved").neq("id", roomId);
       if ((other || []).length && !body.confirm) return ok({ needConfirm: true, other: other[0].name });
       for (const o of other || []) { const og = await loadGame(o.id); if (og) { og.status = "finished"; og.abandoned = true; og.log.push({ t: now, m: "Igra je bila izničena, ker je admin shranil novo." }); await saveGame(o.id, og); } await admin.from("romi_rooms").update({ status: "finished" }).eq("id", o.id); await bump(o.id); }
-      g.paused = true; g.pausedAt = now; g.saved = now; g.savedUntil = g.savedUntil || now + 24 * 3600e3;
+      if (!g.paused) { g.paused = true; g.pausedAt = now; } g.saved = now; g.savedUntil = g.savedUntil || now + 24 * 3600e3;
       g.log.push({ t: now, m: g.players[seat].name + " je shranil igro." });
       const ids = g.players.filter((p) => !p.bot && !p.left).map((p) => p.id);
       await saveGame(roomId, g);
@@ -321,7 +321,7 @@ Deno.serve(async (req) => {
     if (action === "pause" || action === "resume") {
       if (r.admin !== uid) throw ue("Samo admin lahko ustavi igro.");
       if (action === "pause" && !g.paused) { g.paused = true; g.pausedAt = now; g.log.push({ t: now, m: "Admin je ustavil igro (pavza)." }); changed = true; }
-      if (action === "resume" && g.paused) { g.turnStarted += now - g.pausedAt; g.paused = false; g.log.push({ t: now, m: "Igra se nadaljuje." }); changed = true; }
+      if (action === "resume" && g.paused) { g.turnStarted += now - g.pausedAt; g.pausedMs = (g.pausedMs || 0) + (now - g.pausedAt); g.paused = false; g.log.push({ t: now, m: "Igra se nadaljuje." }); changed = true; }
     } else if (action === "view" || action === "tick") {
       changed = E.checkTimeout(g, now) || E.botStep(g, now);
     } else {

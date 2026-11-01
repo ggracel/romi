@@ -208,6 +208,7 @@ export function newGame(players, turnTime, goal) {
   };
 }
 export function startRound(g, now) {
+  if (!g.startedAt) g.startedAt = now;
   g.round++; g.deck = newDeck(g.seed ? rngFrom(g.seed + g.round) : Math.random); g.melds = []; g.roundEnd = null; g.turnsInRound = 0; g.drawnTop = null;
   g.players.forEach((p) => { p.hand = []; p.opened = false; p.ready = false; });
   for (let i = 0; i < 7; i++) g.players.forEach((p) => p.hand.push(g.deck.pop()));
@@ -297,6 +298,7 @@ function skipAway(g) {
 }
 export function resumeSaved(g, presentIds, now) {
   g.players.forEach((p) => { if (!p.bot && !p.left) p.away = !presentIds.includes(p.id); });
+  if (g.paused && g.pausedAt) g.pausedMs = (g.pausedMs || 0) + Math.max(0, now - g.pausedAt);
   g.paused = false; g.turnStarted = now; delete g.saved;
   if (g.phase !== 'roundEnd' && g.players[g.turn].away) { g.phase = 'draw'; g.drawnTop = null; skipAway(g); g.turnStarted = now; g.turnOpened = g.players[g.turn].opened; }
   if (g.phase === 'roundEnd') { g.players.forEach((p) => { if (p.away) p.ready = true; }); if (g.players.every((p) => p.ready)) startRound(g, now); }
@@ -351,8 +353,8 @@ function endRound(g, winnerSeat, now) {
   g.phase = 'roundEnd'; g.starter = winnerSeat; g.players.forEach((p) => (p.ready = !!p.bot || !!p.away));
   g.log.push({ t: now, m: g.players[winnerSeat].name + ' je šel ven. Konec runde ' + g.round + '.' });
   const over = g.players.filter((p) => p.score >= g.goal);
-  if (over.length) { const w = over.sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.winner = w.seat; g.finishedNaturally = true; g.log.push({ t: now, m: w.name + ' je zmagal igro s ' + w.score + ' točkami!' }); }
-  else if (g.maxRounds && g.rounds.length >= g.maxRounds) { const w = [...g.players].sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.winner = w.seat; g.log.push({ t: now, m: 'Dnevni izziv je končan. Največ točk: ' + w.name + ' (' + w.score + ').' }); }
+  if (over.length) { const w = over.sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.endedAt = now; g.winner = w.seat; g.finishedNaturally = true; g.log.push({ t: now, m: w.name + ' je zmagal igro s ' + w.score + ' točkami!' }); }
+  else if (g.maxRounds && g.rounds.length >= g.maxRounds) { const w = [...g.players].sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.endedAt = now; g.winner = w.seat; g.log.push({ t: now, m: 'Dnevni izziv je končan. Največ točk: ' + w.name + ' (' + w.score + ').' }); }
 }
 function ready(g, seat, now) {
   if (g.phase !== 'roundEnd') err('Runda še teče.');
@@ -360,6 +362,12 @@ function ready(g, seat, now) {
   if (g.players.every((p) => p.ready)) startRound(g, now);
 }
 
+/* čas igranja v ms: od začetka igre, brez pavz in shranjevanja */
+export function playMs(g, now) {
+  const start = g.startedAt || (g.log && g.log[0] && g.log[0].t) || g.roundStartedAt || now;
+  const end = g.endedAt || (g.paused && g.pausedAt ? g.pausedAt : now);
+  return Math.max(0, end - start - (g.pausedMs || 0));
+}
 /* pogled za enega igralca (brez tujih kart) */
 export function view(g, seat, now) {
   const me = g.players.find((p) => p.seat === seat);
@@ -369,6 +377,7 @@ export function view(g, seat, now) {
     melds: g.melds, rounds: g.rounds, roundEnd: g.roundEnd, roundStartedAt: g.roundStartedAt, log: g.log.slice(-12),
     turnsInRound: g.turnsInRound, playersCount: g.players.length,
     players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name, handCount: p.hand.length, opened: p.opened, score: p.score, ready: p.ready, bot: !!p.bot, lvl: p.bot ? p.lvl || 2 : null, left: !!p.left, away: !!p.away, idle: p.idle || 0 })),
+    playMs: playMs(g, now), playRun: g.status === 'playing' && !g.paused && !g.endedAt,
     abandoned: !!g.abandoned, daily: g.daily || null, campaign: g.campaign || null, noTimer: !!g.noTimer, hint: g.hint || null,
     me: me ? { seat: me.seat, hand: me.hand, opened: me.opened, ev: me.ev || {}, coins: evCoins(me), award: (g.awards && g.awards[me.seat]) || null } : null,
   };
