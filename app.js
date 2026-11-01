@@ -162,6 +162,63 @@ function layoutMode() {
 }
 layoutMode();
 let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { layoutMode(); if (S.view && document.body.dataset.screen === 'game') render(); }, 120); });
+/* ================= novosti ob posodobitvi =================
+   A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
+   Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
+const NEWS = { id: '2026-11-a', from: '2026-11-01', chipDays: 7, dotDays: 30, items: [
+  { k: 'time', icon: '⏱', t: 'Čas igre', d: 'Vidiš, koliko časa že igrate. Ob pavzi ali shranjeni igri se ustavi.', sel: ['#gTime'] },
+  { k: 'size', icon: 'Aa', t: 'Velikost kart', d: 'Karte v roki, na mizi in kupček si povečaš ali pomanjšaš po svoje.', sel: ['#bSize', '#btnSize'], menu: true },
+  { k: 'hist', icon: '📖', t: 'Dnevnik iger', d: 'Vse tvoje pretekle igre, rezultati po rundah in prisluženi cekini.', sel: ['#btnHist'] },
+  { k: 'shop', icon: '🛍', t: 'Trgovina med igro', d: 'Videz kart in mize zamenjaš kar med igro, učinek je takoj.', sel: ['#bShop'], menu: true },
+  { k: 'meld', icon: '↔', t: 'Razpri kombinacijo', d: 'Pojdi z miško čez stisnjeno kombinacijo na mizi in se razpre, da vidiš vse karte.', sel: ['.zones .meld'], desk: true },
+  { k: 'who', icon: '🃏', t: 'Kdo je vrgel karto', d: 'Karta prileti od igralca na kupček, za trenutek se pokaže njegovo ime. Na koncu runde so karte razvrščene po kombinacijah.', sel: ['#pDis'] },
+] };
+const HOVER = matchMedia('(hover:hover) and (pointer:fine)').matches; const NDAY = 864e5; const nFrom = new Date(NEWS.from + 'T00:00:00').getTime();
+function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id : 'x'; let s = null;
+  try { s = JSON.parse(localStorage.getItem('romi-news-' + uid) || 'null'); } catch (_) {}
+  const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_news) || null;
+  if (m && m.id === NEWS.id) s = { card: !!(m.card || (s && s.card)), f: { ...(m.f || {}), ...((s && s.f) || {}) } };
+  if (!s || s.id && s.id !== NEWS.id) s = { card: false, f: {} }; s.id = NEWS.id; S.news = s; return s; }
+let nSaveT; function newsSave() { const s = S.news; const uid = S.user ? S.user.id : 'x'; try { localStorage.setItem('romi-news-' + uid, JSON.stringify(s)); } catch (_) {}
+  clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, card: s.card, f: s.f } } }).catch(() => {}); }, 800); }
+function newsActive(days) { const now = Date.now(); if (now < nFrom || now > nFrom + days * NDAY) return false; const c = S.user && S.user.created_at ? new Date(S.user.created_at).getTime() : 0; return !(c && c > nFrom); }
+function newsMark(k) { const s = newsSeen(); if (s.f[k]) return; s.f[k] = 1; newsSave(); newsDots(); }
+function newsTipHide() { const t = $('#newsTip'); if (t) t.remove(); }
+function newsTip(it, el) { newsTipHide(); const r = el.getBoundingClientRect(); const t = document.createElement('div'); t.id = 'newsTip'; t.className = 'news-tip';
+  t.innerHTML = `<span class="k">Novo</span><b>${it.t}</b>${it.d}`; document.body.appendChild(t);
+  const w = t.offsetWidth, h = t.offsetHeight; let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8); let y = r.bottom + 10; if (y + h > innerHeight - 8) y = r.top - h - 10;
+  t.style.left = x + 'px'; t.style.top = Math.max(8, y) + 'px'; }
+function newsDots() {
+  $$('.ndot').forEach((d) => d.remove()); if (!S.user || !newsActive(NEWS.dotDays)) return; const s = newsSeen(); const mob = document.body.classList.contains('mob');
+  let menuHas = false;
+  NEWS.items.forEach((it) => { if (s.f[it.k] || (it.desk && mob)) return; const el = it.sel.map((q) => $(q)).find((e) => e && e.offsetParent !== null) || (it.menu && mob && document.body.dataset.screen === 'game' ? it.sel.map((q) => $(q)).find(Boolean) : null); if (!el) return;
+    if (it.menu && mob) menuHas = true;
+    const d = document.createElement('span'); d.className = 'ndot'; d.title = 'Novo'; el.appendChild(d);
+    const open = (e) => { if (e) { e.stopPropagation(); e.preventDefault(); } S.nOpen = it.k; newsTip(it, el); };
+    d.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') open(e); });
+    d.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); });
+    if (!el.dataset.nb) { el.dataset.nb = 1;
+      el.addEventListener('mouseenter', () => { if (!HOVER) return; const k = el.dataset.nk; const x = NEWS.items.find((i) => i.k === k); if (x && !newsSeen().f[k]) { S.nOpen = k; newsTip(x, el); } });
+      el.addEventListener('mouseleave', () => { if (!HOVER) return; const k = el.dataset.nk; if (S.nOpen === k) { S.nOpen = null; newsTipHide(); newsMark(k); } });
+      el.addEventListener('click', () => { const k = el.dataset.nk; if (k && !newsSeen().f[k]) { newsTipHide(); newsMark(k); } }); }
+    el.dataset.nk = it.k; });
+  const bm = $('#bMenu'); if (bm && mob && menuHas) { const d = document.createElement('span'); d.className = 'ndot'; bm.appendChild(d); }
+}
+document.addEventListener('pointerdown', (e) => { if (S.nOpen && !e.target.closest('.ndot') && !e.target.closest('#newsTip')) { const k = S.nOpen; S.nOpen = null; newsTipHide(); newsMark(k); } }, true);
+function newsCard(open) {
+  $$('#newsCard').forEach((x) => x.remove()); if (document.body.dataset.screen !== 'lobby' || !S.user) return; const s = newsSeen();
+  const chip = newsActive(NEWS.chipDays); const first = newsActive(NEWS.dotDays) && !s.card;
+  if (!open && !first && !chip) return;
+  const c = document.createElement('div'); c.id = 'newsCard';
+  if (open || (first && !S.nMin)) { c.className = 'news-card'; c.innerHTML = `<div class="nh"><span>Novo v Romiju</span><button class="nmin" title="Pomanjšaj">–</button></div><h3>Kaj je novega</h3><ul>${NEWS.items.map((it) => `<li><i>${it.icon}</i><span><b>${it.t}.</b> ${it.d}</span></li>`).join('')}</ul><div class="nf"><small>${first ? 'Pokaže se samo enkrat.' : 'Novosti tega tedna.'}</small><button class="nok">Super</button></div>`;
+    c.querySelector('.nok').onclick = () => { S.nMin = false; if (!s.card) { s.card = true; newsSave(); } newsCard(false); };
+    c.querySelector('.nmin').onclick = () => { S.nMin = true; newsCard(false); }; }
+  else { if (!chip && !first) return; c.className = 'news-chip'; c.innerHTML = `<span>Novo</span><b>${NEWS.items.length}</b>`; c.onclick = () => { S.nMin = false; newsCard(true); }; }
+  document.body.appendChild(c);
+}
+function newsInit() { newsDots(); newsCard(false); }
+const _show = show; show = function (n) { _show(n); if (n !== 'lobby') $$('#newsCard').forEach((x) => x.remove()); newsTipHide(); };
+
 /* velikost kart (nastavitev na napravi): roka, kup in odložene, položene karte */
 const SZ_KEY = 'romi-size'; S.size = { hand: 100, pile: 100, meld: 100 };
 try { Object.assign(S.size, JSON.parse(localStorage.getItem(SZ_KEY) || '{}')); } catch (_) {}
@@ -225,7 +282,7 @@ async function loadRooms() {
   renderRooms();
 }
 async function enterLobby() {
-  unwake(); document.body.classList.remove('menu-open'); show('lobby'); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
+  unwake(); document.body.classList.remove('menu-open'); show('lobby'); newsInit(); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
   loadCamp().then(() => renderToday()); loadWallet();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
@@ -456,7 +513,7 @@ function render(prev) {
   // roka
   const h = $('#hand'); const before = new Map(); $$('#hand .card').forEach((e) => before.set(e.dataset.id, e.getBoundingClientRect()));
   h.innerHTML = ''; handOrdered(v.me.hand.map(parse)).forEach((c) => { const e = cardEl(c, S.sel.has(c.id) ? 'sel' : ''); const o = document.createElement('span'); o.className = 'ord'; o.textContent = S.order.indexOf(c.id) + 1; e.appendChild(o); e.onclick = () => toggleSel(c.id); h.appendChild(e); });
-  scaleVars($('.center'), S.size.pile); fitHand();
+  scaleVars($('.center'), S.size.pile); fitHand(); newsDots();
   flipHand(before, prev);
   // predogled
   const pv = $('#prev');
