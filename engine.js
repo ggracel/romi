@@ -106,7 +106,7 @@ export function tableVal(x) {
 
 /* ================= cekini ================= */
 // dobre poteze med igro (štejejo samo ljudem, izplačajo se ob koncu igre)
-export const COIN_EV = { out: { n: 10, label: 'Šel si ven' }, handOut: { n: 25, label: 'Ven naenkrat, iz roke' }, swap: { n: 3, label: 'Zamenjava jokerja' }, set4: { n: 5, label: 'Set štirih enakih' } };
+export const COIN_EV = { out: { n: 10, label: 'Ven v rundi' }, handOut: { n: 25, label: 'Ven v eni potezi' }, swap: { n: 3, label: 'Zamenjava jokerja' }, set4: { n: 5, label: 'Štiri enake' } };
 function ev(p, k) { if (!p || p.bot) return; p.ev = p.ev || {}; p.ev[k] = (p.ev[k] || 0) + 1; }
 export function evCoins(p) { return Object.entries(p.ev || {}).reduce((a, [k, n]) => a + (COIN_EV[k] ? COIN_EV[k].n * n : 0), 0); }
 // nagrade ob koncu igre (izračun je enak na strežniku in v testnem načinu; strežnik doda še dnevno omejitev za igre z boti)
@@ -217,70 +217,70 @@ export function startRound(g, now) {
   let top = g.deck.pop(); while (isJ(top)) { g.deck.splice(Math.floor(rr() * g.deck.length), 0, top); top = g.deck.pop(); }
   g.discard = [top];
   g.turn = g.starter; g.phase = 'draw'; g.turnStarted = now; g.paused = false; g.roundStartedAt = now; skipAway(g); g.turnOpened = g.players[g.turn].opened;
-  g.log.push({ t: now, m: 'Runda ' + g.round + ' se začne. Začne ' + g.players[g.turn].name + '.' });
+  g.log.push({ t: now, m: 'Runda ' + g.round + ' · začne ' + g.players[g.turn].name + '.' });
 }
 function reshuffleIfEmpty(g) {
   if (g.deck.length) return false;
   const top = g.discard.pop(); g.deck = g.discard; g.discard = top ? [top] : [];
   for (let i = g.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [g.deck[i], g.deck[j]] = [g.deck[j], g.deck[i]]; }
-  g.log.push({ t: Date.now(), m: 'Kup je prazen, odložene karte so premešane.' });
+  g.log.push({ t: Date.now(), m: 'Kup je prazen. Odložene karte gredo nazaj v kup, premešane.' });
   return true;
 }
 export function cur(g) { return g.players[g.turn]; }
 const err = (m) => { const e = new Error(m); e.user = true; throw e; };
 
 export function act(g, seat, a, now) {
-  if (g.status !== 'playing') err('Igra je končana.');
+  if (g.status !== 'playing') err('Igra je že končana.');
   if (a.type === 'ready') return ready(g, seat, now);
-  if (g.phase === 'roundEnd') err('Runda je končana, pritisni Ready.');
+  if (g.phase === 'roundEnd') err('Runda je končana, klikni Ready za naslednjo.');
   if (g.paused) err('Igra je na pavzi.');
-  if (seat !== g.turn) err('Nisi na potezi.');
+  if (seat !== g.turn) err('Še nisi na vrsti.');
   const p = cur(g); p.idle = 0;
   const hand = (id) => { const c = p.hand.find((x) => x === id); if (!c) err('Te karte nimaš v roki.'); return parse(c); };
   const remove = (id) => { p.hand.splice(p.hand.indexOf(id), 1); };
   switch (a.type) {
     case 'draw': {
-      if (g.phase !== 'draw') err('Karto si že potegnil.');
-      if (a.from === 'deck') { reshuffleIfEmpty(g); const c = g.deck.pop(); if (!c) err('Ni kart.'); p.hand.push(c); g.log.push({ t: now, m: p.name + ' je potegnil s kupa.' }); }
-      else if (a.from === 'top') { const c = g.discard.pop(); if (!c) err('Kupček je prazen.'); p.hand.push(c); g.drawnTop = c; g.took = g.took || {}; g.took[seat] = [...(g.took[seat] || []), c].slice(-6); g.log.push({ t: now, m: p.name + ' je vzel ' + c + ' z odloženih.' }); }
-      else if (a.from === 'all') { if (!g.discard.length) err('Kupček je prazen.'); const n = g.discard.length; p.hand.push(...g.discard); g.discard = []; g.log.push({ t: now, m: p.name + ' je vzel cel kupček (' + n + ').' }); }
+      if (g.phase !== 'draw') err('Vlečeš lahko samo enkrat na potezo.');
+      if (a.from === 'deck') { reshuffleIfEmpty(g); const c = g.deck.pop(); if (!c) err('Kup je prazen.'); p.hand.push(c); g.log.push({ t: now, m: p.name + ' vleče s kupa.' }); }
+      else if (a.from === 'top') { const c = g.discard.pop(); if (!c) err('Na odloženih ni nobene karte.'); p.hand.push(c); g.drawnTop = c; g.took = g.took || {}; g.took[seat] = [...(g.took[seat] || []), c].slice(-6); g.log.push({ t: now, m: p.name + ' vzame ' + c + ' z odloženih.' }); }
+      else if (a.from === 'all') { if (!g.discard.length) err('Na odloženih ni nobene karte.'); const n = g.discard.length; p.hand.push(...g.discard); g.discard = []; g.log.push({ t: now, m: p.name + ' pobere cel kupček (' + n + ').' }); }
       else err('Neznan vir.');
       g.phase = 'play'; return;
     }
     case 'lay': {
-      if (g.phase !== 'play') err('Najprej potegni karto.');
-      const ids = a.ids || []; if (new Set(ids).size !== ids.length) err('Podvojene karte.');
-      const cs = ids.map(hand); const v = validate(cs); if (!v) err('Izbor ni veljavna kombinacija.');
+      if (g.phase !== 'play') err('Najprej vleci karto.');
+      const ids = a.ids || []; if (new Set(ids).size !== ids.length) err('Ista karta je izbrana dvakrat.');
+      const cs = ids.map(hand); const v = validate(cs); if (!v) err('Te karte ne gredo skupaj.');
       const keep = g.turnsInRound < g.players.length ? 2 : 1;
-      if (p.hand.length - cs.length < keep) err(keep === 2 ? 'V prvem krogu ne moreš iti ven: obdrži vsaj 2 karti.' : 'Eno karto moraš obdržati za zavreči.');
+      if (p.hand.length - cs.length < keep) err(keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti.' : 'Eno karto obdrži, da jo na koncu vržeš.');
       g.melds.push({ owner: seat, cards: arrange(cs, v).map((x) => ({ c: x.c.id, by: seat, as: x.as })) });
-      ids.forEach(remove); p.opened = true; ev(p, 'lay'); if (v.type === 'run' && cs.length >= 5) ev(p, 'run5'); if (v.mode === 'set' && cs.length === 4) ev(p, 'set4'); g.log.push({ t: now, m: p.name + ' je položil: ' + v.label + '.' }); return;
+      ids.forEach(remove); p.opened = true; ev(p, 'lay'); if (v.type === 'run' && cs.length >= 5) ev(p, 'run5'); if (v.mode === 'set' && cs.length === 4) ev(p, 'set4'); g.log.push({ t: now, m: p.name + ' položi ' + v.label.charAt(0).toLowerCase() + v.label.slice(1) + '.' }); return;
     }
     case 'add': {
-      if (g.phase !== 'play') err('Najprej potegni karto.');
-      if (!p.opened) err('Najprej moraš odpreti (položiti svojo kombinacijo).');
-      const m = g.melds[a.meld]; if (!m) err('Ni take kombinacije.');
+      if (g.phase !== 'play') err('Najprej vleci karto.');
+      if (!p.opened) err('Najprej se odpri: položi svojo kombinacijo.');
+      const m = g.melds[a.meld]; if (!m) err('Te kombinacije ni več na mizi.');
       const card = hand(a.id);
       const mm = { cards: m.cards.map((x) => ({ c: parse(x.c), by: x.by, as: x.as })) };
-      const opt = addOptions(mm, card); if (!opt) err('Ta karta ne paše v to kombinacijo.');
+      const opt = addOptions(mm, card); if (!opt) err('Ta karta ne paše sem.');
       if (opt.swap !== undefined) {
         const old = m.cards[opt.swap]; const joker = old.c;
         m.cards[opt.swap] = { c: card.id, by: old.by, as: null }; remove(card.id); p.hand.push(joker); ev(p, 'swap');
-        g.log.push({ t: now, m: p.name + ' je s ' + card.id + ' zamenjal jokerja pri ' + g.players[m.owner].name + '.' }); return;
+        g.log.push({ t: now, m: p.name + ' zamenja jokerja za ' + card.id + '.' }); return;
       }
       const keepA = g.turnsInRound < g.players.length ? 2 : 1;
-      if (p.hand.length - 1 < keepA) err(keepA === 2 ? 'V prvem krogu ne moreš iti ven: obdrži vsaj 2 karti.' : 'Eno karto moraš obdržati za zavreči.');
+      if (p.hand.length - 1 < keepA) err(keepA === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti.' : 'Eno karto obdrži, da jo na koncu vržeš.');
       const arr = a.side === 'lo' && opt.lo ? opt.lo.arr : a.side === 'hi' && opt.hi ? opt.hi.arr : opt.auto;
       m.cards = arr.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : seat, as: x.as }; });
-      remove(card.id); if (m.owner !== seat) ev(p, 'add'); if (opt.test && opt.test.mode === 'set' && m.cards.length === 4) ev(p, 'set4'); g.log.push({ t: now, m: p.name + ' je dodal ' + card.id + ' k ' + g.players[m.owner].name + '.' }); return;
+      remove(card.id); if (m.owner !== seat) ev(p, 'add'); if (opt.test && opt.test.mode === 'set' && m.cards.length === 4) ev(p, 'set4'); g.log.push({ t: now, m: p.name + ' doda ' + card.id + ' na mizo.' }); return;
     }
     case 'discard': {
-      if (g.phase !== 'play') err('Najprej potegni karto.');
+      if (g.phase !== 'play') err('Najprej vleci karto.');
       const card = hand(a.id);
       const onlyJokers = p.hand.every((c) => isJ(c));
-      if (isJ(card) && !onlyJokers) err('Jokerja (dvojke) ne moreš zavreči.');
-      if (p.hand.length === 1 && g.turnsInRound < g.players.length) err('V prvem krogu ne moreš zaključiti runde.');
-      remove(card.id); g.discard.push(card.id); g.log.push({ t: now, m: p.name + ' je zavrgel karto.' });
+      if (isJ(card) && !onlyJokers) err('Jokerja (dvojke) ne smeš vreči.');
+      if (p.hand.length === 1 && g.turnsInRound < g.players.length) err('V prvem krogu še ne moreš ven.');
+      remove(card.id); g.discard.push(card.id); g.log.push({ t: now, m: p.name + ' vrže karto.' });
       if (!p.hand.length) return endRound(g, seat, now);
       return nextTurn(g, now);
     }
@@ -303,7 +303,7 @@ export function resumeSaved(g, presentIds, now) {
   if (g.phase !== 'roundEnd' && g.players[g.turn].away) { g.phase = 'draw'; g.drawnTop = null; skipAway(g); g.turnStarted = now; g.turnOpened = g.players[g.turn].opened; }
   if (g.phase === 'roundEnd') { g.players.forEach((p) => { if (p.away) p.ready = true; }); if (g.players.every((p) => p.ready)) startRound(g, now); }
   const away = g.players.filter((p) => p.away).map((p) => p.name);
-  g.log.push({ t: now, m: 'Igra se nadaljuje.' + (away.length ? ' Še ni prisoten: ' + away.join(', ') + '.' : '') });
+  g.log.push({ t: now, m: 'Gremo naprej!' + (away.length ? ' Manjka še: ' + away.join(', ') + '.' : '') });
 }
 export function autoMove(g, now) {
   const p = cur(g); if (!p.bot) p.idle = (p.idle || 0) + 1;
@@ -312,9 +312,9 @@ export function autoMove(g, now) {
   const pool = nonJ.length ? nonJ : p.hand;
   const cantFinish = p.hand.length === 1 && g.turnsInRound < g.players.length;
   const d = pool[Math.floor(Math.random() * pool.length)];
-  if (cantFinish) { g.log.push({ t: now, m: 'Čas je potekel, ' + p.name + ' je preskočil potezo.' }); return nextTurn(g, now); }
+  if (cantFinish) { g.log.push({ t: now, m: 'Čas je potekel: ' + p.name + ' preskoči potezo.' }); return nextTurn(g, now); }
   p.hand.splice(p.hand.indexOf(d), 1); g.discard.push(d);
-  g.log.push({ t: now, m: 'Čas je potekel, app je za ' + p.name + ' zavrgel karto.' });
+  g.log.push({ t: now, m: 'Čas je potekel: ' + p.name + ' avtomatsko vrže karto.' });
   if (!p.hand.length) return endRound(g, g.turn, now);
   nextTurn(g, now);
 }
@@ -328,14 +328,14 @@ export function checkAbandon(g, now) {
   if (g.status !== 'playing') return false;
   const humans = g.players.filter((p) => !p.bot && !p.left && !p.away);
   if (humans.length && humans.some((p) => (p.idle || 0) < 3)) return false;
-  g.status = 'finished'; g.abandoned = true; g.log.push({ t: now, m: 'Igra je končana, ker ni več aktivnih igralcev.' });
+  g.status = 'finished'; g.abandoned = true; g.log.push({ t: now, m: 'Konec igre, ker nihče več ne igra.' });
   return true;
 }
 /* igralec zapusti igro: namesto njega igra bot; če ne ostane noben človek, se igra konča */
 export function quit(g, seat, now) {
   const p = g.players[seat]; if (!p || p.left) return;
   p.left = true; p.bot = true; p.ready = true; p.name = p.name + ' (avtomatsko)';
-  g.log.push({ t: now, m: p.name.replace(' (avtomatsko)', '') + ' je zapustil igro, njegove karte igra računalnik.' });
+  g.log.push({ t: now, m: p.name.replace(' (avtomatsko)', '') + ' zapusti igro, naprej igra računalnik.' });
   if (g.phase === 'roundEnd' && g.players.every((x) => x.ready)) startRound(g, now);
   checkAbandon(g, now);
 }
@@ -354,10 +354,10 @@ function endRound(g, winnerSeat, now) {
   g.rounds.push(rows.map((r) => r.sum));
   g.roundEnd = { round: g.round, winner: winnerSeat, rows, at: now }; g.outs = [...(g.outs || []), winnerSeat];
   g.phase = 'roundEnd'; g.starter = winnerSeat; g.players.forEach((p) => (p.ready = !!p.bot || !!p.away));
-  g.log.push({ t: now, m: g.players[winnerSeat].name + ' je šel ven. Konec runde ' + g.round + '.' });
+  g.log.push({ t: now, m: g.players[winnerSeat].name + ' gre ven. Konec runde ' + g.round + '.' });
   const over = g.players.filter((p) => p.score >= g.goal);
-  if (over.length) { const w = over.sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.endedAt = now; g.winner = w.seat; g.finishedNaturally = true; g.log.push({ t: now, m: w.name + ' je zmagal igro s ' + w.score + ' točkami!' }); }
-  else if (g.maxRounds && g.rounds.length >= g.maxRounds) { const w = [...g.players].sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.endedAt = now; g.winner = w.seat; g.log.push({ t: now, m: 'Dnevni izziv je končan. Največ točk: ' + w.name + ' (' + w.score + ').' }); }
+  if (over.length) { const w = over.sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.endedAt = now; g.winner = w.seat; g.finishedNaturally = true; g.log.push({ t: now, m: w.name + ' zmaga igro s ' + w.score + ' točkami!' }); }
+  else if (g.maxRounds && g.rounds.length >= g.maxRounds) { const w = [...g.players].sort((a, b) => b.score - a.score)[0]; g.status = 'finished'; g.endedAt = now; g.winner = w.seat; g.log.push({ t: now, m: 'Dnevni izziv je končan. Največ točk ima ' + w.name + ' (' + w.score + ').' }); }
 }
 function ready(g, seat, now) {
   if (g.phase !== 'roundEnd') err('Runda še teče.');
@@ -415,7 +415,7 @@ export function botStep(g, now) {
       if (!did) break;
     }
     const cantFinish = p.hand.length === 1 && g.turnsInRound < g.players.length;
-    if (cantFinish) { g.log.push({ t: now, m: p.name + ' je preskočil potezo (prvi krog).' }); nextTurn(g, now); return true; }
+    if (cantFinish) { g.log.push({ t: now, m: p.name + ' preskoči potezo (prvi krog).' }); nextTurn(g, now); return true; }
     // 4) zavrzi: začetnik naključno, ostali najmanj uporabno in najdražjo; profesionalec ne podarja kart
     const nonJ = p.hand.filter((c) => !isJ(c)); let pool = nonJ.length ? nonJ : [...p.hand];
     let pick;
@@ -430,6 +430,6 @@ export function botStep(g, now) {
       pick = [...pool].sort((a, b) => useful(a, p.hand) - useful(b, p.hand) || val(parse(b)) - val(parse(a)))[0];
     }
     act(g, seat, { type: 'discard', id: pick }, now);
-  } catch (e) { g.log.push({ t: now, m: p.name + ' je potezo odigral samodejno.' }); autoMove(g, now); }
+  } catch (e) { g.log.push({ t: now, m: p.name + ' odigra samodejno.' }); autoMove(g, now); }
   return true;
 }

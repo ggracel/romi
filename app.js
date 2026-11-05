@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=18';
+import * as E from './engine.js?v=19';
 const { validate, arrange, addOptions, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -16,7 +16,7 @@ const S = { user: null, rooms: [], room: null, players: [], view: null, sel: new
 /* ================= transport ================= */
 let sb = null, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth;
 if (!MOCK) {
-  if (!window.supabase) { document.body.dataset.screen = 'login'; document.querySelector('[data-view="login"]').hidden = false; document.getElementById('lgErr').textContent = 'Knjižnica za prijavo se ni naložila. Osveži stran.'; throw new Error('supabase-js manjka'); }
+  if (!window.supabase) { document.body.dataset.screen = 'login'; document.querySelector('[data-view="login"]').hidden = false; document.getElementById('lgErr').textContent = 'Prijava se ni naložila. Osveži stran.'; throw new Error('supabase-js manjka'); }
   // Brez navigator.locks: ko je hub odprt v drugem zavihku, zaklep lahko zadrži romi in getSession vrne prazno.
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, lock: async (_name, _timeout, fn) => fn() } });
   let memSession = null;
@@ -29,13 +29,13 @@ if (!MOCK) {
     if (s) memSession = s;
     return s ? s.access_token : null;
   }
-  async function post(body, tok) { const r = await fetch(SB_URL + '/functions/v1/romi?forceFunctionRegion=eu-west-1', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({ error: 'Strežnik ni odgovoril.' })); return { r, j }; }
+  async function post(body, tok) { const r = await fetch(SB_URL + '/functions/v1/romi?forceFunctionRegion=eu-west-1', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({ error: 'Strežnik se ne odziva. Poskusi še enkrat.' })); return { r, j }; }
   api = async (body) => {
     let tok = await token(false);
-    if (!tok) { needLogin(); throw new Error('Prijava je potekla. Prijavi se še enkrat.'); }
+    if (!tok) { needLogin(); throw new Error('Prijava je potekla, prijavi se znova.'); }
     let { r, j } = await post(body, tok);
     if (r.status === 401) { tok = await token(true); if (tok) ({ r, j } = await post(body, tok)); }
-    if (r.status === 401) { needLogin(); throw new Error('Prijava je potekla. Prijavi se še enkrat.'); }
+    if (r.status === 401) { needLogin(); throw new Error('Prijava je potekla, prijavi se znova.'); }
     if (!r.ok) throw new Error(j.error || 'Napaka.');
     return j;
   };
@@ -66,7 +66,7 @@ if (!MOCK) {
   M.wallet = { coins: 340, streak: 2, last_daily: '', owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic' }; M.dailyResult = null;
   const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250 };
   const mockTasks = (g) => { if (!g) return; const p = g.players[0]; const ev = p.ev || {}, sent = p.evSent || {}; for (const k of Object.keys(ev)) M.taskProg[k] = (M.taskProg[k] || 0) + (ev[k] - (sent[k] || 0)); p.evSent = { ...ev }; if (g.status === 'finished' && !g.tasksDone && !g.abandoned) { g.tasksDone = true; M.taskProg.play1 = (M.taskProg.play1 || 0) + 1; } };
-  const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prvič premagan nivo ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Ponovna zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(lv.unlock); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
+  const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prva zmaga na nivoju ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Spet zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(lv.unlock); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
   const mockAward = (g) => { mockTasks(g); mockCamp(g); if (g && g.status === 'finished' && !g.coinsDone && !g.abandoned && (g.finishedNaturally || g.daily)) { g.coinsDone = true; g.awards = {}; const aw = E.computeAwards(g) || {}; for (const [st, a] of Object.entries(aw)) { g.awards[st] = { ...a, credited: a.total, limited: false }; if (g.players[+st].id === 'me') { M.wallet.coins += a.total; if (g.daily) M.dailyResult = { ...M.dailyResult, score: g.rounds[0][+st], won: a.place === 0 }; } } } };
   api = async (body) => { const now = Date.now(); await new Promise((r) => setTimeout(r, 80));
     if (body.action === 'wallet') { const w = M.wallet; const pr = M.taskProg; const tasks = [['play1', 'Odigraj eno igro do konca', 1, 'play1'], ['lay3', 'Položi 3 kombinacije', 3, 'lay'], ['swap', 'Zamenjaj jokerja na mizi', 1, 'swap']].map(([key, label, target, ek]) => ({ key, label, target, progress: Math.min(target, pr[ek] || 0), claimed: M.taskClaimed.includes(ek), reward: 15 }));
@@ -79,7 +79,7 @@ if (!MOCK) {
     if (body.action === 'claim_daily') { const w = M.wallet; if (w.last_daily === mDay()) return { claim: { ok: false }, wallet: { ...w } }; w.streak++; const amt = [10, 15, 20, 25, 30, 40, 80][w.streak - 1]; w.coins += amt; w.last_daily = mDay(); return { claim: { ok: true, amount: amt, streak: w.streak }, wallet: { ...w } }; }
     if (body.action === 'buy') { const w = M.wallet; const pr = MSHOP[body.item]; if (!pr) throw new Error('Tega v trgovini ni.'); if (w.owned.includes(body.item)) throw new Error('To že imaš.'); if (w.coins < pr) throw new Error('Premalo cekinov.'); w.coins -= pr; w.owned.push(body.item); return { wallet: { ...w } }; }
     if (body.action === 'equip') { const w = M.wallet; if (!w.owned.includes(body.item) && !body.item.endsWith('_classic')) throw new Error('Tega še nimaš.'); const [k, n] = body.item.split('_'); w[k] = n; return { wallet: { ...w } }; }
-    if (body.action === 'daily_start') { if (M.dailyResult) throw new Error('Današnji izziv si že odigral. Nov bo jutri.'); const ps = [{ user_id: 'me', name: 'Gašper', seat: 0 }, { user_id: 'b1', name: 'Ana', seat: 1, is_bot: true }, { user_id: 'b2', name: 'Bor', seat: 2, is_bot: true }];
+    if (body.action === 'daily_start') { if (M.dailyResult) throw new Error('Današnji izziv je že odigran. Nov te čaka jutri.'); const ps = [{ user_id: 'me', name: 'Gašper', seat: 0 }, { user_id: 'b1', name: 'Ana', seat: 1, is_bot: true }, { user_id: 'b2', name: 'Bor', seat: 2, is_bot: true }];
       M.game = E.newGame(ps, 120, 9999); M.game.seed = E.seedOf('romi-' + mDay()); M.game.maxRounds = 1; M.game.daily = mDay(); M.game.starter = 0; M.game.players.forEach((p, i) => (p.bot = i > 0)); E.startRound(M.game, now);
       M.dailyRoom = { id: 'd1', name: 'Dnevni izziv', admin: 'me', turn_time: 120, goal: 9999, status: 'playing', private: true }; M.dailyResult = { score: null }; botPlay(); return { room: M.dailyRoom, view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
     if (body.action === 'create') { M.rooms[0] = { ...M.rooms[0], name: body.name, turn_time: body.turn_time, status: 'waiting' }; M.game = null; notify(); return { room: M.rooms[0] }; }
@@ -99,7 +99,7 @@ if (!MOCK) {
     if (body.action === 'hint') { if (M.wallet.coins < 20) throw new Error('Za namig rabiš 20 cekinov.'); const h = E.findHint(g, 0); if (h) M.wallet.coins -= 20; return { hint: h, view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
     if (body.action === 'pause') { g.paused = true; g.pausedAt = now; } else if (body.action === 'resume') { g.turnStarted += now - g.pausedAt; g.pausedMs = (g.pausedMs || 0) + (now - g.pausedAt); g.paused = false; botPlay(); }
     else if (body.action === 'view' || body.action === 'tick') { if (E.checkTimeout(g, now)) { botPlay(); notify(); } mockAward(g); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
-    else { if (E.checkTimeout(g, now)) { botPlay(); throw new Error('Čas je potekel, poteza je bila odigrana samodejno.'); } E.act(g, 0, { type: body.action, ...body }, now); if (body.action === 'discard') botPlay(); if (g.phase === 'roundEnd') botsReady(); }
+    else { if (E.checkTimeout(g, now)) { botPlay(); throw new Error('Čas je potekel, poteza se je odigrala sama.'); } E.act(g, 0, { type: body.action, ...body }, now); if (body.action === 'discard') botPlay(); if (g.phase === 'roundEnd') botsReady(); }
     mockAward(g); notify(); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; };
   auth = { async session() { return { id: 'me', email: 'gasper@foqs.si', user_metadata: { name: 'Gašper' } }; }, async login() { return this.session(); }, async logout() {} };
   subscribeRooms = (cb) => M.cbs.add(cb); subscribeRoom = (id, cb) => M.cbs.add(cb); unsubscribeRoom = () => {};
@@ -293,13 +293,13 @@ async function enterLobby() {
 function renderRooms() {
   const el = $('#rooms'); const uid = S.user.id;
   const cards = S.rooms.map((r) => { const ps = S.allPlayers.filter((p) => p.room_id === r.id).sort((a, b) => a.seat - b.seat); const mine = ps.some((p) => p.user_id === uid); const adminName = ps.find((p) => p.user_id === r.admin)?.name || '?';
-    const st = r.status === 'playing' ? '<i></i>V teku' : `<i class="w"></i>Čaka na igralce · ${ps.length}/4`;
-    const btn = mine ? '<button class="btn pri join">Vrni se v sobo</button>' : r.status === 'playing' ? '<button class="btn join" disabled>Igra teče</button>' : ps.length >= 4 ? '<button class="btn join" disabled>Polna</button>' : '<button class="btn join">Pridruži se</button>';
+    const st = r.status === 'playing' ? '<i></i>Igra teče' : `<i class="w"></i>Čaka igralce · ${ps.length}/4`;
+    const btn = mine ? '<button class="btn pri join">Vrni se v sobo</button>' : r.status === 'playing' ? '<button class="btn join" disabled>Že igrajo</button>' : ps.length >= 4 ? '<button class="btn join" disabled>Soba je polna</button>' : '<button class="btn join">Pridruži se</button>';
     return `<div class="room ${mine ? 'mine' : ''}" data-id="${r.id}"><div class="st">${st}</div><h3>${esc(r.name)}</h3><div class="avs">${ps.map((p, i) => `<div class="av" style="background:${COLORS[i]};color:#0d2c2e" title="${esc(p.name)}">${ini(p.name)}</div>`).join('')}${Array.from({ length: 4 - ps.length }, () => '<div class="av empty">+</div>').join('')}</div><div class="mono">Admin: ${esc(adminName)} · ${r.turn_time} s na potezo</div>${btn}</div>`; });
-  const left = (t) => { const ms = new Date(t).getTime() - Date.now(); if (ms <= 0) return 'rok je potekel'; const h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4); return 'za konec še ' + (h ? h + ' h ' : '') + m + ' min'; };
+  const left = (t) => { const ms = new Date(t).getTime() - Date.now(); if (ms <= 0) return 'čas je potekel'; const h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4); return 'še ' + (h ? h + ' h ' : '') + m + ' min'; };
   const saved = (S.saved || []).map(({ room: r, sum }) => { const playing = r.status === 'playing';
     return `<div class="room saved" data-saved="${r.id}"><div class="st"><i></i>${playing ? 'Igra teče brez tebe' : 'Shranjena igra'} · runda ${sum.round}</div><h3>${esc(r.name)}</h3><div class="dl">⏱ ${left(r.saved_until)}</div><div class="sv-sc">${sum.players.map((p) => `<div>${esc(p.name)}<b>${p.score}</b></div>`).join('')}</div><button class="btn pri join">${playing ? 'Vrni se v igro' : 'Vrni se v sobo'}</button></div>`; });
-  el.innerHTML = saved.join('') + cards.join('') + '<div class="room new" id="roomNew"><div><div class="plus">+</div><b>Nova soba</b><span style="font-size:13px">Ti si admin, ti začneš igro.</span></div></div>';
+  el.innerHTML = saved.join('') + cards.join('') + '<div class="room new" id="roomNew"><div><div class="plus">+</div><b>Nova soba</b><span style="font-size:13px">Ti si admin in ti začneš igro.</span></div></div>';
   $$('#rooms .room[data-id]').forEach((c) => (c.onclick = async () => { const r = S.rooms.find((x) => x.id === c.dataset.id); if (!r) return; const mine = S.allPlayers.some((p) => p.room_id === r.id && p.user_id === uid); if (!mine && r.status !== 'waiting') return toast('Igra v tej sobi že teče'); if (!mine) { const res = await call({ action: 'join', room_id: r.id }); if (!res) return; } enterRoom(r); }));
   $$('#rooms .room[data-saved]').forEach((c) => (c.onclick = () => rejoinSaved(c.dataset.saved)));
   $('#roomNew').onclick = () => { S.room = null; $('#crForm').hidden = false; $('#crInfo').hidden = true; $('#crName').value = ''; $('#rp').innerHTML = ''; $('#rpN').textContent = '0/4'; $('#bStart').disabled = true; $('#crSub').textContent = ''; show('create'); };
@@ -335,7 +335,7 @@ async function refreshRoom() {
 function savedRoute() {
   const r = S.room, sc = document.body.dataset.screen;
   if (r.status === 'saved') {
-    if (sc === 'game') { stopGame(); toast(r.admin === S.user.id ? 'Igra je shranjena. Imate 24 ur, da jo končate.' : 'Admin je shranil igro. Nadaljujete lahko iz seznama sob.', 'ok'); unsubscribeRoom(); S.room = null; enterLobby(); return true; }
+    if (sc === 'game') { stopGame(); toast(r.admin === S.user.id ? 'Igra je shranjena. Za konec imate 24 ur.' : 'Admin je shranil igro. Najdeš jo na seznamu sob.', 'ok'); unsubscribeRoom(); S.room = null; enterLobby(); return true; }
     if (sc === 'resume') { renderResume(); return true; }
     if (sc === 'create') { unsubscribeRoom(); S.room = null; enterLobby(); return true; }
   }
@@ -361,19 +361,19 @@ async function renderResume() {
   $('#rsName').textContent = info.room.name; $('#rsSet').textContent = 'Runda ' + sum.round + ' · na potezi ' + sum.turn + ' · do ' + sum.goal + ' točk';
   const ms = new Date(info.room.saved_until).getTime() - Date.now(); const h = Math.max(0, Math.floor(ms / 36e5)), m = Math.max(0, Math.floor((ms % 36e5) / 6e4)); $('#rsDl').textContent = h + ' h ' + m + ' min';
   const humans = sum.players.filter((p) => !p.bot); const missing = humans.filter((p) => !pres.has(p.id));
-  $('#rsList').innerHTML = sum.players.map((p, i) => { const here = p.bot || pres.has(p.id); return `<div class="rpl ${here ? '' : 'abs'}"><div class="av" style="background:${COLORS[i]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${p.id === info.room.admin ? ' <small>admin</small>' : ''}${p.id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}<div class="small-note">${p.score} točk</div></div><span class="st">${p.bot ? 'računalnik' : here ? '✓ tukaj' : 'čakamo'}</span></div>`; }).join('');
-  $('#rsNote').textContent = isAdmin ? 'Ko so vsi v sobi, klikni Nadaljuj. Lahko začneš tudi prej, manjkajoči se pridruži kasneje.' : 'Počakaj, da admin nadaljuje igro. Stran se posodobi sama.';
+  $('#rsList').innerHTML = sum.players.map((p, i) => { const here = p.bot || pres.has(p.id); return `<div class="rpl ${here ? '' : 'abs'}"><div class="av" style="background:${COLORS[i]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${p.id === info.room.admin ? ' <small>admin</small>' : ''}${p.id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}<div class="small-note">${p.score} točk</div></div><span class="st">${p.bot ? 'računalnik' : here ? '✓ je tu' : 'še ga ni'}</span></div>`; }).join('');
+  $('#rsNote').textContent = isAdmin ? 'Ko so vsi tu, klikni Nadaljuj. Lahko začneš tudi prej, kdor manjka, se priključi kasneje.' : 'Počakaj, da admin nadaljuje. Stran se osveži sama.';
   const go = $('#rsGo'); go.hidden = !isAdmin; const active = sum.players.filter((p) => p.bot || pres.has(p.id)).length;
-  go.disabled = active < 2; go.textContent = active < 2 ? 'Počakaj vsaj enega igralca' : missing.length ? 'Nadaljuj brez: ' + missing.map((p) => p.name).join(', ') : 'Nadaljuj igro';
-  $('#rsHint').textContent = isAdmin && missing.length && active >= 2 ? 'Kdor manjka, se lahko pridruži kasneje in igra naprej s svojimi kartami. Dokler ga ni, se njegove poteze preskočijo.' : '';
+  go.disabled = active < 2; go.textContent = active < 2 ? 'Rabiš še vsaj enega igralca' : missing.length ? 'Nadaljuj brez: ' + missing.map((p) => p.name).join(', ') : 'Nadaljuj igro';
+  $('#rsHint').textContent = isAdmin && missing.length && active >= 2 ? 'Kdor manjka, se lahko priključi kasneje in igra naprej s svojimi kartami. Do takrat njegove poteze preskakujemo.' : '';
 }
 $('#rsGo').onclick = async () => { const r = await call({ action: 'resume_saved' }); if (r?.room) { S.room = r.room; startGame(); } };
 $('#rsBack').onclick = async () => { await call({ action: 'leave' }); unsubscribeRoom(); S.room = null; enterLobby(); };
 $('#bSave').onclick = async () => {
-  if (!confirm('Shranim igro? Igra se ustavi za vse. Od zdaj imate 24 ur, da jo končate. Ko se vrnete v sobo, klikneš Nadaljuj in igrate naprej s kartami, ki jih ima kdo v roki. Če igra v 24 urah ni končana, se izniči.')) return;
+  if (!confirm('Shranimo igro? Igra se ustavi za vse in imate 24 ur, da jo dokončate. Ko se vrnete v sobo, klikneš Nadaljuj in igrate naprej z istimi kartami. Če v 24 urah ne končate, se igra izbriše.')) return;
   let r = await call({ action: 'save' }); if (!r) return;
-  if (r.needConfirm) { if (!confirm('Že imaš shranjeno igro "' + r.other + '". Če shraniš to, bo tista izničena. Nadaljujem?')) return; r = await call({ action: 'save', confirm: true }); if (!r) return; }
-  stopGame(); toast('Igra je shranjena. Imate 24 ur, da jo končate.', 'ok'); unsubscribeRoom(); S.room = null; enterLobby();
+  if (r.needConfirm) { if (!confirm('Že imaš shranjeno igro "' + r.other + '". Če shraniš to, se tista izbriše. Greš naprej?')) return; r = await call({ action: 'save', confirm: true }); if (!r) return; }
+  stopGame(); toast('Igra je shranjena. Za konec imate 24 ur.', 'ok'); unsubscribeRoom(); S.room = null; enterLobby();
 };
 
 function renderRoom() {
@@ -383,12 +383,12 @@ function renderRoom() {
   const isAdmin = S.room.admin === S.user.id;
   $('#wiName').textContent = S.room.name; $('#wiSet').textContent = S.room.turn_time + ' s na potezo · do 500 točk';
   $('#crSub').textContent = isAdmin ? '' : 'Čakalnica · igro zažene admin.';
-  $('#wiNote').textContent = isAdmin ? 'Prijatelji te sobo vidijo v seznamu in se pridružijo sami. Ko so vsi notri, klikni Začni igro.' : 'Počakaj, da admin zažene igro. Stran se posodobi sama.';
-  $('#rp').innerHTML = S.players.map((p, i) => `<div class="rpl"><div class="av" style="background:${COLORS[i]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${p.user_id === S.room.admin ? ' <small>admin</small>' : ''}${p.is_bot ? ' <span class="small-note">bot</span>' : ''}${p.user_id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}</div>${isAdmin && p.user_id !== S.user.id ? `<button class="x" data-k="${p.user_id}" title="Odstrani">×</button>` : ''}</div>`).join('') + Array.from({ length: 4 - S.players.length }, () => '<div class="rpl empty"><div class="av empty">+</div><div class="nm">Čaka na igralca …</div></div>').join('');
+  $('#wiNote').textContent = isAdmin ? 'Prijatelji vidijo sobo na seznamu in se kar pridružijo. Ko ste vsi notri, klikni Začni igro.' : 'Počakaj, da admin začne igro. Stran se osveži sama.';
+  $('#rp').innerHTML = S.players.map((p, i) => `<div class="rpl"><div class="av" style="background:${COLORS[i]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${p.user_id === S.room.admin ? ' <small>admin</small>' : ''}${p.is_bot ? ' <span class="small-note">bot</span>' : ''}${p.user_id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}</div>${isAdmin && p.user_id !== S.user.id ? `<button class="x" data-k="${p.user_id}" title="Odstrani">×</button>` : ''}</div>`).join('') + Array.from({ length: 4 - S.players.length }, () => '<div class="rpl empty"><div class="av empty">+</div><div class="nm">Prosto mesto</div></div>').join('');
   $$('#rp .x').forEach((b) => (b.onclick = () => call({ action: 'kick', user_id: b.dataset.k })));
   if (isAdmin && S.players.length < 4) { const bb = document.createElement('button'); bb.className = 'btn'; bb.style.cssText = 'width:100%;justify-content:center;margin-top:4px;font-size:12.5px'; bb.textContent = '+ Dodaj testnega bota'; bb.onclick = () => call({ action: 'add_bot' }); $('#rp').appendChild(bb); }
   $('#rpN').textContent = S.players.length + '/4'; $('#rpLive').innerHTML = '<span class="spin"></span> v živo';
-  const b = $('#bStart'); b.hidden = !isAdmin; b.disabled = S.players.length < 2; b.textContent = S.players.length < 2 ? 'Začni igro (vsaj 2 igralca)' : 'Začni igro (' + S.players.length + ' igralci)';
+  const b = $('#bStart'); b.hidden = !isAdmin; b.disabled = S.players.length < 2; b.textContent = S.players.length < 2 ? 'Rabiš vsaj 2 igralca' : 'Začni igro (' + S.players.length + ' igralci)';
   $('#btnLeave').textContent = isAdmin ? 'Zapri sobo' : 'Zapusti sobo';
 }
 
@@ -416,16 +416,16 @@ function animDraws(prev, v) {
   const map = seatMap(); const zoneOf = {}; Object.entries(map).forEach(([z, s]) => (zoneOf[s] = z));
   const zoneFor = (name) => { const p = v.players.find((x) => x.name === name); if (!p || p.seat === v.me.seat) return null; const z = $(`.zone[data-z="${zoneOf[p.seat]}"]`); return z && !z.hidden ? { p, z, dst: z.querySelector('.fan') || z.querySelector('.av') } : null; };
   // zaporedje potez drugih igralcev: vlečenje, polaganje, odlaganje (eno za drugim, da se igri lažje sledi)
-  const disIdx = fresh.map((l, j) => (/zavrgel karto\.$/.test(l.m) ? j : -1)).filter((j) => j >= 0); const lastDis = disIdx[disIdx.length - 1];
-  const takenAfter = lastDis != null && fresh.slice(lastDis + 1).some((l) => / je vzel /.test(l.m));
+  const disIdx = fresh.map((l, j) => (/(zavrgel|vrže) karto\.$/.test(l.m) ? j : -1)).filter((j) => j >= 0); const lastDis = disIdx[disIdx.length - 1];
+  const takenAfter = lastDis != null && fresh.slice(lastDis + 1).some((l) => / (je vzel|vzame|pobere) /.test(l.m));
   let t = 0;
   fresh.forEach((l, j) => {
-    let m = l.m.match(/^(.+) je (potegnil s kupa|vzel (\S+) z odloženih|vzel cel kupček)/);
-    if (m) { const Z = zoneFor(m[1]); if (!Z || !Z.dst) return; const deck = m[2].startsWith('potegnil'); const src = deck ? $('#pDeck .stack') : $('#disStack'); if (!src) return;
+    let m = l.m.match(/^(.+?) (?:je )?(potegnil s kupa|vleče s kupa|vzel (\S+) z odloženih|vzame (\S+) z odloženih|vzel cel kupček|pobere cel kupček)/);
+    if (m) { const Z = zoneFor(m[1]); if (!Z || !Z.dst) return; const deck = /s kupa/.test(m[2]); m[3] = m[3] || m[4]; const src = deck ? $('#pDeck .stack') : $('#disStack'); if (!src) return;
       const fr = rectOf(src); const cw = fr.w || 60, ch = fr.h || 86; const tr = rectOf(Z.dst); const to = { x: tr.x + tr.w / 2 - cw * .2, y: tr.y + tr.h / 2 - ch * .2, w: cw * .4, h: ch * .4 };
       const node = m[3] ? cardEl(m[3]) : backEl(); if (node.dataset) delete node.dataset.id; fly(node, { x: fr.x, y: fr.y, w: cw, h: ch }, to, { dur: 520, delay: t, rot: -8 }); t += 480; return; }
-    if (/ je (položil|dodal|s .+ zamenjal)/.test(l.m)) { t += 200; return; }
-    m = l.m.match(/^(?:Čas je potekel, app je za )?(.+?) (?:je )?zavrgel karto\.$/);
+    if (/ (je položil|je dodal|je s .+ zamenjal|položi|doda|zamenja jokerja)/.test(l.m)) { t += 200; return; }
+    m = l.m.match(/^(?:Čas je potekel, app je za |Čas je potekel: )?(.+?) (?:je |avtomatsko )?(?:zavrgel|vrže) karto\.$/);
     if (m && j === lastDis && !takenAfter && v.discard && v.discard.length) { const Z = zoneFor(m[1]); const ds = $('#disStack'); if (!Z || !Z.dst || !ds) return;
       const top = ds.lastElementChild; const to = rectOf(top || ds); const tr = rectOf(Z.dst); const cw = to.w || 60, ch = to.h || 86;
       const from = { x: tr.x + tr.w / 2 - cw * .3, y: tr.y + tr.h / 2 - ch * .3, w: cw * .6, h: ch * .6 };
@@ -473,7 +473,7 @@ function tickTimer() {
 }
 function selCards() { return S.order.map((id) => parse(id)); }
 function needDraw() { const v = S.view; return !!v && v.status === 'playing' && v.phase === 'draw' && v.turn === v.me.seat && !v.paused; }
-function nudgeDraw() { toast('Najprej povleci karto: s kupa ali z odloženih', 'bad'); $$('#pDeck, #pDis').forEach((e) => { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); }); }
+function nudgeDraw() { toast('Najprej vleci: s kupa ali z odloženih', 'bad'); $$('#pDeck, #pDis').forEach((e) => { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); }); }
 function toggleSel(id) { if (needDraw()) return nudgeDraw(); if (S.sel.has(id)) { S.sel.delete(id); S.order = S.order.filter((x) => x !== id); } else { S.sel.add(id); S.order.push(id); } render(); }
 function meldObj(m) { return { cards: m.cards.map((x) => ({ c: parse(x.c), by: x.by, as: x.as })) }; }
 
@@ -495,7 +495,7 @@ function render(prev) {
     z.classList.toggle('turn', v.turn === seat && v.phase !== 'roundEnd');
     z.innerHTML = `<span class="tag">na potezi</span><div class="zh"><div class="av" style="background:${COLORS[seat]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${seat === v.me.seat ? ' <span class="small-note">(ti)</span>' : ''}<small>${p.handCount} kart · ${p.score} točk${p.opened ? '' : ' · ni odprt'}${p.away ? ' · ni prisoten' : !p.bot && p.idle >= 2 ? ' · odsoten?' : ''}</small></div>${seat !== v.me.seat ? '<div class="fan">' + Array.from({ length: Math.min(p.handCount, 14) }, () => '<div class="card back"></div>').join('') + '<b class="fan-n">' + p.handCount + '</b>' + '</div>' : ''}<div class="ring"><span data-timer>${turnLeft()}</span></div></div><div class="zm"></div>`;
     const zm = z.querySelector('.zm'); const mine = v.melds.map((m, i) => [m, i]).filter(([m]) => m.owner === seat);
-    if (!mine.length) zm.innerHTML = '<div class="none">' + (seat === v.me.seat ? 'Še nisi odprt. Izberi 3+ kart in klikni Položi.' : 'Še ni odprt') + '</div>';
+    if (!mine.length) zm.innerHTML = '<div class="none">' + (seat === v.me.seat ? 'Še nisi odprt. Izberi vsaj 3 karte, ki gredo skupaj, in klikni Položi.' : 'Še ni odprt') + '</div>';
     mine.forEach(([m, i]) => { const e = document.createElement('div'); e.className = 'meld'; e.dataset.mi = i; e.dataset.n = m.cards.length; const cs4 = m.cards.map((x) => parse(x.c)); const vv = validate(cs4); if (vv && vv.type === 'set' && m.cards.length === 4) e.classList.add('complete'); if (vv && vv.type === 'run' && m.cards.length >= 10) e.classList.add('complete');
       const opt = myTurn && v.phase === 'play' && cs.length === 1 && v.me.opened ? addOptions(meldObj(m), cs[0]) : null; if (opt) e.classList.add('can');
       e.style.setProperty('--n', m.cards.length); e.appendChild(Object.assign(document.createElement('i'), { className: 'mbg' })); m.cards.forEach((x, k) => { const ce = cardEl(x.c, x.by !== m.owner ? 'added' : '', x.as); ce.style.setProperty('--i', k); if (S.flying && S.flying.has(x.c)) ce.style.visibility = 'hidden'; if (x.by !== m.owner) ce.style.setProperty('--who', COLORS[x.by]);
@@ -518,16 +518,16 @@ function render(prev) {
   // predogled
   const pv = $('#prev');
   if (cs.length >= 2) { const arr = arrange(cs, val3); pv.className = 'prev on ' + (val3 ? '' : 'bad');
-    pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : `<span class="lab">Ni veljavno</span>` + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join('') + (myTurn && v.phase === 'play' && v.melds.length ? '<span class="tipx">Za dodajanje k mizi označi po eno karto</span>' : ''); }
-  else if (myTurn && v.phase === 'draw') { pv.className = 'prev on draw'; pv.innerHTML = '<span class="lab">Najprej povleci</span><span class="dh">Tapni kup ali odložene ↑</span>'; }
-  else if (myTurn && v.phase === 'play' && !cs.length && v.me.opened && v.melds.length) { pv.className = 'prev on tip'; pv.innerHTML = '<span class="dh">Za dodajanje k mizi označi po eno karto</span>'; }
+    pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : `<span class="lab">Ne gre skupaj</span>` + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join('') + (myTurn && v.phase === 'play' && v.melds.length ? '<span class="tipx">Na mizo dodajaš po eno karto naenkrat</span>' : ''); }
+  else if (myTurn && v.phase === 'draw') { pv.className = 'prev on draw'; pv.innerHTML = '<span class="lab">Najprej vleci</span><span class="dh">Tapni kup ali odložene ↑</span>'; }
+  else if (myTurn && v.phase === 'play' && !cs.length && v.me.opened && v.melds.length) { pv.className = 'prev on tip'; pv.innerHTML = '<span class="dh">Na mizo dodajaš po eno karto naenkrat</span>'; }
   else pv.className = 'prev';
   const keep = v.turnsInRound < v.playersCount ? 2 : 1;
   const canLay = myTurn && v.phase === 'play' && val3 && v.me.hand.length - cs.length >= keep;
-  $('#bLay').disabled = !canLay; $('#bLay').title = myTurn && v.phase === 'play' && val3 && !canLay ? (keep === 2 ? 'V prvem krogu ne moreš iti ven: obdrži vsaj 2 karti' : 'Eno karto moraš obdržati za zavreči') : '';
+  $('#bLay').disabled = !canLay; $('#bLay').title = myTurn && v.phase === 'play' && val3 && !canLay ? (keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti' : 'Eno karto obdrži, da jo na koncu vržeš') : '';
   const onlyJ = v.me.hand.every((c) => isJ(c)); const lastCardBlocked = v.me.hand.length === 1 && v.turnsInRound < v.playersCount;
   const canDis = myTurn && v.phase === 'play' && cs.length === 1 && (!isJ(cs[0]) || onlyJ) && !lastCardBlocked;
-  $('#bDis').disabled = !canDis; $('#bDis').title = cs.length === 1 && isJ(cs[0]) && !onlyJ ? 'Jokerja ne moreš zavreči' : lastCardBlocked && cs.length === 1 ? 'V prvem krogu ne moreš zaključiti runde' : '';
+  $('#bDis').disabled = !canDis; $('#bDis').title = cs.length === 1 && isJ(cs[0]) && !onlyJ ? 'Jokerja ne smeš vreči' : lastCardBlocked && cs.length === 1 ? 'V prvem krogu še ne moreš ven' : '';
   [['s1', myTurn && v.phase === 'draw' ? 'on' : myTurn ? 'done' : ''], ['s2', myTurn && v.phase === 'play' ? 'on' : ''], ['s3', myTurn && v.phase === 'play' && cs.length === 1 ? 'on' : '']].forEach(([id, c]) => ($('#' + id).className = 'step ' + c));
   // pavza, konec, dnevnik
   $('#pause').hidden = !v.paused; $('#bPause').textContent = v.paused ? 'Nadaljuj' : 'Pavza';
@@ -535,24 +535,24 @@ function render(prev) {
   $('#finNext').hidden = true; $('#finStars').innerHTML = ''; $('#finBack').textContent = v.campaign ? 'Na zemljevid' : 'Nazaj na sobe';
   if (v.status === 'finished' && v.campaign) { const a = v.me.award; const c = a && a.campaign; const lv = E.CAMPAIGN.levels[v.campaign - 1]; const w = v.players[v.winner];
     $('#finT').textContent = v.abandoned ? 'Igra se je zaprla' : c && c.won ? 'Nivo ' + v.campaign + ' premagan!' : 'Tokrat ni šlo';
-    $('#finP').textContent = v.abandoned ? 'Nisi igral, zato se je igra zaprla. Poskusi znova.' : c && c.won ? (lv.boss && c.stars ? 'Premagal si ' + (lv.boss === 'šefica' ? 'šefico' : 'šefa') + ' ' + esc(acc(lv.bots[0][0])) + '! Celo poglavje ' + chOf(lv.n).place + ' je tvoje.' : c.stars === 3 ? 'Popolno, vse tri zvezdice. Pravi gostilniški mojster!' : 'Bravo! Za več zvezdic zmagaj z večjo razliko.') : (w ? esc(w.name) : 'Nasprotnik') + ' je bil tokrat boljši. Nič hudega, vsaka igra te nauči nekaj novega.';
-    if (c) $('#finStars').innerHTML = '<span>' + [1, 2, 3].map((i) => `<i class="${i <= c.stars ? 'on' : ''}">★</i>`).join('') + '</span>' + (c.unlock ? '<p class="nt">Odklenil si ' + (BOSS_BACK[c.unlock] || 'nov hrbet kart') + '! Izbereš ga v trgovini.</p>' : '');
+    $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Poskusi znova.' : c && c.won ? (lv.boss && c.stars ? (lv.boss === 'šefica' ? 'Šefica ' : 'Šef ') + esc(lv.bots[0][0]) + (lv.boss === 'šefica' ? ' je premagana!' : ' je premagan!') + ' Celo poglavje ' + chOf(lv.n).place + ' je tvoje.' : c.stars === 3 ? 'Popolno, vse tri zvezdice. Pravi gostilniški mojster!' : 'Bravo! Za več zvezdic zmagaj z večjo razliko.') : 'Tokrat zmaga ' + (w ? esc(w.name) : 'nasprotnik') + '. Nič hudega, naslednjič bo tvoja.';
+    if (c) $('#finStars').innerHTML = '<span>' + [1, 2, 3].map((i) => `<i class="${i <= c.stars ? 'on' : ''}">★</i>`).join('') + '</span>' + (c.unlock ? '<p class="nt">Nov hrbet kart: ' + (BOSS_BACK[c.unlock] || 'nov hrbet') + '! Najdeš ga v trgovini.</p>' : '');
     const nx = c && c.won && v.campaign < E.CAMPAIGN.levels.length ? v.campaign + 1 : null; $('#finNext').hidden = v.abandoned; $('#finNext').textContent = nx ? 'Naslednji nivo: ' + E.CAMPAIGN.levels[nx - 1].title : 'Poskusi znova'; $('#finNext').dataset.lv = nx || v.campaign; $('#fin').hidden = false; }
-  else if (v.status === 'finished' && v.daily) { const mine = v.players[v.me.seat]; const order = [...v.players].sort((a, b) => b.score - a.score); const pl = order.findIndex((p) => p.seat === v.me.seat) + 1; $('#finT').textContent = v.abandoned ? 'Izziv ni dokončan' : pl === 1 ? 'Zmagal si izziv!' : 'Izziv končan'; $('#finP').textContent = v.abandoned ? 'Igra se je zaprla, ker nisi igral. Nov izziv bo jutri.' : 'Tvoj rezultat: ' + mine.score + ' točk · ' + pl + '. mesto od ' + v.players.length + '. Lestvico dneva vidiš v sobah.'; $('#fin').hidden = false; }
-  else if (v.status === 'finished') { const w = v.abandoned ? null : v.players[v.winner]; $('#finT').textContent = w ? (w.seat === v.me.seat ? 'Zmagal si!' : w.name + ' je zmagal') : 'Igra je končana'; $('#finP').textContent = w ? w.score + ' točk · ' + v.round + ' rund' : v.abandoned ? 'Soba se je zaprla, ker ni bilo več aktivnih igralcev.' : 'Admin je končal igro.'; $('#fin').hidden = false; }
+  else if (v.status === 'finished' && v.daily) { const mine = v.players[v.me.seat]; const order = [...v.players].sort((a, b) => b.score - a.score); const pl = order.findIndex((p) => p.seat === v.me.seat) + 1; $('#finT').textContent = v.abandoned ? 'Izziv ni dokončan' : pl === 1 ? 'Izziv je tvoj!' : 'Izziv je končan'; $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Jutri te čaka nov izziv.' : 'Tvoj rezultat: ' + mine.score + ' točk · ' + pl + '. mesto od ' + v.players.length + '. Lestvico dneva najdeš v glavnem meniju.'; $('#fin').hidden = false; }
+  else if (v.status === 'finished') { const w = v.abandoned ? null : v.players[v.winner]; $('#finT').textContent = w ? (w.seat === v.me.seat ? 'Zmaga je tvoja!' : w.name + ' zmaga!') : 'Igra je končana'; $('#finP').textContent = w ? w.score + ' točk · ' + v.round + ' rund' : v.abandoned ? 'Soba se je zaprla, ker nihče več ne igra.' : 'Admin je končal igro.'; $('#fin').hidden = false; }
   else $('#fin').hidden = true;
   if (v.phase === 'roundEnd' && v.status === 'playing') showLog(true); else if (S.logAuto) { $('#log').hidden = true; S.logAuto = false; }
   // mini dnevnik
   $('#miniLog').innerHTML = v.log.slice(-4).map((l) => `<div>${esc(l.m)}</div>`).join('');
   // obvestila ob spremembi poteze / runde
-  if (prev && prev.turn !== v.turn && myTurn) banner(v.phase === 'draw' ? 'Na potezi si · najprej povleci' : 'Ti si na potezi');
-  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') setTimeout(() => banner('Ti začneš · najprej povleci'), 1400); S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
+  if (prev && prev.turn !== v.turn && myTurn) banner(v.phase === 'draw' ? 'Tvoja poteza · najprej vleci' : 'Tvoja poteza');
+  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') setTimeout(() => banner('Začneš ti · najprej vleci'), 1400); S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
   if (prev && prev.log.length && v.log.length && v.log[v.log.length - 1].m !== prev.log[prev.log.length - 1].m) { const last = v.log[v.log.length - 1].m; if (!last.startsWith(myName())) toast(last); }
 }
 function banner(t) { const b = document.createElement('div'); b.className = 'turn-banner'; b.textContent = t; document.body.appendChild(b); setTimeout(() => b.remove(), 1700); }
 
 /* ================= akcije ================= */
-async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) return toast('Nisi na potezi'); if (v.phase !== 'draw') return toast('Karto si že potegnil'); if (S.busy) return;
+async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) return toast('Še nisi na vrsti'); if (v.phase !== 'draw') return toast('Vlečeš lahko samo enkrat na potezo'); if (S.busy) return;
   const src = from === 'deck' ? $('#pDeck .stack') : $('#disStack'); const srcR = rectOf(src); const before = new Set(v.me.hand);
   const hs = $$('#hand .card'); const last = hs[hs.length - 1]; const lr = last ? rectOf(last) : rectOf($('#hand')); const dest = { x: lr.x + (last ? lr.w - 18 : 0), y: lr.y, w: srcR.w, h: srcR.h };
   const ghost = from === 'deck' ? backEl() : (v.discard[0] ? cardEl(v.discard[0]) : backEl());
@@ -560,7 +560,7 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
   const r = await call({ action: 'draw', from }); if (!r) return;
   await anim;
   $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); }); }
-async function doLay() { const cs = selCards(); const vl = validate(cs); if (!vl) return toast('Izbor ni veljavna kombinacija', 'bad');
+async function doLay() { const cs = selCards(); const vl = validate(cs); if (!vl) return toast('Te karte ne gredo skupaj', 'bad');
   const v = S.view; const ids = cs.map((c) => c.id);
   const froms = {}; cs.forEach((c) => { const el = $(`#hand .card[data-id="${CSS.escape(c.id)}"]`); if (el) froms[c.id] = rectOf(el); });
   // lokalno takoj (enako kot strežnik), animacija steče brez čakanja
@@ -568,10 +568,10 @@ async function doLay() { const cs = selCards(); const vl = validate(cs); if (!vl
   const meld = $(`.meld[data-mi="${v.melds.length - 1}"]`);
   if (meld) $$('.card', meld).forEach((e, i) => { const f = froms[e.dataset.id]; if (!f) return; e.style.visibility = 'hidden'; fly(e, f, rectOf(e), { delay: i * 50, dur: 380, rot: -6 }).then(() => { e.style.visibility = ''; e.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 200 }); }); });
   play({ action: 'lay', ids }); }
-async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) return toast('Izberi eno karto za dodajanje'); if (!S.view.me.opened) return toast('Najprej moraš odpreti (položiti svojo kombinacijo)', 'bad');
+async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) return toast('Za dodajanje izberi eno karto'); if (!S.view.me.opened) return toast('Najprej se odpri: položi svojo kombinacijo', 'bad');
   const v = S.view; const card = cs[0]; const m = v.melds[mi]; if (!m) return;
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const f = el ? rectOf(el) : null;
-  const opt = addOptions(meldObj(m), card); if (!opt) return toast('Ta karta ne paše v to kombinacijo', 'bad');
+  const opt = addOptions(meldObj(m), card); if (!opt) return toast('Ta karta ne paše sem', 'bad');
   let joker = null;
   if (opt.swap !== undefined) { const old = m.cards[opt.swap]; joker = old.c; m.cards[opt.swap] = { c: card.id, by: old.by, as: null }; v.me.hand = v.me.hand.filter((x) => x !== card.id); v.me.hand.push(joker); }
   else { const arr = side === 'lo' && opt.lo ? opt.lo.arr : side === 'hi' && opt.hi ? opt.hi.arr : opt.auto; m.cards = arr.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : v.me.seat, as: x.as }; }); v.me.hand = v.me.hand.filter((x) => x !== card.id); }
@@ -580,7 +580,7 @@ async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) ret
   if (t && f) { t.style.visibility = 'hidden'; fly(t, f, rectOf(t), { dur: 380, rot: -6 }).then(() => { t.style.visibility = ''; t.closest('.meld').animate([{ boxShadow: '0 0 0 0 rgba(70,190,197,.6)' }, { boxShadow: '0 0 0 14px rgba(70,190,197,0)' }], { duration: 500 }); }); }
   if (joker && t) { const jn = $(`#hand .card[data-id="${CSS.escape(joker)}"]`); if (jn) { jn.style.visibility = 'hidden'; fly(jn, rectOf(t), rectOf(jn), { dur: 420, delay: 150, rot: 8 }).then(() => (jn.style.visibility = '')); toast('Zamenjal si jokerja, dvojka je v tvoji roki', 'ok'); } }
   play({ action: 'add', meld: mi, id: card.id, side }); }
-async function doDiscard() { const cs = selCards(); if (cs.length !== 1) return toast('Izberi točno eno karto za zavreči');
+async function doDiscard() { const cs = selCards(); if (cs.length !== 1) return toast('Izberi eno karto, ki jo vržeš');
   const v = S.view; const card = cs[0];
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const from = el ? rectOf(el) : null; const to = rectOf($('#disStack'));
   v.me.hand = v.me.hand.filter((x) => x !== card.id); v.discard = [card.id]; v.discardCount++; v.phase = 'done'; S.sel.clear(); S.order = []; render();
@@ -593,7 +593,7 @@ $('#bSort').onclick = () => { S.sort = S.sort === 'rank' ? 'suit' : 'rank'; appl
 $('#bPause').onclick = () => call({ action: S.view?.paused ? 'resume' : 'pause' }); $('#bResume').onclick = () => call({ action: 'resume' });
 $('#bEnd').onclick = () => { if (confirm('Res končaš igro za vse?')) call({ action: 'end' }); };
 $('#bLog').onclick = () => showLog(false);
-$('#bQuit').onclick = async () => { if (!confirm('Res zapustiš igro? Tvoje karte bo do konca odigral računalnik, točke ne štejejo v lestvico.')) return; const r = await call({ action: 'quit' }); if (!r) return; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; $('#fin').hidden = true; $('#log').hidden = true; toast('Zapustil si igro'); enterLobby(); };
+$('#bQuit').onclick = async () => { if (!confirm('Res greš? Namesto tebe do konca igra računalnik, točke pa ne štejejo na lestvico.')) return; const r = await call({ action: 'quit' }); if (!r) return; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; $('#fin').hidden = true; $('#log').hidden = true; toast('Nasvidenje! Igra gre naprej brez tebe.'); enterLobby(); };
 $('#logClose').onclick = () => { $('#log').hidden = true; };
 $('#finBack').onclick = () => { const camp = S.view && S.view.campaign; $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; if (camp) { loadWallet(); openCampaign(); } else enterLobby(); };
 $('#finNext').onclick = () => { const n = +$('#finNext').dataset.lv; $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; S.campSel = n; loadWallet(); startCampaign(n); };
@@ -606,7 +606,7 @@ function showLog(auto) {
   if (!o.hidden && S.logSig === sig) return; S.logSig = sig; o.hidden = false;
   const re = v.roundEnd; const f = (n) => `<span class="${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}">${n > 0 ? '+' : ''}${n}</span>`;
   $('#logSub').textContent = re && v.phase === 'roundEnd' ? 'Runda ' + re.round + ' · konec' : 'Dnevnik · runda ' + v.round;
-  $('#logT').textContent = re && v.phase === 'roundEnd' ? (re.winner === v.me.seat ? 'Ti si šel ven' : v.players[re.winner].name + ' je šel ven') : 'Točke do zdaj';
+  $('#logT').textContent = re && v.phase === 'roundEnd' ? (re.winner === v.me.seat ? 'Runda je tvoja!' : v.players[re.winner].name.replace(' (avtomatsko)', '') + ' gre ven') : 'Točke do zdaj';
   const all = v.rounds; const tot = v.players.map((p) => p.score); const lead = Math.max(...tot);
   $('#pts').innerHTML = `<thead><tr><th>Runda</th>${v.players.map((p) => `<th class="num"><i class="dot" style="background:${COLORS[p.seat]}"></i>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${all.length ? all.map((r, i) => `<tr class="${i === all.length - 1 && v.phase === 'roundEnd' ? 'cur' : ''}"><td>${i + 1}</td>${r.map((n) => `<td class="num">${f(n)}</td>`).join('')}</tr>`).join('') : '<tr><td colspan="5" class="small-note">Prva runda še teče.</td></tr>'}</tbody><tfoot><tr><td>Skupaj <small>/ ${v.goal}</small></td>${tot.map((n) => `<td class="num ${n === lead && all.length ? 'lead' : ''}">${n}</td>`).join('')}</tr></tfoot>`;
   const mini = (cs) => cs.length ? cs.map((c) => cardEl(c, 'xs').outerHTML).join('') : '<em>nič</em>';
@@ -683,7 +683,7 @@ const SHOP = [
   { id: 'back_wine', kind: 'back', name: 'Rdeči žamet', price: 300 }, { id: 'back_gold', kind: 'back', name: 'Zlati hrbet', price: 400 },
   { id: 'back_markec', kind: 'back', name: 'Markčev hrbet', price: 0, locked: 'Premagaj šefa Markca (Ambrus)' },
   { id: 'back_jozi', kind: 'back', name: 'Jožin hrbet', price: 0, locked: 'Premagaj šefico Joži (Zagradec)' },
-  { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Ogromne številke, lažje berljivo.' },
+  { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Velike številke, lažje za branje.' },
   { id: 'felt_classic', kind: 'felt', name: 'Klasična miza', price: 0 }, { id: 'felt_zelena', kind: 'felt', name: 'Zelena čoha', price: 250 },
   { id: 'felt_modra', kind: 'felt', name: 'Polnočno modra', price: 250 }, { id: 'felt_bordo', kind: 'felt', name: 'Bordo', price: 250 },
   { id: 'felt_kava', kind: 'felt', name: 'Kava', price: 250 }, { id: 'felt_grafit', kind: 'felt', name: 'Grafit', price: 250 },
@@ -703,7 +703,7 @@ async function loadWallet() {
 function showDailyReward(nd) {
   const s = nd.streak; const nm = myName().split(' ')[0];
   $('#mDaily h2').textContent = s === 7 ? '7. dan zapored, skrinjica je tvoja!' : s > 1 ? s + '. dan zapored, kar tako naprej!' : 'Ej ' + nm + ', lepo te je videt!';
-  $('#mDaily .small-note').textContent = s === 7 ? 'Pravi mojster. Jutri začneš nov krog, nagrade pa spet rastejo.' : 'Cekini za danes te že čakajo. Pridi tudi jutri, nagrada bo še večja, 7. dan pa te čaka skrinjica.'; $('#dStreak').innerHTML = DAILY_REW.map((n, i) => `<div class="d ${i + 1 < s ? 'done' : i + 1 === s ? 'now' : ''} ${i === 6 ? 'chest' : ''}"><small>${i === 6 ? 'Skrinjica' : 'Dan ' + (i + 1)}</small><b>${n}</b></div>`).join('');
+  $('#mDaily .small-note').textContent = s === 7 ? 'Pravi mojster! Jutri začneš nov krog in nagrade spet rastejo.' : 'Današnji cekini te že čakajo. Pridi tudi jutri, bo še več, 7. dan pa te čaka skrinjica.'; $('#dStreak').innerHTML = DAILY_REW.map((n, i) => `<div class="d ${i + 1 < s ? 'done' : i + 1 === s ? 'now' : ''} ${i === 6 ? 'chest' : ''}"><small>${i === 6 ? 'Skrinjica' : 'Dan ' + (i + 1)}</small><b>${n}</b></div>`).join('');
   $('#dClaim').innerHTML = `Pridobi <span class="coin">Q</span> +${nd.amount}`; $('#dClaim').disabled = false; $('#mDaily').hidden = false;
 }
 $('#dClaim').onclick = async () => { const b = $('#dClaim'); b.disabled = true; const r = await call({ action: 'claim_daily' }, { quiet: true }); if (!r) { b.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); }
@@ -723,8 +723,8 @@ function renderAward(v) {
   const a = v.me && v.me.award; const el = $('#finAw');
   if (!a) { el.innerHTML = ''; return; }
   el.innerHTML = a.parts.map((x) => `<div class="row"><span>${esc(x.label)}</span><b>+${x.n}</b></div>`).join('') +
-    `<div class="row tot"><span>Dobil si</span><b><span class="coin">Q</span>+${a.credited}</b></div>` +
-    (a.limited ? '<p class="nt">Danes si že odigral 3 igre brez prijateljev, zato za to igro ni cekinov. Igre s prijatelji štejejo vedno.</p>' : a.solo ? '<p class="nt">Igra brez prijateljev: polovica cekinov (največ 3 take igre na dan).</p>' : '');
+    `<div class="row tot"><span>Skupaj</span><b><span class="coin">Q</span>+${a.credited}</b></div>` +
+    (a.limited ? '<p class="nt">Danes so bile že 3 igre brez prijateljev, zato za to ni cekinov. Igre s prijatelji štejejo vedno.</p>' : a.solo ? '<p class="nt">Igra brez prijateljev: polovica cekinov (največ 3 take igre na dan).</p>' : '');
 }
 const WD = ['ned', 'pon', 'tor', 'sre', 'čet', 'pet', 'sob'];
 async function renderToday() {
@@ -742,15 +742,15 @@ async function renderToday() {
   const board = top.length ? '<div class="dl">' + top.map((t, i) => `<div class="${t.user_id === S.user.id ? 'you' : ''}"><em>${i + 1}.</em>${esc(t.name)} <b>${t.score}</b></div>`).join('') + '</div>' : '';
   const dDone = dr && dr.score != null; const myRank = dDone ? top.findIndex((t) => t.user_id === S.user.id) + 1 : 0;
   let chal;
-  if (!dr) chal = `<div class="tc chal hot"><span class="badge">Še čaka nate</span><span class="mono">Dnevni izziv · ${WD[base.getDay()]} ${base.getDate()}. ${base.getMonth() + 1}.</span><h3>Ista mešanica kart za vse. Kdo jo odigra najbolje?</h3><p>Ena runda proti dvema nasprotnikoma, okoli 5 minut. Vsi danes dobijo iste karte, šteje samo, kako igraš.</p><div class="rw"><span>+20 odigran</span><span>+30 zmaga</span><span>+25 najboljši dneva</span></div><button class="btn pri big" id="bDaily">Sprejmem izziv</button>${board}</div>`;
+  if (!dr) chal = `<div class="tc chal hot"><span class="badge">Še čaka nate</span><span class="mono">Dnevni izziv · ${WD[base.getDay()]} ${base.getDate()}. ${base.getMonth() + 1}.</span><h3>Ista mešanica kart za vse. Kdo jo odigra najbolje?</h3><p>Ena runda proti dvema nasprotnikoma, pribl. 5 minut. Danes imajo vsi iste karte, zato šteje samo, kako igraš.</p><div class="rw"><span>+20 odigran</span><span>+30 zmaga</span><span>+25 najboljši dneva</span></div><button class="btn pri big" id="bDaily">Sprejmem izziv</button>${board}</div>`;
   else if (!dDone) chal = `<div class="tc chal"><span class="badge off">Nedokončan</span><span class="mono">Dnevni izziv</span><h3>Danes ni šlo do konca</h3><p>Nič hudega, jutri te čaka nova mešanica kart.</p>${board}</div>`;
-  else chal = `<div class="tc chal done"><span class="badge ok">Opravljeno ✓</span><span class="mono">Dnevni izziv</span><h3>Tvoj rezultat: ${dr.score} točk</h3><p>${top.length < 2 ? 'Zaenkrat si edini. Povej prijateljem, naj te poskusijo premagati.' : myRank === 1 ? 'Trenutno vodiš. Če zdržiš do polnoči, dobiš še +25 cekinov.' : 'Na ' + myRank + '. mestu si. Vodi ' + esc(top[0].name) + ' s ' + top[0].score + ' točkami.'}</p>${board}</div>`;
+  else chal = `<div class="tc chal done"><span class="badge ok">Opravljeno ✓</span><span class="mono">Dnevni izziv</span><h3>Tvoj rezultat: ${dr.score} točk</h3><p>${top.length < 2 ? 'Zaenkrat še nihče drug. Povej prijateljem, naj te poskusijo premagati.' : myRank === 1 ? 'Trenutno vodiš. Če zdržiš do polnoči, dobiš še +25 cekinov.' : 'Na ' + myRank + '. mestu si. Vodi ' + esc(top[0].name) + ' s ' + top[0].score + ' točkami.'}</p>${board}</div>`;
   // dnevne naloge
   const tasks = info.tasks || []; const nDone = tasks.filter((t) => t.claimed).length; const allC = info.tasksBonus && info.tasksBonus.claimed;
   const trows = tasks.map((t) => `<div class="tk ${t.claimed ? 'claimed' : t.progress >= t.target ? 'can' : ''}"><div class="tk-t"><span>${esc(t.label)}</span><div class="bar"><i style="width:${Math.round(t.progress / t.target * 100)}%"></i></div><small>${t.progress}/${t.target}</small></div>${t.claimed ? '<span class="tk-ok">✓</span>' : t.progress >= t.target ? `<button class="btn pri" data-task="${t.key}">Poberi +${t.reward}</button>` : `<span class="tk-rw"><span class="coin">Q</span>${t.reward}</span>`}</div>`).join('');
-  const tcard = `<div class="tc tasks ${allC ? 'done' : nDone < tasks.length ? 'hot2' : ''}"><span class="badge ${allC ? 'ok' : ''}">${allC ? 'Vse opravljeno ✓' : nDone + '/' + tasks.length + ' opravljeno'}</span><span class="mono">Dnevne naloge</span><p>Vsaka +15, vse tri še bonus +${info.tasksBonus ? info.tasksBonus.amount : 20}. Štejejo vse igre.</p>${trows}</div>`;
+  const tcard = `<div class="tc tasks ${allC ? 'done' : nDone < tasks.length ? 'hot2' : ''}"><span class="badge ${allC ? 'ok' : ''}">${allC ? 'Vse opravljeno ✓' : nDone + '/' + tasks.length + ' opravljeno'}</span><span class="mono">Dnevne naloge</span><p>Vsaka prinese +15, vse tri še bonus +${info.tasksBonus ? info.tasksBonus.amount : 20}. Šteje vsaka igra.</p>${trows}</div>`;
   // pozdrav
-  const head = avail ? ['Ej ' + nm + ', lepo te je videt!', 'Dnevni cekini te že čakajo. Poberi jih, potem pa pokaži kartam, kdo je šef.'] : !dr ? ['Ej ' + nm + ', a greš na današnji izziv?', 'Ista mešanica kart za vse. Danes je lahko tvoj dan.'] : !allC ? ['Dobro ti gre, ' + nm + '!', 'Še malo do vseh nalog. Vsaka igra šteje.'] : ['Šef, ' + nm + '!', 'Za danes si vse opravil. Jutri pridi po novo nagrado, niz te čaka.'];
+  const head = avail ? ['Ej ' + nm + ', lepo te je videt!', 'Dnevni cekini te že čakajo. Poberi jih, potem pa pokaži kartam, kdo je šef.'] : !dr ? ['Ej ' + nm + ', a greš na današnji izziv?', 'Ista mešanica kart za vse. Danes je lahko tvoj dan.'] : !allC ? ['Dobro ti gre, ' + nm + '!', 'Še malo do vseh nalog. Vsaka igra šteje.'] : ['Šef, ' + nm + '!', 'Za danes je vse opravljeno. Jutri pridi po novo nagrado, da niz ne pade.'];
   // kampanja
   const C = S.camp || { stars: {}, total: 0 }; const NL = E.CAMPAIGN.levels.length; const won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length; const nextLv = Math.min(NL, won + 1); const nch = chOf(nextLv);
   const camp = `<div class="tc campc"><div><span class="mono">Kampanja · Poglavje ${nch.n} - ${esc(nch.place)} · ${esc(nch.venue)}</span><h3>${won >= NL ? 'Vsa poglavja premagana! Lovi še vse zvezdice.' : won ? 'Nivo ' + nextLv + ' te čaka: ' + esc(E.CAMPAIGN.levels[nextLv - 1].title) : 'Preizkusi se na popotovanju po krajih, od gostilne do gostilne'}</h3><p>${won}/${NL} nivojev · <b class="st">★ ${C.total}/${NL * 3}</b></p></div><button class="btn pri" id="bCamp">${won ? 'Nadaljuj kampanjo' : 'Začni kampanjo'}</button></div>`;
@@ -798,10 +798,10 @@ async function startCampaign(n) {
   unsubscribeRoom(); S.room = r.room; S.players = []; S.lastCamp = n; if (!MOCK) subscribeRoom(r.room.id, () => refreshRoom()); startGame();
 }
 $('#campBack').onclick = () => enterLobby();
-$('#bHint').onclick = async () => { const r = await call({ action: 'hint' }); if (!r) return; if (!r.hint) return toast('Ni očitne poteze. Razmisli, kaj boš zavrgel.');
+$('#bHint').onclick = async () => { const r = await call({ action: 'hint' }); if (!r) return; if (!r.hint) return toast('Ni očitne poteze. Izberi karto, ki jo vržeš.');
   S.sel = new Set(r.hint.ids); S.order = [...r.hint.ids]; render(); if (S.wallet) S.wallet.coins -= 20;
   if (r.hint.type === 'add') { const t = $(`.meld[data-mi="${r.hint.meld}"]`); if (t) t.animate([{ boxShadow: '0 0 0 0 rgba(240,195,90,.8)' }, { boxShadow: '0 0 0 16px rgba(240,195,90,0)' }], { duration: 900, iterations: 2 }); toast('Namig: dodaj izbrano karto k označeni kombinaciji', 'ok'); }
-  else toast('Namig: izbrane karte so kombinacija, klikni Položi', 'ok'); };
+  else toast('Namig: označene karte gredo skupaj, klikni Položi', 'ok'); };
 async function startDaily() {
   const r = await call({ action: 'daily_start' }); if (!r || !r.room) return;
   unsubscribeRoom(); S.room = r.room; S.players = []; if (!MOCK) subscribeRoom(r.room.id, () => refreshRoom()); startGame();
@@ -816,7 +816,7 @@ function renderShop() {
   $('#shopList').innerHTML = SHOP.map((it, i) => { const own = w.owned.includes(it.id) || it.id.endsWith('_classic'); const eq = (w[it.kind] || 'classic') === it.id.split('_')[1];
     const head = !i || SHOP[i - 1].kind !== it.kind ? `<h3 class="sh-k">${SHOP_KIND[it.kind]}</h3>` : '';
     const pv = it.kind === 'felt' ? `<div class="felt-pv f-${it.id.split('_')[1]}">${cardEl('7♥').outerHTML}</div>` : it.kind === 'back' ? `<div class="card back pvc ${it.id === 'back_classic' ? '' : 'v-' + it.id.split('_')[1]}"><i class="q"></i></div>` : `<div class="${it.id === 'face_big' ? 'fbig' : 'fcl'}">${cardEl('7♥').outerHTML}</div>`;
-    const btn = eq ? '<button class="btn" disabled>Izbrano ✓</button>' : own ? `<button class="btn" data-eq="${it.id}">Izberi</button>` : it.locked ? `<button class="btn" disabled>${esc(it.locked)}</button>` : w.coins >= it.price ? `<button class="btn pri" data-buy="${it.id}">Kupi</button>` : `<button class="btn" disabled>Manjka ${it.price - w.coins}</button>`;
+    const btn = eq ? '<button class="btn" disabled>Izbrano ✓</button>' : own ? `<button class="btn" data-eq="${it.id}">Izberi</button>` : it.locked ? `<button class="btn" disabled>${esc(it.locked)}</button>` : w.coins >= it.price ? `<button class="btn pri" data-buy="${it.id}">Kupi</button>` : `<button class="btn" disabled>Manjka še ${it.price - w.coins}</button>`;
     return head + `<div class="si ${eq ? 'eq' : ''}"><div class="pv">${pv}</div><b>${esc(it.name)}</b>${it.price && !own ? `<span class="pr"><span class="coin">Q</span>${it.price}</span>` : `<span class="pr" style="color:var(--pos)">${own ? 'v lasti' : ''}</span>`}${btn}</div>`; }).join('');
   $$('#shopList [data-buy]').forEach((b) => (b.onclick = async () => { const it = SHOP.find((x) => x.id === b.dataset.buy); if (!confirm('Kupiš "' + it.name + '" za ' + it.price + ' cekinov?')) return; const r = await call({ action: 'buy', item: it.id }); if (!r) return; const r2 = await call({ action: 'equip', item: it.id }); S.wallet = (r2 || r).wallet; applyLook(S.wallet); renderShop(); toast('Kupljeno in izbrano: ' + it.name, 'ok'); }));
   $$('#shopList [data-eq]').forEach((b) => (b.onclick = async () => { const r = await call({ action: 'equip', item: b.dataset.eq }); if (!r) return; S.wallet = r.wallet; applyLook(S.wallet); renderShop(); }));
@@ -855,10 +855,10 @@ function renderHist() {
   $$('#hFil button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
   const mine = all.map(myRes).filter((r) => r.me); const wins = mine.filter((r) => r.won).length; const best = mine.length ? Math.max(...mine.map((r) => r.me.score)) : 0; const coins = mine.reduce((s, r) => s + (r.me.coins || 0), 0);
   $('#hSum').innerHTML = [['Odigrane igre', all.length], ['Zmage', wins], ['Najboljši rezultat', mine.length ? best : '-'], ['Prisluženi cekini', coins]].map(([l, v], i) => `<div class="hs"><small>${l}</small><b>${i === 3 ? '<span class="coin">Q</span>' : ''}${v}</b></div>`).join('');
-  if (!L.length) { $('#hList').innerHTML = `<div class="hempty">${all.length ? 'V tej kategoriji še ni iger.' : 'Še nimaš zaključenih iger. Ko odigraš igro do konca, se pokaže tukaj z vsemi rezultati.'}</div>`; return; }
+  if (!L.length) { $('#hList').innerHTML = `<div class="hempty">${all.length ? 'V tej kategoriji še ni iger.' : 'Tu še ni nobene igre. Ko odigraš igro do konca, se pokaže tukaj z vsemi rezultati.'}</div>`; return; }
   $('#hList').innerHTML = L.map((g) => { const r = myRes(g); const open = S.histOpen === g.id; const n = g.players.length;
     const rows = (g.rounds || []).map((rd, i) => `<tr><td>${i + 1}</td>${g.players.map((p) => `<td class="${rd[p.seat] > 0 ? 'pos' : rd[p.seat] < 0 ? 'neg' : ''}">${g.outs && g.outs[i] === p.seat ? '<i class="out" title="šel ven"></i>' : ''}${rd[p.seat] > 0 ? '+' : ''}${rd[p.seat] ?? ''}</td>`).join('')}</tr>`).join('');
-    const tbl = `<div class="hdet"><table class="htbl"><thead><tr><th>Runda</th>${g.players.map((p) => `<th><i style="background:${COLORS[p.seat]}"></i>${esc(p.name)}${p.id === S.user.id ? ' (ti)' : ''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Skupaj</td>${g.players.map((p) => `<td>${p.score}</td>`).join('')}</tr></tfoot></table>${g.outs ? '<small class="small-note"><i class="out"></i> je šel ven v tej rundi</small>' : ''}${!g.is_natural ? '<small class="small-note">Igro je admin končal pred ciljem.</small>' : ''}</div>`;
+    const tbl = `<div class="hdet"><table class="htbl"><thead><tr><th>Runda</th>${g.players.map((p) => `<th><i style="background:${COLORS[p.seat]}"></i>${esc(p.name)}${p.id === S.user.id ? ' (ti)' : ''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Skupaj</td>${g.players.map((p) => `<td>${p.score}</td>`).join('')}</tr></tfoot></table>${g.outs ? '<small class="small-note"><i class="out"></i> ven v tej rundi</small>' : ''}${!g.is_natural ? '<small class="small-note">Igro je admin končal pred ciljem.</small>' : ''}</div>`;
     return `<article class="hg ${open ? 'open' : ''} ${r.won ? 'won' : ''}" data-h="${g.id}"><button class="hg-h"><span class="hg-pl"><b>${r.place || '-'}.</b><small>mesto</small></span><span class="hg-t"><b>${esc(g.name || H_KIND[g.kind])}</b><small>${fmtWhen(g.finished_at)} · <span class="kt k-${g.kind}">${H_KIND[g.kind] || ''}</span> ${g.dur_s ? ' · ' + (g.dur_s >= 3600 ? Math.floor(g.dur_s / 3600) + ' h ' + Math.round((g.dur_s % 3600) / 60) + ' min' : Math.max(1, Math.round(g.dur_s / 60)) + ' min') : ''} · ${(g.rounds || []).length} ${(g.rounds || []).length === 1 ? 'runda' : (g.rounds || []).length === 2 ? 'rundi' : (g.rounds || []).length < 5 ? 'runde' : 'rund'}</small></span><span class="hg-ps">${r.order.map((p) => `<span class="chip ${p.id === S.user.id ? 'you' : ''}"><i style="background:${COLORS[p.seat]}">${ini(p.name)}</i>${esc(p.name)} <em>${p.score}</em>${g.winner === p.seat ? ' <span class="crown">★</span>' : ''}</span>`).join('')}</span><span class="hg-c">${r.me && r.me.coins ? `<span class="coin">Q</span>+${r.me.coins}` : ''}</span><span class="hg-x">⌄</span></button>${open ? tbl : ''}</article>`; }).join('');
   $$('#hList .hg-h').forEach((b) => (b.onclick = () => { const id = b.parentElement.dataset.h; S.histOpen = S.histOpen === id ? null : id; renderHist(); }));
 }

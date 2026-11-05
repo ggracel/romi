@@ -37,7 +37,7 @@
 <section class="view lobby" data-view="lobby" hidden>
   <div class="lobby-in">
     <div class="lobby-top">
-      <h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Ustvari sobo ali se pridruži prijateljem. 2 do 4 igralci, do 500 točk.</small></h1>
+      <h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Odpri svojo sobo ali se pridruži prijateljem. 2 do 4 igralci, igra se do 500 točk.</small></h1>
       <div class="topbtns"><span class="chip"><i style="background:var(--teal)" id="meIni">G</i><span id="meName">…</span></span><button class="btn" id="btnHist">Dnevnik</button><button class="btn" id="btnSize" title="Velikost kart">Aa</button><button class="chip coinchip" id="coinChip" title="Cekini in trgovina"><span class="coin">Q</span><b id="coinN">…</b></button><a class="btn" href="https://foqs.si/">Hub</a><button class="btn" id="btnLogout">Odjava</button></div>
     </div>
     <section class="today" id="today"></section>
@@ -48,7 +48,7 @@
 <!-- ============ DNEVNIK IGER ============ -->
 <section class="view lobby" data-view="hist" hidden>
   <div class="lobby-in">
-    <div class="lobby-top"><h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Dnevnik: tvoje pretekle igre in rezultati</small></h1><div class="topbtns"><button class="btn" id="histBack">← Sobe</button></div></div>
+    <div class="lobby-top"><h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Dnevnik: vse tvoje igre in rezultati</small></h1><div class="topbtns"><button class="btn" id="histBack">← Sobe</button></div></div>
     <div class="hsum" id="hSum"></div>
     <div class="hfil" id="hFil"><button class="on" data-k="">Vse</button><button data-k="room">S prijatelji</button><button data-k="daily">Dnevni izziv</button><button data-k="campaign">Popotovanje</button></div>
     <div class="hlist" id="hList"><span class="small-note">Nalagam …</span></div>
@@ -74,7 +74,7 @@
         <label class="mono">Čas na potezo</label>
         <div class="seg3" id="crTime"><button type="button" aria-pressed="true" data-t="60">60 s</button><button type="button" data-t="120">120 s</button><button type="button" data-t="180">180 s</button></div>
         <label class="mono">Igra do</label><div class="seg3"><button type="button" aria-pressed="true">500 točk</button></div>
-        <p class="note">Ko sobo ustvariš, se pojavi v seznamu sob. Prijavljeni prijatelji se pridružijo sami.</p>
+        <p class="note">Soba se pokaže na seznamu sob in prijatelji se ti kar pridružijo.</p>
         <button class="btn pri" id="btnCreate" style="width:100%;justify-content:center;margin-top:16px">Ustvari sobo</button>
       </div>
       <div class="cset" id="crInfo" hidden>
@@ -96,16 +96,16 @@
 <!-- ============ NADALJEVANJE SHRANJENE IGRE ============ -->
 <section class="view lobby" data-view="resume" hidden>
   <div class="lobby-in" style="width:min(880px,94vw)">
-    <div class="lobby-top"><h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Nadaljevanje shranjene igre</small></h1><div class="topbtns"><button class="btn" id="rsBack">← Sobe</button></div></div>
+    <div class="lobby-top"><h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Shranjena igra</small></h1><div class="topbtns"><button class="btn" id="rsBack">← Sobe</button></div></div>
     <div class="create">
       <div class="cset">
         <label class="mono">Soba</label><div id="rsName" style="font:700 20px var(--poppins)"></div>
         <label class="mono">Stanje igre</label><div id="rsSet" style="font-size:13.5px;color:var(--dim)"></div>
-        <label class="mono">Rok za konec igre</label><div id="rsDl" class="rs-dl"></div>
+        <label class="mono">Še časa za konec</label><div id="rsDl" class="rs-dl"></div>
         <p class="wait-note" id="rsNote"></p>
       </div>
       <div class="cpl">
-        <div class="cpl-h"><span class="mono">Igralci te igre</span><span class="small-note"><span class="spin"></span> v živo</span></div>
+        <div class="cpl-h"><span class="mono">Kdo igra</span><span class="small-note"><span class="spin"></span> v živo</span></div>
         <div id="rsList"></div>
         <button class="btn pri" id="rsGo" style="width:100%;justify-content:center;margin-top:14px" hidden>Nadaljuj igro</button>
         <p class="small-note" id="rsHint" style="margin:8px 2px 0;line-height:1.45"></p>
@@ -118,7 +118,7 @@
 <header class="top">
   <div class="brand-t sm">foqs.<b>romi</b><i>.</i></div>
   <div class="room-tag"><span>Soba <b id="gRoom"></b></span><span>Runda <b id="gRound"></b></span><span>Cilj <b id="gGoal">500</b></span><span class="gt" id="gTime" title="Čas igre (brez pavz)"><svg viewBox="0 0 18 18"><circle class="rim" cx="9" cy="9" r="7.6"/><circle class="prog" cx="9" cy="9" r="5.2" stroke-dasharray="32.7" stroke-dashoffset="32.7"/><line class="hand" x1="9" y1="9" x2="9" y2="3.6"/><circle class="dot" cx="9" cy="9" r="1.3"/></svg><span class="time"></span><span class="lbl">pavza</span></span><span class="gcoin" id="gCoinWrap" title="Cekini, zasluženi v tej igri"><span class="coin">Q</span><b id="gCoin">0</b></span></div>
-  <div class="scores"><span id="scores" style="display:flex;gap:6px"></span><button class="btn" id="bLog" style="padding:5px 12px;font-size:12.5px;border-radius:99px;margin-left:6px">Dnevnik</button><button class="btn" id="bShop" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Trgovina">Trgovina</button><button class="btn" id="bSize" style="padding:5px 12px;font-size:12.5px;border-radius:99px" title="Velikost kart">Aa<span class="szl"> Velikost</span></button><button class="btn" id="bPause" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Pavza</button><button class="btn" id="bSave" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Igra počaka 24 ur">Shrani igro</button><button class="btn" id="bEnd" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Končaj igro</button><button class="btn" id="bQuit" style="padding:5px 12px;font-size:12.5px;border-radius:99px">Zapusti</button></div>
+  <div class="scores"><span id="scores" style="display:flex;gap:6px"></span><button class="btn" id="bLog" style="padding:5px 12px;font-size:12.5px;border-radius:99px;margin-left:6px">Dnevnik</button><button class="btn" id="bShop" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Trgovina">Trgovina</button><button class="btn" id="bSize" style="padding:5px 12px;font-size:12.5px;border-radius:99px" title="Velikost kart">Aa<span class="szl"> Velikost</span></button><button class="btn" id="bPause" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Pavza</button><button class="btn" id="bSave" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Igra vas počaka 24 ur">Shrani igro</button><button class="btn" id="bEnd" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Končaj igro</button><button class="btn" id="bQuit" style="padding:5px 12px;font-size:12.5px;border-radius:99px">Zapusti</button></div>
   <button class="btn mnu" id="bMenu" aria-label="Meni">☰</button>
 </header>
 <div class="menu-shade" id="menuShade"></div>
@@ -139,11 +139,11 @@
   <div class="me">
     <div class="hand-wrap"><div class="prev" id="prev"></div><div class="hand" id="hand"></div></div>
     <div class="acts">
-      <div class="me-st"><span class="step" id="s1"><i></i>Vleci</span><span class="step" id="s2"><i></i>Igraj</span><span class="step" id="s3"><i></i>Zavrzi</span></div>
+      <div class="me-st"><span class="step" id="s1"><i></i>Vleci</span><span class="step" id="s2"><i></i>Igraj</span><span class="step" id="s3"><i></i>Vrzi</span></div>
       <div class="row"><div class="ring" style="width:48px;height:48px"><span data-timer>60</span></div><button class="btn" id="bSort">Razvrsti <kbd>R</kbd></button></div>
       <div class="row"><button class="btn pri" id="bLay">Položi <kbd>Enter</kbd></button></div>
       <div class="row"><button class="btn hintb" id="bHint" hidden title="Pokaže možno kombinacijo, stane 20 cekinov"><span class="hl">Namig</span> <span class="coin">Q</span>20</button></div>
-      <div class="row"><button class="btn warn" id="bDis">Zavrzi<span class="dsk"> izbrano</span> <kbd>D</kbd></button></div>
+      <div class="row"><button class="btn warn" id="bDis">Vrzi<span class="dsk"> karto</span> <kbd>D</kbd></button></div>
     </div>
     <div class="mini-log" id="miniLog"></div>
   </div>
@@ -152,7 +152,7 @@
 </section>
 
 <div class="toast" id="toast"></div>
-<div class="pause" id="pause" hidden><div class="pause-in"><span class="mono">Admin je ustavil igro</span><h2>Pavza</h2><p>Timer stoji. Igra se nadaljuje, ko admin klikne Nadaljuj.</p><button class="btn pri" id="bResume" hidden>Nadaljuj</button></div></div>
+<div class="pause" id="pause" hidden><div class="pause-in"><span class="mono">Admin je dal pavzo</span><h2>Pavza</h2><p>Čas stoji. Ko admin klikne Nadaljuj, gremo naprej.</p><button class="btn pri" id="bResume" hidden>Nadaljuj</button></div></div>
 <div class="fin" id="fin" hidden><div class="fin-in"><span class="mono">Konec igre</span><h2 id="finT"></h2><p id="finP"></p><div class="fin-stars" id="finStars"></div><div class="fin-aw" id="finAw"></div><div class="fin-btns"><button class="btn" id="finNext" hidden>Naslednji nivo</button><button class="btn pri" id="finBack">Nazaj na sobe</button></div></div></div>
 <div class="log" id="log" hidden>
   <div class="log-card">
@@ -169,15 +169,15 @@
   </div>
 </div>
 
-<div class="modal" id="mDaily" hidden><div class="modal-in"><span class="mono">Dnevna nagrada</span><h2>Lep pozdrav!</h2><p class="small-note">Vsak dan, ko odpreš igro, pobereš cekine. Zaporedni dnevi dajo več, 7. dan je skrinjica.</p><div class="streak" id="dStreak"></div><button class="btn pri big" id="dClaim">Poberi</button></div></div>
+<div class="modal" id="mDaily" hidden><div class="modal-in"><span class="mono">Dnevna nagrada</span><h2>Lep pozdrav!</h2><p class="small-note">Vsak dan, ko prideš, te čakajo cekini. Več dni zapored pomeni več cekinov, 7. dan pa skrinjico.</p><div class="streak" id="dStreak"></div><button class="btn pri big" id="dClaim">Poberi</button></div></div>
 <div class="modal msize" id="mSize" hidden><div class="modal-in"><div class="sz-h"><b>Velikost kart</b><button class="x-close" id="sizeX" aria-label="Zapri">×</button></div>
 <div class="sz-pre"><button data-p="85">Manjše</button><button data-p="100">Običajno</button><button data-p="120">Večje</button></div>
 <div class="sz-sl"><div class="sz-t">Karte v roki <em data-o="hand">100 %</em></div><div class="sz-row"><span>A</span><input type="range" min="70" max="140" step="5" data-v="hand"><span class="big">A</span></div></div>
 <div class="sz-sl"><div class="sz-t">Kup in odložene <em data-o="pile">100 %</em></div><div class="sz-row"><span>A</span><input type="range" min="70" max="140" step="5" data-v="pile"><span class="big">A</span></div></div>
 <div class="sz-sl"><div class="sz-t">Položene karte na mizi <em data-o="meld">100 %</em></div><div class="sz-row"><span>A</span><input type="range" min="70" max="140" step="5" data-v="meld"><span class="big">A</span></div></div>
-<p class="small-note">Shrani se na tej napravi, zato imaš lahko na telefonu druge velikosti kot na računalniku. Ostali igralci tega ne vidijo.</p></div></div>
-<div class="modal" id="mShop" hidden><div class="modal-in wide"><div class="shop-h"><div><span class="mono">Trgovina</span><h2>Izgled kart in mize</h2></div><span class="coinchip cbig"><span class="coin">Q</span><b id="shopN">0</b></span><button class="x-close" id="shopX" aria-label="Zapri">×</button></div><p class="small-note">Cekine dobiš z igranjem: igre s prijatelji, dobre poteze, dnevna nagrada in dnevni izziv. Kupljen videz vidiš samo ti.</p><p class="small-note shop-game" id="shopGame" hidden>Med igro lahko porabiš samo cekine, ki si jih imel pred začetkom igre. Cekini iz te igre pridejo na račun ob koncu.</p><div class="shop" id="shopList"></div></div></div>
+<p class="small-note">Velja za to napravo, zato imaš lahko na telefonu druge velikosti kot na računalniku. Drugi igralci tega ne vidijo.</p></div></div>
+<div class="modal" id="mShop" hidden><div class="modal-in wide"><div class="shop-h"><div><span class="mono">Trgovina</span><h2>Videz kart in mize</h2></div><span class="coinchip cbig"><span class="coin">Q</span><b id="shopN">0</b></span><button class="x-close" id="shopX" aria-label="Zapri">×</button></div><p class="small-note">Cekine dobiš z igranjem: igre s prijatelji, dobre poteze, dnevna nagrada in dnevni izziv. Kar kupiš, vidiš samo ti.</p><p class="small-note shop-game" id="shopGame" hidden>Med igro lahko porabiš samo cekine, ki so bili na računu pred začetkom. Cekini iz te igre pridejo, ko se igra konča.</p><div class="shop" id="shopList"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-<script type="module" src="app.js?v=39"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>

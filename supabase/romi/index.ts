@@ -22,7 +22,7 @@ async function saveGame(roomId, g) {
 }
 async function room(roomId) {
   const { data } = await admin.from("romi_rooms").select("*").eq("id", roomId).single();
-  if (!data) throw ue("Soba ne obstaja več.");
+  if (!data) throw ue("Te sobe ni več.");
   return data;
 }
 async function players(roomId) {
@@ -35,8 +35,8 @@ const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0
 const TASKS = {
   play1: { label: "Odigraj eno igro do konca", target: 1 }, daily: { label: "Odigraj dnevni izziv", target: 1 },
   lay3: { label: "Položi 3 kombinacije", target: 3, ev: "lay" }, swap: { label: "Zamenjaj jokerja na mizi", target: 1, ev: "swap" },
-  run5: { label: "Položi niz s 5 kartami ali več", target: 1, ev: "run5" }, out2: { label: "Zmagaj 2 rundi (prvi ostani brez kart)", target: 2, ev: "out" },
-  add3: { label: "Dodaj 3 karte k tujim kombinacijam", target: 3, ev: "add" }, set4: { label: "Položi set štirih enakih", target: 1, ev: "set4" },
+  run5: { label: "Položi niz s 5+ kartami", target: 1, ev: "run5" }, out2: { label: "Dvakrat pojdi prvi ven", target: 2, ev: "out" },
+  add3: { label: "Dodaj 3 karte drugim na mizo", target: 3, ev: "add" }, set4: { label: "Položi štiri enake", target: 1, ev: "set4" },
 };
 const TASK_REW = 15, TASK_BONUS = 20;
 function tasksFor(day) {
@@ -119,11 +119,11 @@ Deno.serve(async (req) => {
       return ok({ wallet: w, today: d, dailyAvail: w.last_daily !== d, nextDaily: { streak: ns, amount: DAILY_REW[ns - 1] }, dailyResult: dr || null, tasks, tasksBonus: { amount: TASK_BONUS, claimed: claimed.includes("all") } });
     }
     if (action === "claim_task") {
-      const d = today(); const keys = tasksFor(d); const k = String(body.key || ""); if (!keys.includes(k)) throw ue("Ta naloga danes ni na seznamu.");
+      const d = today(); const keys = tasksFor(d); const k = String(body.key || ""); if (!keys.includes(k)) throw ue("Ta naloga danes ni na sporedu.");
       const t = TASKS[k]; const evKey = t.ev || k;
       // napredek se šteje po ključu dogodka; za potrditev prenesemo vrednost na ključ naloge
       const { data: tr } = await admin.from("romi_tasks").select("progress").eq("day", d).eq("user_id", uid).maybeSingle();
-      if (((tr?.progress || {})[evKey] || 0) < t.target) throw ue("Naloga še ni opravljena.");
+      if (((tr?.progress || {})[evKey] || 0) < t.target) throw ue("Ta naloga še ni opravljena.");
       const { data, error } = await admin.rpc("romi_task_claim", { p_user: uid, p_key: evKey, p_target: t.target, p_reward: TASK_REW, p_keys: keys.map((x) => TASKS[x].ev || x), p_bonus: TASK_BONUS }); if (error) throw error;
       if (!data.ok) throw ue(data.error);
       return ok({ claim: data, wallet: await wallet(uid) });
@@ -140,16 +140,16 @@ Deno.serve(async (req) => {
     }
     if (action === "equip") {
       const item = String(body.item || ""); const w = await wallet(uid);
-      if (!(item in SHOP)) throw ue("Napačen predmet.");
+      if (!(item in SHOP)) throw ue("Tega predmeta ne poznamo.");
       if (!w.owned.includes(item) && !item.endsWith("_classic")) throw ue("Tega še nimaš.");
-      const [kind, name] = item.split("_"); if (!["back", "face", "felt"].includes(kind)) throw ue("Napačen predmet.");
+      const [kind, name] = item.split("_"); if (!["back", "face", "felt"].includes(kind)) throw ue("Tega predmeta ne poznamo.");
       await admin.from("romi_wallet").update({ [kind]: name, updated_at: new Date().toISOString() }).eq("user_id", uid);
       return ok({ wallet: await wallet(uid) });
     }
     if (action === "daily_start") {
       const d = today();
       const { data: had } = await admin.from("romi_daily_results").select("day").eq("day", d).eq("user_id", uid).maybeSingle();
-      if (had) throw ue("Današnji izziv si že odigral. Nov bo jutri.");
+      if (had) throw ue("Današnji izziv je že odigran. Nov te čaka jutri.");
       const { data: mine } = await admin.from("romi_players").select("room_id, romi_rooms!inner(status)").eq("user_id", uid);
       if ((mine || []).some((x) => x.romi_rooms?.status === "playing")) throw ue("Najprej dokončaj igro, ki jo igraš.");
       await admin.from("romi_players").delete().eq("user_id", uid);
@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
       return ok({ stars: mine?.stars || {}, total: mine?.total || 0, top: top || [] });
     }
     if (action === "campaign_start") {
-      const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (!lv) throw ue("Ni takega nivoja.");
+      const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (!lv) throw ue("Tega nivoja ni.");
       const { data: mine } = await admin.from("romi_campaign").select("stars").eq("user_id", uid).maybeSingle();
       if (lv.n > 1 && !((mine?.stars || {})[lv.n - 1] > 0)) throw ue("Najprej premagaj prejšnji nivo.");
       const { data: busy } = await admin.from("romi_players").select("room_id, romi_rooms!inner(status)").eq("user_id", uid);
@@ -193,12 +193,12 @@ Deno.serve(async (req) => {
       for (const r of rs || []) { const g = await loadGame(r.id); if (!g || g.status !== "playing") continue; out.push({ room: r, sum: savedSum(g) }); }
       return ok({ saved: out });
     }
-    const roomId = body.room_id; if (!roomId) throw ue("Manjka soba.");
+    const roomId = body.room_id; if (!roomId) throw ue("Soba manjka.");
     const [r, gPre] = await Promise.all([room(roomId), loadGame(roomId)]);
 
     if (action === "join") {
-      if (r.private) throw ue("To je zasebna soba.");
-      if (r.status !== "waiting") throw ue("Igra v tej sobi že teče.");
+      if (r.private) throw ue("Ta soba je zasebna.");
+      if (r.status !== "waiting") throw ue("V tej sobi že igrajo.");
       const ps = await players(roomId);
       if (ps.some((p) => p.user_id === uid)) return ok({ room: r });
       if (ps.length >= 4) throw ue("Soba je polna.");
@@ -218,14 +218,14 @@ Deno.serve(async (req) => {
       return ok({});
     }
     if (action === "kick") {
-      if (r.admin !== uid) throw ue("Samo admin.");
-      if (r.status !== "waiting") throw ue("Med igro ne gre.");
+      if (r.admin !== uid) throw ue("To lahko naredi samo admin.");
+      if (r.status !== "waiting") throw ue("Med igro to ne gre.");
       await Promise.all([admin.from("romi_players").delete().eq("room_id", roomId).eq("user_id", body.user_id), bump(roomId)]);
       return ok({ room: r, players: await players(roomId) });
     }
     if (action === "add_bot") {
-      if (r.admin !== uid) throw ue("Samo admin.");
-      if (r.status !== "waiting") throw ue("Med igro ne gre.");
+      if (r.admin !== uid) throw ue("To lahko naredi samo admin.");
+      if (r.status !== "waiting") throw ue("Med igro to ne gre.");
       const ps = await players(roomId); if (ps.length >= 4) throw ue("Soba je polna.");
       const names = ["Bot Ana", "Bot Bor", "Bot Cene", "Bot Dana"]; const name = names.find((n) => !ps.some((p) => p.name === n)) || "Bot";
       const seat = [0, 1, 2, 3].find((s) => !ps.some((p) => p.seat === s));
@@ -234,7 +234,7 @@ Deno.serve(async (req) => {
       return ok({ room: r, players: [...ps, bot] });
     }
     if (action === "start") {
-      if (r.admin !== uid) throw ue("Samo admin lahko začne igro.");
+      if (r.admin !== uid) throw ue("Igro lahko začne samo admin.");
       if (r.status !== "waiting") throw ue("Igra že teče.");
       const ps = await players(roomId);
       if (ps.length < 2) throw ue("Za igro rabiš vsaj 2 igralca.");
@@ -246,32 +246,32 @@ Deno.serve(async (req) => {
       return ok({ view: E.view(g, ps.findIndex((p) => p.user_id === uid), now) });
     }
     if (action === "end") {
-      if (r.admin !== uid) throw ue("Samo admin.");
+      if (r.admin !== uid) throw ue("To lahko naredi samo admin.");
       const g = await loadGame(roomId);
       if (g) { if (!g.endedAt) g.endedAt = g.paused && g.pausedAt ? g.pausedAt : now; g.status = "finished"; g.log.push({ t: now, m: "Admin je končal igro." }); if (g.rounds && g.rounds.length) { if (g.winner == null) g.winner = [...g.players].sort((a, b) => b.score - a.score)[0].seat; await saveHistory(roomId, r.name, g); } await saveGame(roomId, g); }
       await bump(roomId, { status: "finished" }); return ok({});
     }
 
     if (action === "saved_info" || action === "rejoin" || action === "resume_saved") {
-      if (!(r.saved_ids || []).includes(uid)) throw ue("Nisi igralec te igre.");
+      if (!(r.saved_ids || []).includes(uid)) throw ue("V tej igri ne igraš.");
       if (!gPre || gPre.status !== "playing" || (r.saved_until && new Date(r.saved_until).getTime() < now)) throw ue("Shranjena igra je potekla.");
       const g = gPre;
       if (action === "rejoin") {
-        const seat = g.players.findIndex((p) => p.id === uid); if (seat < 0) throw ue("Nisi igralec te igre.");
+        const seat = g.players.findIndex((p) => p.id === uid); if (seat < 0) throw ue("V tej igri ne igraš.");
         const { data: busy } = await admin.from("romi_players").select("room_id, romi_rooms!inner(status)").eq("user_id", uid).neq("room_id", roomId);
         if ((busy || []).some((x) => x.romi_rooms?.status === "playing")) throw ue("Najprej dokončaj igro, ki jo igraš.");
         await admin.from("romi_players").delete().eq("user_id", uid).neq("room_id", roomId);
         await admin.from("romi_players").upsert({ room_id: roomId, user_id: uid, name: g.players[seat].name, seat, is_bot: false }, { onConflict: "room_id,user_id" });
-        if (r.status === "playing" && g.players[seat].away) { g.players[seat].away = false; g.players[seat].idle = 0; g.log.push({ t: now, m: g.players[seat].name + " se je vrnil v igro." }); await saveGame(roomId, g); }
+        if (r.status === "playing" && g.players[seat].away) { g.players[seat].away = false; g.players[seat].idle = 0; g.log.push({ t: now, m: g.players[seat].name + " je spet v igri." }); await saveGame(roomId, g); }
         await bump(roomId);
       }
       if (action === "resume_saved") {
-        if (r.admin !== uid) throw ue("Samo admin lahko nadaljuje igro.");
+        if (r.admin !== uid) throw ue("Igro lahko nadaljuje samo admin.");
         if (r.status !== "saved") throw ue("Igra že teče.");
         const { data: ps } = await admin.from("romi_players").select("user_id").eq("room_id", roomId).eq("is_bot", false);
         const present = (ps || []).map((x) => x.user_id);
         const active = g.players.filter((p) => p.bot || p.left || present.includes(p.id)).length;
-        if (active < 2) throw ue("Za nadaljevanje mora biti v sobi vsaj še en igralec.");
+        if (active < 2) throw ue("Za nadaljevanje rabiš v sobi vsaj še enega igralca.");
         E.resumeSaved(g, present, now);
         await saveGame(roomId, g); await bump(roomId, { status: "playing" });
         return ok({ room: { ...r, status: "playing" }, view: E.view(g, g.players.findIndex((p) => p.id === uid), now) });
@@ -281,8 +281,8 @@ Deno.serve(async (req) => {
     }
 
     // akcije v igri
-    const g = gPre; if (!g) throw ue("Igra še ni začeta.");
-    if (r.saved_until && new Date(r.saved_until).getTime() < now && g.status === "playing") { g.status = "finished"; g.abandoned = true; g.log.push({ t: now, m: "Čas za shranjeno igro je potekel, igra je izničena." }); await saveGame(roomId, g); await bump(roomId, { status: "finished" }); return ok({ view: E.view(g, g.players.findIndex((p) => p.id === uid), now) }); }
+    const g = gPre; if (!g) throw ue("Igra se še ni začela.");
+    if (r.saved_until && new Date(r.saved_until).getTime() < now && g.status === "playing") { g.status = "finished"; g.abandoned = true; g.log.push({ t: now, m: "24 ur je mimo, shranjena igra je izbrisana." }); await saveGame(roomId, g); await bump(roomId, { status: "finished" }); return ok({ view: E.view(g, g.players.findIndex((p) => p.id === uid), now) }); }
     const seat = g.players.findIndex((p) => p.id === uid && !p.left); if (seat < 0) throw ue("Nisi več v tej igri.");
     let changed = false;
     if (action === "quit") {
@@ -295,22 +295,22 @@ Deno.serve(async (req) => {
       return ok({ quit: true });
     }
     if (action === "hint") {
-      if (!g.campaign && !g.daily) throw ue("Namig je na voljo samo v kampanji in dnevnem izzivu.");
-      if (g.turn !== seat || g.phase !== "play") throw ue("Namig dobiš, ko si na potezi in si že vlekel.");
+      if (!g.campaign && !g.daily) throw ue("Namig dobiš samo v kampanji in dnevnem izzivu.");
+      if (g.turn !== seat || g.phase !== "play") throw ue("Namig dobiš, ko si na vrsti in že vlečeš.");
       const h = E.findHint(g, seat); if (!h) return ok({ hint: null, view: E.view(g, seat, now) });
       const { data: paid } = await admin.rpc("romi_spend", { p_user: uid, p_amount: 20, p_reason: "hint" });
       if (!paid) throw ue("Za namig rabiš 20 cekinov.");
       return ok({ hint: h, view: E.view(g, seat, now) });
     }
     if (action === "save") {
-      if (r.admin !== uid) throw ue("Samo admin lahko shrani igro.");
-      if (r.private || g.daily || g.campaign) throw ue("Te igre ni mogoče shraniti.");
-      if (g.status !== "playing") throw ue("Igra je končana.");
+      if (r.admin !== uid) throw ue("Igro lahko shrani samo admin.");
+      if (r.private || g.daily || g.campaign) throw ue("Te igre ne moreš shraniti.");
+      if (g.status !== "playing") throw ue("Igra je že končana.");
       const { data: other } = await admin.from("romi_rooms").select("id,name").eq("admin", uid).eq("status", "saved").neq("id", roomId);
       if ((other || []).length && !body.confirm) return ok({ needConfirm: true, other: other[0].name });
-      for (const o of other || []) { const og = await loadGame(o.id); if (og) { og.status = "finished"; og.abandoned = true; og.log.push({ t: now, m: "Igra je bila izničena, ker je admin shranil novo." }); await saveGame(o.id, og); } await admin.from("romi_rooms").update({ status: "finished" }).eq("id", o.id); await bump(o.id); }
+      for (const o of other || []) { const og = await loadGame(o.id); if (og) { og.status = "finished"; og.abandoned = true; og.log.push({ t: now, m: "Igra je izbrisana, ker je admin shranil novo." }); await saveGame(o.id, og); } await admin.from("romi_rooms").update({ status: "finished" }).eq("id", o.id); await bump(o.id); }
       if (!g.paused) { g.paused = true; g.pausedAt = now; } g.saved = now; g.savedUntil = g.savedUntil || now + 24 * 3600e3;
-      g.log.push({ t: now, m: g.players[seat].name + " je shranil igro." });
+      g.log.push({ t: now, m: g.players[seat].name + " shrani igro." });
       const ids = g.players.filter((p) => !p.bot && !p.left).map((p) => p.id);
       await saveGame(roomId, g);
       await admin.from("romi_rooms").update({ status: "saved", saved_ids: ids, saved_until: new Date(g.savedUntil).toISOString() }).eq("id", roomId);
@@ -319,15 +319,15 @@ Deno.serve(async (req) => {
       return ok({ saved: true, until: g.savedUntil });
     }
     if (action === "pause" || action === "resume") {
-      if (r.admin !== uid) throw ue("Samo admin lahko ustavi igro.");
-      if (action === "pause" && !g.paused) { g.paused = true; g.pausedAt = now; g.log.push({ t: now, m: "Admin je ustavil igro (pavza)." }); changed = true; }
-      if (action === "resume" && g.paused) { g.turnStarted += now - g.pausedAt; g.pausedMs = (g.pausedMs || 0) + (now - g.pausedAt); g.paused = false; g.log.push({ t: now, m: "Igra se nadaljuje." }); changed = true; }
+      if (r.admin !== uid) throw ue("Pavzo lahko da samo admin.");
+      if (action === "pause" && !g.paused) { g.paused = true; g.pausedAt = now; g.log.push({ t: now, m: "Admin je dal pavzo." }); changed = true; }
+      if (action === "resume" && g.paused) { g.turnStarted += now - g.pausedAt; g.pausedMs = (g.pausedMs || 0) + (now - g.pausedAt); g.paused = false; g.log.push({ t: now, m: "Gremo naprej." }); changed = true; }
     } else if (action === "view" || action === "tick") {
       changed = E.checkTimeout(g, now) || E.botStep(g, now);
     } else {
       changed = E.checkTimeout(g, now);
       if (!changed) { E.act(g, seat, { type: action, ...body }, now); changed = true; }
-      else if (action !== "ready") throw ue("Čas je potekel, poteza je bila odigrana samodejno.");
+      else if (action !== "ready") throw ue("Čas je potekel, poteza se je odigrala sama.");
     }
     if (changed) {
       // globalna lestvica: samo naravno zaključene igre, enkrat
@@ -344,9 +344,9 @@ Deno.serve(async (req) => {
           const p = g.players[res.seat]; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign);
           const { data: prev } = await admin.rpc("romi_campaign_result", { p_user: p.id, p_name: p.name, p_level: g.campaign, p_stars: res.stars });
           const parts = [];
-          if (res.won && !prev) parts.push({ label: "Prvič premagan nivo " + lv.n, n: lv.coins });
+          if (res.won && !prev) parts.push({ label: "Prva zmaga na nivoju " + lv.n, n: lv.coins });
           if (res.stars > (prev || 0)) parts.push({ label: "Nove zvezdice ×" + (res.stars - (prev || 0)), n: 10 * (res.stars - (prev || 0)) });
-          if (res.won && prev) parts.push({ label: "Ponovna zmaga", n: 5 });
+          if (res.won && prev) parts.push({ label: "Spet zmaga", n: 5 });
           const total = parts.reduce((a, x) => a + x.n, 0);
           const { data: got } = total ? await admin.rpc("romi_award", { p_user: p.id, p_amount: total, p_reason: "campaign", p_meta: { level: lv.n, stars: res.stars }, p_bot: false }) : { data: 0 };
           let unlock = null; if (res.won && !prev && lv.unlock) { await admin.rpc("romi_grant_item", { p_user: p.id, p_item: lv.unlock }); unlock = lv.unlock; }
