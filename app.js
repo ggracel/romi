@@ -1,6 +1,6 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=19';
-const { validate, arrange, addOptions, isJ, parse, val, RANKS } = E;
+import * as E from './engine.js?v=20';
+const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnbmloZGxwcmpxcGF3dnB6bnN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3ODAwODAsImV4cCI6MjEwMTM1NjA4MH0.HQgn-5op-0BYAMllyE3rbhwlLPILxvl1OVnqXau_33g';
@@ -455,7 +455,7 @@ function gameClock() {
   el.classList.toggle('paused', !!v.paused && v.status === 'playing'); el.classList.toggle('run', run);
   const t = el.querySelector('.time'); const str = fmtPlay(s); if (t.dataset.v === str) return; const old = t.dataset.v || '';
   if (old.length !== str.length) t.innerHTML = [...str].map((ch) => (ch === ':' ? '<i class="sep">:</i>' : `<span class="d"><span>${ch}</span></span>`)).join('');
-  else [...str].forEach((ch, i) => { if (ch === ':' || ch === old[i]) return; const d = t.children[i]; const cur = d.querySelector('span:not(.out)'); const n = document.createElement('span'); n.textContent = ch; n.className = 'in'; d.appendChild(n); requestAnimationFrame(() => { n.className = ''; if (cur) { cur.className = 'out'; setTimeout(() => cur.remove(), 460); } }); });
+  else [...str].forEach((ch, i) => { if (ch === ':' || ch === old[i]) return; const d = t.children[i]; if (!d) return; const o = document.createElement('span'); o.textContent = old[i]; o.className = 'out'; o.setAttribute('aria-hidden', 'true'); const n = document.createElement('span'); n.textContent = ch; n.className = 'in'; d.replaceChildren(o, n); });
   t.dataset.v = str; const sec = Math.floor(s) % 60; el.querySelector('.hand').style.transform = `rotate(${sec * 6}deg)`; el.querySelector('.prog').style.strokeDashoffset = 32.7 * (1 - sec / 60);
 }
 function tickTimer() {
@@ -471,6 +471,15 @@ function tickTimer() {
   const curP = v.players[v.turn]; if (curP && curP.bot && !v.paused && !S.busy && !S.ticked && Date.now() - S.offset - v.turnStarted > 2600) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 350)); return; }
   if (left <= 0 && !v.paused && !S.busy && !S.ticked) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 2000)); }
 }
+/* ena navadna karta + jokerji: igralec izbere, ali so to enake karte ali niz (in kateri); zadnja izbira ostane privzeta */
+const SET_NM = { A: 'asi', 3: 'trojke', 4: 'štirice', 5: 'petice', 6: 'šestice', 7: 'sedmice', 8: 'osmice', 9: 'devetke', 10: 'desetke', J: 'fanti', Q: 'dame', K: 'kralji' };
+const optPts = (o) => o.arr.reduce((a, x) => a + E.tableVal(x), 0);
+const optName = (o) => { if (o.v.type === 'set') { const r = o.arr.find((x) => !isJ(x.c)).c.r; const fem = !['A', 'J', 'K'].includes(r); return (o.arr.length === 4 ? (fem ? 'Štiri ' : 'Štirje ') : (fem ? 'Tri ' : 'Trije ')) + SET_NM[r]; } const su = o.arr.find((x) => !isJ(x.c)).c.s; return o.arr.map((x) => (x.as ? x.as.r : x.c.r)).join('-') + su; };
+try { S.layPref = localStorage.getItem('romi-laypref') || 'set'; } catch (_) { S.layPref = 'set'; }
+function layPick(cs) { const ops = E.layOptions(cs); if (ops.length < 2) return { ops, op: ops[0] || null };
+  const sig = cs.map((c) => c.id).sort().join(','); let op = S.pickSig === sig ? ops.find((o) => o.key === S.pick) : null;
+  if (!op) { const runs = ops.filter((o) => o.v.type === 'run'); op = S.layPref === 'run' && runs.length ? runs[runs.length - 1] : ops[0]; }
+  return { ops, op, sig }; }
 function selCards() { return S.order.map((id) => parse(id)); }
 function needDraw() { const v = S.view; return !!v && v.status === 'playing' && v.phase === 'draw' && v.turn === v.me.seat && !v.paused; }
 function nudgeDraw() { toast('Najprej vleci: s kupa ali z odloženih', 'bad'); $$('#pDeck, #pDis').forEach((e) => { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); }); }
@@ -490,19 +499,22 @@ function render(prev) {
   $('#bAll').hidden = !(myTurn && v.phase === 'draw' && v.discardCount > 1); $('#bAllN').textContent = v.discardCount;
   document.body.classList.toggle('no-timer', !!v.noTimer);
   const hot = myTurn && v.phase === 'draw'; $('#pDeck').classList.toggle('hot', hot); $('#pDis').classList.toggle('hot', hot); document.body.classList.toggle('need-draw', hot && !v.paused);
-  const map = seatMap();
+  const map = seatMap(); let anyAdd = false;
   $$('.zone').forEach((z) => { const seat = map[z.dataset.z]; if (seat === undefined) { z.hidden = true; return; } z.hidden = false; const p = v.players[seat];
     z.classList.toggle('turn', v.turn === seat && v.phase !== 'roundEnd');
     z.innerHTML = `<span class="tag">na potezi</span><div class="zh"><div class="av" style="background:${COLORS[seat]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${seat === v.me.seat ? ' <span class="small-note">(ti)</span>' : ''}<small>${p.handCount} kart · ${p.score} točk${p.opened ? '' : ' · ni odprt'}${p.away ? ' · ni prisoten' : !p.bot && p.idle >= 2 ? ' · odsoten?' : ''}</small></div>${seat !== v.me.seat ? '<div class="fan">' + Array.from({ length: Math.min(p.handCount, 14) }, () => '<div class="card back"></div>').join('') + '<b class="fan-n">' + p.handCount + '</b>' + '</div>' : ''}<div class="ring"><span data-timer>${turnLeft()}</span></div></div><div class="zm"></div>`;
     const zm = z.querySelector('.zm'); const mine = v.melds.map((m, i) => [m, i]).filter(([m]) => m.owner === seat);
     if (!mine.length) zm.innerHTML = '<div class="none">' + (seat === v.me.seat ? 'Še nisi odprt. Izberi vsaj 3 karte, ki gredo skupaj, in klikni Položi.' : 'Še ni odprt') + '</div>';
-    mine.forEach(([m, i]) => { const e = document.createElement('div'); e.className = 'meld'; e.dataset.mi = i; e.dataset.n = m.cards.length; const cs4 = m.cards.map((x) => parse(x.c)); const vv = validate(cs4); if (vv && vv.type === 'set' && m.cards.length === 4) e.classList.add('complete'); if (vv && vv.type === 'run' && m.cards.length >= 10) e.classList.add('complete');
-      const opt = myTurn && v.phase === 'play' && cs.length === 1 && v.me.opened ? addOptions(meldObj(m), cs[0]) : null; if (opt) e.classList.add('can');
+    mine.forEach(([m, i]) => { const e = document.createElement('div'); e.className = 'meld'; e.dataset.mi = i; e.dataset.n = m.cards.length; const vv = E.meldKind(meldObj(m)); if (vv && vv.type === 'set' && m.cards.length === 4) e.classList.add('complete'); if (vv && vv.type === 'run' && m.cards.length >= 10) e.classList.add('complete');
+      const canAddNow = myTurn && v.phase === 'play' && v.me.opened;
+      const opt = canAddNow && cs.length === 1 ? addOptions(meldObj(m), cs[0]) : null; if (opt) e.classList.add('can');
+      const many = canAddNow && cs.length > 1 && addPlan(meldObj(m), cs) ? cs.length : 0; if (many) { e.classList.add('can', 'many'); e.dataset.add = many; anyAdd = true; } if (opt) anyAdd = true;
       e.style.setProperty('--n', m.cards.length); e.appendChild(Object.assign(document.createElement('i'), { className: 'mbg' })); m.cards.forEach((x, k) => { const ce = cardEl(x.c, x.by !== m.owner ? 'added' : '', x.as); ce.style.setProperty('--i', k); if (S.flying && S.flying.has(x.c)) ce.style.visibility = 'hidden'; if (x.by !== m.owner) ce.style.setProperty('--who', COLORS[x.by]);
         if (opt && opt.swap === k) { ce.classList.add('swap'); const sp = document.createElement('button'); sp.className = 'pad sw'; sp.dataset.side = 'swap'; sp.innerHTML = '⇄<small>zamenjaj</small>'; sp.onclick = (ev) => { ev.stopPropagation(); doAdd(i, 'swap'); }; ce.appendChild(sp); }
         e.appendChild(ce); });
       if (opt && opt.swap !== undefined) { e.classList.add('swapable'); e.onclick = () => doAdd(i, 'swap'); }
       else if (opt && opt.lo && opt.hi) { e.classList.add('two'); const L = document.createElement('button'); L.className = 'pad lo'; L.dataset.side = 'lo'; L.innerHTML = `<i>◀ 2 =</i>${opt.lo.as.r}${opt.lo.as.s}`; L.onclick = (ev) => { ev.stopPropagation(); doAdd(i, 'lo'); }; const R = document.createElement('button'); R.className = 'pad hi'; R.dataset.side = 'hi'; R.innerHTML = `<i>2 = ▶</i>${opt.hi.as.r}${opt.hi.as.s}`; R.onclick = (ev) => { ev.stopPropagation(); doAdd(i, 'hi'); }; e.prepend(L); e.appendChild(R); }
+      else if (many) e.onclick = () => doAddMany(i);
       else e.onclick = () => doAdd(i);
       zm.appendChild(e); });
     if (seat === v.me.seat) { const away = v.melds.flatMap((m, i) => m.cards.filter((x) => x.by === seat && m.owner !== seat).map((x) => ({ x, m, i })));
@@ -517,10 +529,16 @@ function render(prev) {
   flipHand(before, prev);
   // predogled
   const pv = $('#prev');
-  if (cs.length >= 2) { const arr = arrange(cs, val3); pv.className = 'prev on ' + (val3 ? '' : 'bad');
-    pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : `<span class="lab">Ne gre skupaj</span>` + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join('') + (myTurn && v.phase === 'play' && v.melds.length ? '<span class="tipx">Na mizo dodajaš po eno karto naenkrat</span>' : ''); }
+  const lp = val3 ? layPick(cs) : null;
+  if (lp && lp.ops.length > 1) { pv.className = 'prev on pick';
+    pv.innerHTML = '<span class="lab">Položi kot</span>' + lp.ops.map((o) => `<button class="opt${o === lp.op ? ' on' : ''}" data-k="${o.key}">${optName(o)}<small>${optPts(o)}</small></button>`).join('');
+    $$('.opt', pv).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); S.pick = b.dataset.k; S.pickSig = lp.sig; S.layPref = b.dataset.k === 'set' ? 'set' : 'run'; try { localStorage.setItem('romi-laypref', S.layPref); } catch (_) {} render(); }; });
+    const on = pv.querySelector('.opt.on'); if (on && pv.scrollWidth > pv.clientWidth) pv.scrollLeft = on.offsetLeft - 60; }
+  else if (cs.length >= 2) { const arr = arrange(cs, val3); pv.className = 'prev on ' + (val3 ? '' : anyAdd ? 'fit' : 'bad');
+    pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : (anyAdd ? `<span class="lab">Paše na mizo</span>` : `<span class="lab">Ne gre skupaj</span>`) + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join('') + (anyAdd ? '<span class="tipx go">Klikni označeno kombinacijo</span>' : '');
+    if (val3 && anyAdd) pv.innerHTML += '<span class="tipx go">ali klikni označeno kombinacijo na mizi</span>'; }
   else if (myTurn && v.phase === 'draw') { pv.className = 'prev on draw'; pv.innerHTML = '<span class="lab">Najprej vleci</span><span class="dh">Tapni kup ali odložene ↑</span>'; }
-  else if (myTurn && v.phase === 'play' && !cs.length && v.me.opened && v.melds.length) { pv.className = 'prev on tip'; pv.innerHTML = '<span class="dh">Na mizo dodajaš po eno karto naenkrat</span>'; }
+  else if (myTurn && v.phase === 'play' && !cs.length && v.me.opened && v.melds.length) { pv.className = 'prev on tip'; pv.innerHTML = '<span class="dh">Izberi eno ali več kart, potem klikni kombinacijo, kamor pašejo</span>'; }
   else pv.className = 'prev';
   const keep = v.turnsInRound < v.playersCount ? 2 : 1;
   const canLay = myTurn && v.phase === 'play' && val3 && v.me.hand.length - cs.length >= keep;
@@ -560,14 +578,14 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
   const r = await call({ action: 'draw', from }); if (!r) return;
   await anim;
   $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); }); }
-async function doLay() { const cs = selCards(); const vl = validate(cs); if (!vl) return toast('Te karte ne gredo skupaj', 'bad');
+async function doLay() { const cs = selCards(); const lp = layPick(cs); if (!lp.op) return toast('Te karte ne gredo skupaj', 'bad');
   const v = S.view; const ids = cs.map((c) => c.id);
   const froms = {}; cs.forEach((c) => { const el = $(`#hand .card[data-id="${CSS.escape(c.id)}"]`); if (el) froms[c.id] = rectOf(el); });
   // lokalno takoj (enako kot strežnik), animacija steče brez čakanja
-  v.melds.push({ owner: v.me.seat, cards: arrange(cs, vl).map((x) => ({ c: x.c.id, by: v.me.seat, as: x.as })) }); v.me.hand = v.me.hand.filter((id) => !ids.includes(id)); v.me.opened = true; S.sel.clear(); S.order = []; render();
+  v.melds.push({ owner: v.me.seat, cards: lp.op.arr.map((x) => ({ c: x.c.id, by: v.me.seat, as: x.as })) }); v.me.hand = v.me.hand.filter((id) => !ids.includes(id)); v.me.opened = true; S.sel.clear(); S.order = []; render();
   const meld = $(`.meld[data-mi="${v.melds.length - 1}"]`);
   if (meld) $$('.card', meld).forEach((e, i) => { const f = froms[e.dataset.id]; if (!f) return; e.style.visibility = 'hidden'; fly(e, f, rectOf(e), { delay: i * 50, dur: 380, rot: -6 }).then(() => { e.style.visibility = ''; e.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 200 }); }); });
-  play({ action: 'lay', ids }); }
+  play(lp.ops.length > 1 ? { action: 'lay', ids, pick: lp.op.key } : { action: 'lay', ids }); }
 async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) return toast('Za dodajanje izberi eno karto'); if (!S.view.me.opened) return toast('Najprej se odpri: položi svojo kombinacijo', 'bad');
   const v = S.view; const card = cs[0]; const m = v.melds[mi]; if (!m) return;
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const f = el ? rectOf(el) : null;
@@ -580,6 +598,14 @@ async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) ret
   if (t && f) { t.style.visibility = 'hidden'; fly(t, f, rectOf(t), { dur: 380, rot: -6 }).then(() => { t.style.visibility = ''; t.closest('.meld').animate([{ boxShadow: '0 0 0 0 rgba(70,190,197,.6)' }, { boxShadow: '0 0 0 14px rgba(70,190,197,0)' }], { duration: 500 }); }); }
   if (joker && t) { const jn = $(`#hand .card[data-id="${CSS.escape(joker)}"]`); if (jn) { jn.style.visibility = 'hidden'; fly(jn, rectOf(t), rectOf(jn), { dur: 420, delay: 150, rot: 8 }).then(() => (jn.style.visibility = '')); toast('Zamenjal si jokerja, dvojka je v tvoji roki', 'ok'); } }
   play({ action: 'add', meld: mi, id: card.id, side }); }
+async function doAddMany(mi) { const cs = selCards(); const v = S.view; const m = v.melds[mi]; if (!m || cs.length < 2) return; if (!v.me.opened) return toast('Najprej se odpri: položi svojo kombinacijo', 'bad');
+  const keep = v.turnsInRound < v.playersCount ? 2 : 1; if (v.me.hand.length - cs.length < keep) return toast(keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti' : 'Eno karto obdrži, da jo na koncu vržeš', 'bad');
+  const plan = addPlan(meldObj(m), cs); if (!plan) return toast('Te karte ne pašejo sem', 'bad');
+  const ids = cs.map((c) => c.id); const from = {}; ids.forEach((id) => { const el = $(`#hand .card[data-id="${CSS.escape(id)}"]`); if (el) from[id] = rectOf(el); });
+  m.cards = plan.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : v.me.seat, as: x.as }; }); v.me.hand = v.me.hand.filter((x) => !ids.includes(x));
+  S.sel.clear(); S.order = []; render();
+  ids.forEach((id, k) => { const t = $(`.meld[data-mi="${mi}"] .card[data-id="${CSS.escape(id)}"]`); const f = from[id]; if (!t || !f) return; t.style.visibility = 'hidden'; fly(t, f, rectOf(t), { dur: 380, delay: k * 70, rot: -6 }).then(() => { t.style.visibility = ''; if (k === ids.length - 1) t.closest('.meld').animate([{ boxShadow: '0 0 0 0 rgba(70,190,197,.6)' }, { boxShadow: '0 0 0 14px rgba(70,190,197,0)' }], { duration: 500 }); }); });
+  play({ action: 'add', meld: mi, ids }); }
 async function doDiscard() { const cs = selCards(); if (cs.length !== 1) return toast('Izberi eno karto, ki jo vržeš');
   const v = S.view; const card = cs[0];
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const from = el ? rectOf(el) : null; const to = rectOf($('#disStack'));
@@ -655,8 +681,8 @@ function dealAnim() {
   const endDrag = () => { document.body.classList.remove('dragging'); const p = $('#pDis'); if (p) p.classList.remove('dz'); $$('.drop-over').forEach((x) => x.classList.remove('drop-over')); };
   document.addEventListener('pointerdown', (e) => { const c = e.target.closest('#hand .card'); if (!c || e.button !== 0) return; drag = { id: c.dataset.id, x: e.clientX, y: e.clientY, ghost: null, moved: false }; });
   document.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved) { if (Math.hypot(dx, dy) < 8) return; drag.moved = true; S.sel.clear(); S.order = []; if (!needDraw()) toggleSel(drag.id); else render();
-      const el = $(`#hand .card[data-id="${CSS.escape(drag.id)}"]`); const r = el.getBoundingClientRect(); drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; drag.ghost = el.cloneNode(true); drag.ghost.classList.add('ghost', 'drag'); drag.ghost.classList.remove('sel'); drag.ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:90;pointer-events:none;transform:rotate(-4deg) scale(1.05)`; document.body.appendChild(drag.ghost); el.style.visibility = 'hidden'; document.body.classList.add('dragging'); $('#pDis').classList.toggle('dz', !$('#bDis').disabled); }
+    if (!drag.moved) { if (Math.hypot(dx, dy) < 8) return; drag.moved = true; drag.group = !needDraw() && S.sel.has(drag.id) && S.sel.size > 1 ? S.sel.size : 0; if (!drag.group) { S.sel.clear(); S.order = []; if (!needDraw()) toggleSel(drag.id); else render(); }
+      const el = $(`#hand .card[data-id="${CSS.escape(drag.id)}"]`); const r = el.getBoundingClientRect(); drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; drag.ghost = el.cloneNode(true); drag.ghost.classList.add('ghost', 'drag'); drag.ghost.classList.remove('sel'); drag.ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:90;pointer-events:none;transform:rotate(-4deg) scale(1.05)`; if (drag.group) { const gb = document.createElement('b'); gb.className = 'gcount'; gb.textContent = drag.group; drag.ghost.appendChild(gb); } document.body.appendChild(drag.ghost); el.style.visibility = 'hidden'; document.body.classList.add('dragging'); $('#pDis').classList.toggle('dz', !$('#bDis').disabled); }
     drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
     $$('.drop-over').forEach((x) => x.classList.remove('drop-over')); const t = document.elementFromPoint(e.clientX, e.clientY); const tgt = t && (t.closest('.pad') || t.closest('.meld.can') || t.closest('#pDis') || (t.closest('#hand .card') && t.closest('#hand .card').dataset.id !== drag.id ? t.closest('#hand .card') : null)); const tg = tgt || (nearDis(e.clientX, e.clientY) ? $('#pDis') : null); if (tg) tg.classList.add('drop-over'); });
   document.addEventListener('pointerup', (e) => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return;
@@ -665,7 +691,7 @@ function dealAnim() {
     const t = document.elementFromPoint(e.clientX, e.clientY); if (!t) return;
     const pad = t.closest('.pad'); const meld = t.closest('.meld'); const dis = t.closest('#pDis') || (nd && !t.closest('.meld') && !t.closest('#hand'));
     const hc = t.closest('#hand .card');
-    if (pad && meld) doAdd(+meld.dataset.mi, pad.dataset.side); else if (meld && meld.classList.contains('swapable')) doAdd(+meld.dataset.mi, 'swap'); else if (meld && meld.classList.contains('can')) doAdd(+meld.dataset.mi); else if (dis && !$('#bDis').disabled) doDiscard();
+    if (pad && meld) doAdd(+meld.dataset.mi, pad.dataset.side); else if (meld && meld.classList.contains('swapable')) doAdd(+meld.dataset.mi, 'swap'); else if (meld && meld.classList.contains('many')) doAddMany(+meld.dataset.mi); else if (meld && meld.classList.contains('can')) doAdd(+meld.dataset.mi); else if (dis && !$('#bDis').disabled) doDiscard();
     else if (hc && hc.dataset.id !== d.id) { const r = hc.getBoundingClientRect(); const after = e.clientX > r.left + r.width / 2; const o = S.handOrder.filter((x) => x !== d.id); let idx = o.indexOf(hc.dataset.id) + (after ? 1 : 0); o.splice(idx, 0, d.id); S.handOrder = o; S.sel.clear(); S.order = []; render(); }
     else if (t.closest('#hand') || t.closest('.me')) { S.sel.clear(); S.order = []; render(); } });
   // na telefonu lahko brskalnik prekine vlečenje (npr. drsenje strani): počisti
