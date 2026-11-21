@@ -29,8 +29,18 @@ async function players(roomId) {
   const { data } = await admin.from("romi_players").select("*").eq("room_id", roomId).order("seat");
   return data ?? [];
 }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // trgovina: cene so samo na strežniku
-const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0, back_jozi: 0, back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250 };
+const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0, back_jozi: 0, back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250,
+  back_ember: 900, back_darinka: 0, back_krka: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
+  frame_classic: 0, frame_neon: 250, frame_gold: 300, frame_wood: 0, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_wave: 0, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000,
+  fx_classic: 0, fx_sij: 300, fx_odmev: 400, fx_as: 400 };
+// okvir imena in učinek vidijo vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
+async function setLooks(g) {
+  const ids = g.players.filter((p) => !p.bot && !p.left && UUID.test(String(p.id))).map((p) => p.id); if (!ids.length) return;
+  const { data } = await admin.from("romi_wallet").select("user_id,frame,fx").in("user_id", ids);
+  for (const w of data || []) { const p = g.players.find((x) => x.id === w.user_id); if (p) { p.frame = w.frame && w.frame !== "classic" ? w.frame : null; p.fx = w.fx && w.fx !== "classic" ? w.fx : null; } }
+}
 // dnevne naloge: vsak dan 3 (enake za vse), vsaka +15, vse tri +20
 const TASKS = {
   play1: { label: "Odigraj eno igro do konca", target: 1 }, daily: { label: "Odigraj dnevni izziv", target: 1 },
@@ -70,7 +80,6 @@ function savedSum(g) {
   return { round: g.round, goal: g.goal, turn: g.players[g.turn]?.name, players: g.players.map((p) => ({ id: p.id, name: p.name.replace(" (avtomatsko)", ""), score: p.score, bot: !!p.bot && !p.left, away: !!p.away })) };
 }
 // dnevnik: ena vrstica na zaključeno igro (za vse človeške igralce)
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function saveHistory(roomId, roomName, g) {
   if (g.histDone || g.abandoned) return; g.histDone = true;
   const players = g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name.replace(" (avtomatsko)", ""), score: p.score, bot: !!p.bot && !p.left, coins: g.awards?.[p.seat]?.credited ?? null }));
@@ -142,7 +151,7 @@ Deno.serve(async (req) => {
       const item = String(body.item || ""); const w = await wallet(uid);
       if (!(item in SHOP)) throw ue("Tega predmeta ne poznamo.");
       if (!w.owned.includes(item) && !item.endsWith("_classic")) throw ue("Tega še nimaš.");
-      const [kind, name] = item.split("_"); if (!["back", "face", "felt"].includes(kind)) throw ue("Tega predmeta ne poznamo.");
+      const [kind, name] = item.split("_"); if (!["back", "face", "felt", "frame", "fx"].includes(kind)) throw ue("Tega predmeta ne poznamo.");
       await admin.from("romi_wallet").update({ [kind]: name, updated_at: new Date().toISOString() }).eq("user_id", uid);
       return ok({ wallet: await wallet(uid) });
     }
@@ -158,7 +167,7 @@ Deno.serve(async (req) => {
       const ps = [{ room_id: rr.id, user_id: uid, name: displayName(user), seat: 0, is_bot: false }, { room_id: rr.id, user_id: crypto.randomUUID(), name: "Ana", seat: 1, is_bot: true }, { room_id: rr.id, user_id: crypto.randomUUID(), name: "Bor", seat: 2, is_bot: true }];
       await admin.from("romi_players").insert(ps);
       const g = E.newGame(ps, 120, 9999); g.seed = E.seedOf("romi-" + d); g.maxRounds = 1; g.daily = d; g.starter = 0;
-      E.startRound(g, now);
+      E.startRound(g, now); await setLooks(g);
       await saveGame(rr.id, g);
       await Promise.all([bump(rr.id, { status: "playing" }), admin.from("romi_daily_results").insert({ day: d, user_id: uid, name: displayName(user), room_id: rr.id })]);
       return ok({ room: { ...rr, status: "playing" }, view: E.view(g, 0, now) });
@@ -181,7 +190,7 @@ Deno.serve(async (req) => {
       const ps = [{ room_id: rr.id, user_id: uid, name: displayName(user), seat: 0, is_bot: false }, ...lv.bots.map(([nm], i) => ({ room_id: rr.id, user_id: crypto.randomUUID(), name: nm, seat: i + 1, is_bot: true }))];
       await admin.from("romi_players").insert(ps);
       const g = E.newGame(ps.map((p, i) => ({ ...p, lvl: i ? lv.bots[i - 1][1] : undefined })), tt, lv.goal); g.campaign = lv.n; g.noTimer = !!body.noTimer; g.starter = 0;
-      E.startRound(g, now);
+      E.startRound(g, now); await setLooks(g);
       await saveGame(rr.id, g); await bump(rr.id, { status: "playing" });
       return ok({ room: { ...rr, status: "playing" }, view: E.view(g, 0, now) });
     }
@@ -240,7 +249,7 @@ Deno.serve(async (req) => {
       if (ps.length < 2) throw ue("Za igro rabiš vsaj 2 igralca.");
       const g = E.newGame(ps.map((p, i) => ({ ...p, seat: i })), r.turn_time, r.goal);
       g.starter = Math.floor(Math.random() * ps.length);
-      E.startRound(g, now);
+      E.startRound(g, now); await setLooks(g);
       await Promise.all([...ps.map((p, i) => admin.from("romi_players").update({ seat: i }).eq("room_id", roomId).eq("user_id", p.user_id)), saveGame(roomId, g)]);
       await bump(roomId, { status: "playing" });
       return ok({ view: E.view(g, ps.findIndex((p) => p.user_id === uid), now) });
@@ -272,7 +281,7 @@ Deno.serve(async (req) => {
         const present = (ps || []).map((x) => x.user_id);
         const active = g.players.filter((p) => p.bot || p.left || present.includes(p.id)).length;
         if (active < 2) throw ue("Za nadaljevanje rabiš v sobi vsaj še enega igralca.");
-        E.resumeSaved(g, present, now);
+        E.resumeSaved(g, present, now); await setLooks(g);
         await saveGame(roomId, g); await bump(roomId, { status: "playing" });
         return ok({ room: { ...r, status: "playing" }, view: E.view(g, g.players.findIndex((p) => p.id === uid), now) });
       }
@@ -326,7 +335,7 @@ Deno.serve(async (req) => {
       changed = E.checkTimeout(g, now) || E.botStep(g, now);
     } else {
       changed = E.checkTimeout(g, now);
-      if (!changed) { E.act(g, seat, { type: action, ...body }, now); changed = true; }
+      if (!changed) { const r0 = g.round; E.act(g, seat, { type: action, ...body }, now); changed = true; if (g.round !== r0) await setLooks(g); }
       else if (action !== "ready") throw ue("Čas je potekel, poteza se je odigrala sama.");
     }
     if (changed) {
@@ -349,7 +358,7 @@ Deno.serve(async (req) => {
           if (res.won && prev) parts.push({ label: "Spet zmaga", n: 5 });
           const total = parts.reduce((a, x) => a + x.n, 0);
           const { data: got } = total ? await admin.rpc("romi_award", { p_user: p.id, p_amount: total, p_reason: "campaign", p_meta: { level: lv.n, stars: res.stars }, p_bot: false }) : { data: 0 };
-          let unlock = null; if (res.won && !prev && lv.unlock) { await admin.rpc("romi_grant_item", { p_user: p.id, p_item: lv.unlock }); unlock = lv.unlock; }
+          let unlock = null; if (res.won && !prev && lv.unlock) { for (const it of [].concat(lv.unlock)) await admin.rpc("romi_grant_item", { p_user: p.id, p_item: it }); unlock = lv.unlock; }
           g.awards[res.seat] = { total, parts, credited: got ?? 0, place: res.won ? 0 : 1, campaign: { ...res, prev: prev || 0, unlock } };
         }
       }

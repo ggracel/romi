@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=20';
+import * as E from './engine.js?v=21';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -63,10 +63,10 @@ if (!MOCK) {
   const botsReady = () => setTimeout(() => { const g = M.game; if (g && g.phase === 'roundEnd') { g.players.forEach((p) => { if (p.id !== 'me') p.ready = true; }); if (g.players.every((p) => p.ready)) { E.startRound(g, Date.now()); botPlay(); } notify(); } }, 2500);
   const mDay = () => new Date().toISOString().slice(0, 10);
   M.camp = { 1: 3, 2: 2, 3: 1 }; M.taskProg = { play1: 0, lay: 2, swap: 1 }; M.taskClaimed = [];
-  M.wallet = { coins: 340, streak: 2, last_daily: '', owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic' }; M.dailyResult = null;
-  const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250 };
+  M.wallet = { coins: 340, streak: 2, last_daily: '', owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic', frame: 'classic', fx: 'classic' }; M.dailyResult = null;
+  const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250, back_ember: 900, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700, frame_neon: 250, frame_gold: 300, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000, fx_sij: 300, fx_odmev: 400, fx_as: 400 };
   const mockTasks = (g) => { if (!g) return; const p = g.players[0]; const ev = p.ev || {}, sent = p.evSent || {}; for (const k of Object.keys(ev)) M.taskProg[k] = (M.taskProg[k] || 0) + (ev[k] - (sent[k] || 0)); p.evSent = { ...ev }; if (g.status === 'finished' && !g.tasksDone && !g.abandoned) { g.tasksDone = true; M.taskProg.play1 = (M.taskProg.play1 || 0) + 1; } };
-  const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prva zmaga na nivoju ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Spet zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(lv.unlock); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
+  const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prva zmaga na nivoju ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Spet zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(...[].concat(lv.unlock)); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
   const mockAward = (g) => { mockTasks(g); mockCamp(g); if (g && g.status === 'finished' && !g.coinsDone && !g.abandoned && (g.finishedNaturally || g.daily)) { g.coinsDone = true; g.awards = {}; const aw = E.computeAwards(g) || {}; for (const [st, a] of Object.entries(aw)) { g.awards[st] = { ...a, credited: a.total, limited: false }; if (g.players[+st].id === 'me') { M.wallet.coins += a.total; if (g.daily) M.dailyResult = { ...M.dailyResult, score: g.rounds[0][+st], won: a.place === 0 }; } } } };
   api = async (body) => { const now = Date.now(); await new Promise((r) => setTimeout(r, 80));
     if (body.action === 'wallet') { const w = M.wallet; const pr = M.taskProg; const tasks = [['play1', 'Odigraj eno igro do konca', 1, 'play1'], ['lay3', 'Položi 3 kombinacije', 3, 'lay'], ['swap', 'Zamenjaj jokerja na mizi', 1, 'swap']].map(([key, label, target, ek]) => ({ key, label, target, progress: Math.min(target, pr[ek] || 0), claimed: M.taskClaimed.includes(ek), reward: 15 }));
@@ -86,7 +86,7 @@ if (!MOCK) {
     if (body.action === 'join') return { room: M.rooms[0] };
     if (body.action === 'leave') { if (M.rooms[0].status === 'saved') { M.players = M.players.filter((p) => p.user_id !== 'me'); notify(); } return {}; }
     if (body.action === 'kick') { M.players = M.players.filter((p) => p.user_id !== body.user_id); notify(); return {}; }
-    if (body.action === 'start') { M.game = E.newGame(M.players, M.rooms[0].turn_time, 500); M.game.starter = 0; E.startRound(M.game, now); M.rooms[0].status = 'playing'; notify(); botPlay(); return { view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
+    if (body.action === 'start') { M.game = E.newGame(M.players, M.rooms[0].turn_time, 500); M.game.starter = 0; [['fire', 'sij'], ['ruleta', 'as'], ['aurora', 'odmev']].forEach(([f, x], i) => { const p = M.game.players[i + 1]; if (p) { p.frame = f; p.fx = x; } }); E.startRound(M.game, now); M.rooms[0].status = 'playing'; notify(); botPlay(); return { view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
     if (body.action === 'end') { M.game.status = 'finished'; M.rooms[0].status = 'finished'; notify(); return {}; }
     const mSum = (g) => ({ round: g.round, goal: g.goal, turn: g.players[g.turn].name, players: g.players.map((p) => ({ id: p.id, name: p.name, score: p.score, bot: !!p.bot && !p.left, away: !!p.away })) });
     if (body.action === 'save') { const g = M.game, r = M.rooms[0]; if (M.savedOther && !body.confirm) return { needConfirm: true, other: 'Stara igra' }; M.savedOther = false; g.paused = true; g.pausedAt = now; g.savedUntil = g.savedUntil || now + 864e5; r.status = 'saved'; r.saved_ids = g.players.filter((p) => !p.bot).map((p) => p.id); r.saved_until = new Date(g.savedUntil).toISOString(); M.players = M.players.filter((p) => p.is_bot); notify(); return { saved: true, until: g.savedUntil }; }
@@ -502,7 +502,7 @@ function render(prev) {
   const map = seatMap(); let anyAdd = false;
   $$('.zone').forEach((z) => { const seat = map[z.dataset.z]; if (seat === undefined) { z.hidden = true; return; } z.hidden = false; const p = v.players[seat];
     z.classList.toggle('turn', v.turn === seat && v.phase !== 'roundEnd');
-    z.innerHTML = `<span class="tag">na potezi</span><div class="zh"><div class="av" style="background:${COLORS[seat]};color:#0d2c2e">${ini(p.name)}</div><div class="nm">${esc(p.name)}${seat === v.me.seat ? ' <span class="small-note">(ti)</span>' : ''}<small>${p.handCount} kart · ${p.score} točk${p.opened ? '' : ' · ni odprt'}${p.away ? ' · ni prisoten' : !p.bot && p.idle >= 2 ? ' · odsoten?' : ''}</small></div>${seat !== v.me.seat ? '<div class="fan">' + Array.from({ length: Math.min(p.handCount, 14) }, () => '<div class="card back"></div>').join('') + '<b class="fan-n">' + p.handCount + '</b>' + '</div>' : ''}<div class="ring"><span data-timer>${turnLeft()}</span></div></div><div class="zm"></div>`;
+    z.innerHTML = `<span class="tag">na potezi</span><div class="zh">${avHTML(p.name, COLORS[seat], lookOf(v, seat).frame, 'z' + seat)}<div class="nm">${esc(p.name)}${seat === v.me.seat ? ' <span class="small-note">(ti)</span>' : ''}<small>${p.handCount} kart · ${p.score} točk${p.opened ? '' : ' · ni odprt'}${p.away ? ' · ni prisoten' : !p.bot && p.idle >= 2 ? ' · odsoten?' : ''}</small></div>${seat !== v.me.seat ? '<div class="fan">' + Array.from({ length: Math.min(p.handCount, 14) }, () => '<div class="card back"></div>').join('') + '<b class="fan-n">' + p.handCount + '</b>' + '</div>' : ''}<div class="ring"><span data-timer>${turnLeft()}</span></div></div><div class="zm"></div>`;
     const zm = z.querySelector('.zm'); const mine = v.melds.map((m, i) => [m, i]).filter(([m]) => m.owner === seat);
     if (!mine.length) zm.innerHTML = '<div class="none">' + (seat === v.me.seat ? 'Še nisi odprt. Izberi vsaj 3 karte, ki gredo skupaj, in klikni Položi.' : 'Še ni odprt') + '</div>';
     mine.forEach(([m, i]) => { const e = document.createElement('div'); e.className = 'meld'; e.dataset.mi = i; e.dataset.n = m.cards.length; const vv = E.meldKind(meldObj(m)); if (vv && vv.type === 'set' && m.cards.length === 4) e.classList.add('complete'); if (vv && vv.type === 'run' && m.cards.length >= 10) e.classList.add('complete');
@@ -528,7 +528,7 @@ function render(prev) {
   // roka
   const h = $('#hand'); const before = new Map(); $$('#hand .card').forEach((e) => before.set(e.dataset.id, e.getBoundingClientRect()));
   h.innerHTML = ''; handOrdered(v.me.hand.map(parse)).forEach((c) => { const e = cardEl(c, S.sel.has(c.id) ? 'sel' : ''); const o = document.createElement('span'); o.className = 'ord'; o.textContent = S.order.indexOf(c.id) + 1; e.appendChild(o); e.onclick = () => toggleSel(c.id); h.appendChild(e); });
-  scaleVars($('.center'), S.size.pile); fitHand(); newsDots();
+  scaleVars($('.center'), S.size.pile); fitHand(); newsDots(); fireAttach($('#game') || document); syncAnims();
   flipHand(before, prev);
   // predogled
   const pv = $('#prev');
@@ -557,12 +557,17 @@ function render(prev) {
   if (v.status === 'finished' && v.campaign) { const a = v.me.award; const c = a && a.campaign; const lv = E.CAMPAIGN.levels[v.campaign - 1]; const w = v.players[v.winner];
     $('#finT').textContent = v.abandoned ? 'Igra se je zaprla' : c && c.won ? 'Nivo ' + v.campaign + ' premagan!' : 'Tokrat ni šlo';
     $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Poskusi znova.' : c && c.won ? (lv.boss && c.stars ? (lv.boss === 'šefica' ? 'Šefica ' : 'Šef ') + esc(lv.bots[0][0]) + (lv.boss === 'šefica' ? ' je premagana!' : ' je premagan!') + ' Celo poglavje ' + chOf(lv.n).place + ' je tvoje.' : c.stars === 3 ? 'Popolno, vse tri zvezdice. Pravi gostilniški mojster!' : 'Bravo! Za več zvezdic zmagaj z večjo razliko.') : 'Tokrat zmaga ' + (w ? esc(w.name) : 'nasprotnik') + '. Nič hudega, naslednjič bo tvoja.';
-    if (c) $('#finStars').innerHTML = '<span>' + [1, 2, 3].map((i) => `<i class="${i <= c.stars ? 'on' : ''}">★</i>`).join('') + '</span>' + (c.unlock ? '<p class="nt">Nov hrbet kart: ' + (BOSS_BACK[c.unlock] || 'nov hrbet') + '! Najdeš ga v trgovini.</p>' : '');
+    if (c) $('#finStars').innerHTML = '<span>' + [1, 2, 3].map((i) => `<i class="${i <= c.stars ? 'on' : ''}">★</i>`).join('') + '</span>' + (c.unlock ? '<p class="nt">Odklenjeno: ' + unlText(c.unlock) + '! Čaka te v trgovini.</p>' : '');
     const nx = c && c.won && v.campaign < E.CAMPAIGN.levels.length ? v.campaign + 1 : null; $('#finNext').hidden = v.abandoned; $('#finNext').textContent = nx ? 'Naslednji nivo: ' + E.CAMPAIGN.levels[nx - 1].title : 'Poskusi znova'; $('#finNext').dataset.lv = nx || v.campaign; $('#fin').hidden = false; }
   else if (v.status === 'finished' && v.daily) { const mine = v.players[v.me.seat]; const order = [...v.players].sort((a, b) => b.score - a.score); const pl = order.findIndex((p) => p.seat === v.me.seat) + 1; $('#finT').textContent = v.abandoned ? 'Izziv ni dokončan' : pl === 1 ? 'Izziv je tvoj!' : 'Izziv je končan'; $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Jutri te čaka nov izziv.' : 'Tvoj rezultat: ' + mine.score + ' točk · ' + pl + '. mesto od ' + v.players.length + '. Lestvico dneva najdeš v glavnem meniju.'; $('#fin').hidden = false; }
   else if (v.status === 'finished') { const w = v.abandoned ? null : v.players[v.winner]; $('#finT').textContent = w ? (w.seat === v.me.seat ? 'Zmaga je tvoja!' : w.name + ' zmaga!') : 'Igra je končana'; $('#finP').textContent = w ? w.score + ' točk · ' + v.round + ' rund' : v.abandoned ? 'Soba se je zaprla, ker nihče več ne igra.' : 'Admin je končal igro.'; $('#fin').hidden = false; }
   else $('#fin').hidden = true;
-  if (v.phase === 'roundEnd' && v.status === 'playing') showLog(true); else if (S.logAuto) { $('#log').hidden = true; S.logAuto = false; }
+  if (v.phase === 'roundEnd' && v.status === 'playing') { const rk = v.round + ':' + (v.roundEnd ? v.roundEnd.at : 0);
+    // učinek zmagovalca runde: najprej kratek učinek ob njegovem imenu, šele potem dnevnik
+    if (S.fxKey !== rk) { S.fxKey = rk; const ws = v.roundEnd ? v.roundEnd.winner : -1; const fxk = ws >= 0 && prev && prev.phase !== 'roundEnd' ? lookOf(v, ws).fx : null; const zm = seatMap(); const zk = Object.keys(zm).find((k) => zm[k] === ws); const avEl = zk && $(`.zone[data-z="${zk}"] .avw`);
+      if (fxk && avEl && playFx(fxk, rectOf(avEl))) { S.fxWait = true; setTimeout(() => { S.fxWait = false; const cv = S.view; if (cv && cv.phase === 'roundEnd' && cv.status === 'playing') showLog(true); }, 1500); } }
+    if (!S.fxWait) showLog(true); }
+  else if (S.logAuto) { $('#log').hidden = true; S.logAuto = false; }
   // mini dnevnik
   $('#miniLog').innerHTML = v.log.slice(-4).map((l) => `<div>${esc(l.m)}</div>`).join('');
   // obvestila ob spremembi poteze / runde
@@ -712,15 +717,58 @@ const SHOP = [
   { id: 'back_wine', kind: 'back', name: 'Rdeči žamet', price: 300 }, { id: 'back_gold', kind: 'back', name: 'Zlati hrbet', price: 400 },
   { id: 'back_markec', kind: 'back', name: 'Markčev hrbet', price: 0, locked: 'Premagaj šefa Markca (Ambrus)' },
   { id: 'back_jozi', kind: 'back', name: 'Jožin hrbet', price: 0, locked: 'Premagaj šefico Joži (Zagradec)' },
+  { id: 'back_ember', kind: 'back', name: 'Žerjavica', price: 900 },
+  { id: 'back_darinka', kind: 'back', name: 'Darinkin hrbet', price: 0, locked: 'Premagaj šefico Darinko (Marinča vas)' },
+  { id: 'back_krka', kind: 'back', name: 'Hrbet Krka', price: 0, locked: 'Premagaj šefa Florjana (Krka)' },
   { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Velike številke, lažje za branje.' },
   { id: 'felt_classic', kind: 'felt', name: 'Klasična miza', price: 0 }, { id: 'felt_zelena', kind: 'felt', name: 'Zelena čoha', price: 250 },
   { id: 'felt_modra', kind: 'felt', name: 'Polnočno modra', price: 250 }, { id: 'felt_bordo', kind: 'felt', name: 'Bordo', price: 250 },
   { id: 'felt_kava', kind: 'felt', name: 'Kava', price: 250 }, { id: 'felt_grafit', kind: 'felt', name: 'Grafit', price: 250 },
+  { id: 'felt_karo', kind: 'felt', name: 'Gostilniški karo', price: 400 }, { id: 'felt_les', kind: 'felt', name: 'Hrastova miza', price: 450 },
+  { id: 'felt_zvezdna', kind: 'felt', name: 'Zvezdna noč', price: 500 }, { id: 'felt_casino', kind: 'felt', name: 'Kazino', price: 700 },
+  { id: 'frame_classic', kind: 'frame', name: 'Brez okvirja', price: 0 }, { id: 'frame_neon', kind: 'frame', name: 'Neon', price: 250 }, { id: 'frame_gold', kind: 'frame', name: 'Zlat', price: 300 },
+  { id: 'frame_wood', kind: 'frame', name: 'Lesen', price: 0, locked: 'Premagaj šefico Darinko (Marinča vas)' },
+  { id: 'frame_ruleta', kind: 'frame', name: 'Ruleta', price: 800 }, { id: 'frame_fire', kind: 'frame', name: 'Ogenj', price: 900 }, { id: 'frame_volt', kind: 'frame', name: 'Elektrika', price: 1000 },
+  { id: 'frame_wave', kind: 'frame', name: 'Val', price: 0, locked: 'Premagaj šefa Florjana (Krka)' },
+  { id: 'frame_opal', kind: 'frame', name: 'Opal', price: 1000 }, { id: 'frame_aurora', kind: 'frame', name: 'Severni sij', price: 1000 }, { id: 'frame_sunset', kind: 'frame', name: 'Sončni zahod', price: 1000 },
+  { id: 'fx_classic', kind: 'fx', name: 'Brez učinka', price: 0 }, { id: 'fx_sij', kind: 'fx', name: 'Sij', price: 300 }, { id: 'fx_odmev', kind: 'fx', name: 'Odmev', price: 400 }, { id: 'fx_as', kind: 'fx', name: 'As iz rokava', price: 400 },
 ];
-const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza' };
-const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit'];
+const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko greš ven (klikni sličico za predogled)' };
+const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino'];
 const DAILY_REW = [10, 15, 20, 25, 30, 40, 80];
-function applyLook(w) { const b = document.body.classList; ['back-gold', 'back-night', 'back-wine', 'back-markec', 'back-jozi', 'face-big', ...FELTS.map((f) => 't-' + f)].forEach((c) => b.remove(c)); if (!w) return; if (w.back && w.back !== 'classic') b.add('back-' + w.back); if (w.face === 'big') b.add('face-big'); if (FELTS.includes(w.felt)) b.add('t-' + w.felt); }
+/* okvir imena: obroč okrog krogca (frame = neon, gold, wood, ruleta, fire, volt, wave, opal, aurora, sunset) */
+const FRAMES = ['neon', 'gold', 'wood', 'ruleta', 'fire', 'volt', 'wave', 'opal', 'aurora', 'sunset'];
+function avHTML(name, color, frame, key) { const f = FRAMES.includes(frame) ? frame : ''; let x = '';
+  if (f === 'volt') x = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="38"/></svg>';
+  if (f === 'ruleta') x = '<i class="jr"></i><i class="jsw"></i>' + ['♠', '♥', '♣', '♦'].map((s, i) => `<i class="gem" style="--a:${45 + i * 90}deg;--d:${i * .6}s;color:${i % 2 ? '#c0283c' : '#1b1b1b'}">${s}</i>`).join('');
+  if (f === 'wave') x = '<i class="rp"></i><i class="rp"></i>';
+  if (f === 'opal' || f === 'aurora' || f === 'sunset') x = '<i class="hg"></i>';
+  return `<span class="avw${f ? ' f-' + f : ''}"${f === 'fire' ? ` data-fire="${key}"` : ''}>${x}${f && f !== 'volt' ? '<i class="fr"></i>' : ''}<span class="av" style="background:${color};color:#0d2c2e">${ini(name)}</span></span>`; }
+/* ogenj: delci na platnu; platno preživi ponovni izris mize, da plamen ne utripne */
+const FIRE = {};
+function fireAttach(root) { $$('.avw[data-fire]', root || document).forEach((av) => { const key = av.dataset.fire; const s = parseFloat(getComputedStyle(av).getPropertyValue('--s')) || 36; let F = FIRE[key];
+    if (!F || F.s !== s) { F = FIRE[key] = { s, cv: document.createElement('canvas') }; F.cv.className = 'fc'; fireRun(F, key); }
+    if (F.cv.parentNode !== av) av.insertBefore(F.cv, av.firstChild); }); }
+function fireRun(F, key) { const cv = F.cv, s = F.s, SZ = s * 2.6, dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.height = SZ * dpr; cv.style.width = cv.style.height = SZ + 'px';
+  const c = cv.getContext('2d'); const k = s / 64, R = s * .5, cx = SZ / 2, cy = SZ / 2 + s * .06; let P = [], last = performance.now();
+  const spawn = (spark) => { const a = Math.random() * 6.283; if (!spark && -Math.sin(a) > .35 && Math.random() < .55) return; const r = R * (spark ? 1 : .94 + Math.random() * .1);
+    P.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, vx: (Math.cos(a) * 14 + (Math.random() - .5) * 16) * k, vy: -(spark ? 90 + Math.random() * 70 : 46 + Math.random() * 52) * k, l: 0, L: spark ? .5 + Math.random() * .5 : .5 + Math.random() * .45, z: (spark ? 1.6 : 9 + Math.random() * 7) * k, sp: spark, w: Math.random() * 6.28 }); };
+  const step = (now) => { if (!cv.isConnected) { if (FIRE[key] === F) delete FIRE[key]; return; } const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!document.hidden) { for (let i = 0; i < Math.round(150 * dt) + 1; i++) spawn(false); if (Math.random() < dt * 9) spawn(true); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, SZ, SZ); c.globalCompositeOperation = 'lighter'; P = P.filter((p) => (p.l += dt) < p.L);
+    for (const p of P) { const t = p.l / p.L; p.w += dt * 7; p.x += (p.vx * (1 - t) + Math.sin(p.w) * 10 * k) * dt; p.y += p.vy * dt; p.vy -= 30 * k * dt;
+      if (p.sp) { c.fillStyle = `rgba(255,${200 - t * 90 | 0},90,${1 - t})`; c.beginPath(); c.arc(p.x, p.y, Math.max(.6, p.z * (1 - t * .5)), 0, 6.3); c.fill(); continue; }
+      const z = p.z * (1 - t * .78) + .5, al = Math.pow(1 - t, 1.4) * .5; const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, z); const col = t < .22 ? [255, 236, 170] : t < .55 ? [255, 150, 36] : [214, 52, 12];
+      g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(.55, `rgba(${col[0]},${col[1] * .7 | 0},${col[2] * .5 | 0},${al * .5})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, z, 0, 6.3); c.fill(); }
+    requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+/* animacije okvirjev in hrbtov tečejo po skupni uri, da ob ponovnem izrisu ne skočijo na začetek */
+function syncAnims() { if (!document.getAnimations) return; document.getAnimations().forEach((a) => { const t = a.effect && a.effect.target; if (!t || a.startTime === 0 || !t.closest || !t.closest('.avw,.card.back')) return; try { if (a.effect.getComputedTiming().iterations === Infinity) a.startTime = 0; } catch (_) {} }); }
+/* učinek, ko greš ven: kratek, ob krogcu zmagovalca */
+function playFx(kind, rect, s) { if (!['sij', 'odmev', 'as'].includes(kind) || !rect) return false; const e = document.createElement('div'); e.className = 'gfx x-' + kind; e.style.left = (rect.x + rect.w / 2) + 'px'; e.style.top = (rect.y + rect.h / 2) + 'px'; e.style.setProperty('--s', (s || rect.w) + 'px');
+  e.innerHTML = kind === 'sij' ? '<i class="r"></i><i class="r"></i>' : kind === 'odmev' ? '<i class="r"></i><i class="r"></i><i class="r"></i>' : '<i class="c"><b>A</b><span>♠</span></i>'; document.body.appendChild(e); setTimeout(() => e.remove(), 2400); return true; }
+const lookOf = (v, seat) => { const p = v.players[seat]; const mine = seat === v.me.seat && S.wallet; return { frame: mine ? S.wallet.frame : p.frame, fx: mine ? S.wallet.fx : p.fx }; };
+function applyLook(w) { const b = document.body.classList; ['back-gold', 'back-night', 'back-wine', 'back-markec', 'back-jozi', 'back-ember', 'back-darinka', 'back-krka', 'face-big', ...FELTS.map((f) => 't-' + f)].forEach((c) => b.remove(c)); if (!w) return; if (w.back && w.back !== 'classic') b.add('back-' + w.back); if (w.face === 'big') b.add('face-big'); if (FELTS.includes(w.felt)) b.add('t-' + w.felt); }
 function setCoins(n, bump) { $('#coinN').textContent = n; $('#shopN').textContent = n; if (bump) { const c = $('#coinChip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
 async function loadWallet() {
   const r = await call({ action: 'wallet' }, { quiet: true }); if (!r || !r.wallet) return;
@@ -790,8 +838,9 @@ async function renderToday() {
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
-const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet' };
-const ACC = { Markec: 'Markca', 'Joži': 'Joži' }; const acc = (n) => ACC[n] || n;
+const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val' };
+const unlList = (u) => [].concat(u || []); const unlText = (u) => unlList(u).map((x) => BOSS_BACK[x] || 'novo nagrado').join(' in ');
+const ACC = { Markec: 'Markca', 'Joži': 'Joži', Darinka: 'Darinko', Florjan: 'Florjana' }; const acc = (n) => ACC[n] || n;
 const chOf = (n) => E.CAMPAIGN.chapters.find((c) => n >= c.from && n <= c.to);
 const bossOf = (ch) => E.CAMPAIGN.levels.find((l) => l.n === ch.to);
 async function loadCamp() { const r = await call({ action: 'campaign_info' }, { quiet: true }); if (r) S.camp = r; return r; }
@@ -806,15 +855,16 @@ async function openCampaign() {
   $('#campMap').innerHTML = `${tabs}<div class="ch-t"><span class="mono">Poglavje ${ch.n} - ${esc(ch.place)}</span><b>${esc(ch.venue)}</b></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="rgba(70,190,197,.35)" stroke-width="1" stroke-dasharray="1 2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" style="stroke-width:3px"/></svg>` +
     lvls.map((l, i) => { const st = C.stars[l.n] || 0; const open = l.n === 1 || won(l.n - 1); const cls = st ? 'done' : open ? 'now' : 'lock';
       return `<button class="node ${cls} ${l.boss ? 'boss' : ''} ${S.campSel === l.n ? 'sel' : ''}" data-lv="${l.n}" style="left:${NP[i][0]}%;top:${NP[i][1]}%"><b>${l.boss ? '♛' : l.n}</b><span class="st">${st ? '★'.repeat(st) + '☆'.repeat(3 - st) : l.boss ? l.boss + ' ' + esc(l.bots[0][0]) : ''}</span></button>`; }).join('');
+  { const on = $('#campMap .ch-tabs .on'), tb = $('#campMap .ch-tabs'); if (on && tb && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - 40; }
   $$('#campMap .node').forEach((n) => (n.onclick = () => { S.campSel = +n.dataset.lv; openCampaign(); }));
   $$('#campMap .ch-tabs [data-ch]').forEach((b) => (b.onclick = () => { if (b.classList.contains('lock')) return toast('Najprej premagaj šefa prejšnjega poglavja'); const c = E.CAMPAIGN.chapters[+b.dataset.ch - 1]; const fo = E.CAMPAIGN.levels.find((l) => l.ch === c.n && !won(l.n)); S.campSel = fo ? fo.n : c.from; openCampaign(); }));
   const l = E.CAMPAIGN.levels[S.campSel - 1]; const st = C.stars[l.n] || 0; const open = l.n === 1 || won(l.n - 1);
-  const bb = l.unlock ? l.unlock.split('_')[1] : '';
+  const bb = l.unlock ? unlList(l.unlock)[0].split('_')[1] : '';
   $('#campLvl').innerHTML = `<span class="mono">Nivo ${l.n}${l.boss ? ' · ' + l.boss + ' poglavja' : ''} · ${esc(ch.venue)}</span><h3>${esc(l.title)}</h3>
     <div class="cbots">${l.bots.map(([nm, lv], i) => `<div class="cb"><span class="av" style="background:${COLORS[i + 1]};color:#0d2c2e">${ini(nm)}</span><div><b>${esc(nm)}</b><small>${E.BOT_LEVELS[lv]} · ${'●'.repeat(lv)}${'○'.repeat(4 - lv)}</small></div></div>`).join('')}</div>
-    <div class="crows"><div><span>Igra do</span><b>${l.goal} točk</b></div><div><span>Nagrada prvič</span><b><span class="coin">Q</span>${l.coins}</b></div><div><span>Vsaka nova zvezdica</span><b><span class="coin">Q</span>10</b></div>${l.unlock ? '<div><span>Odklene</span><b>' + BOSS_BACK[l.unlock] + '</b></div>' : ''}</div>
+    <div class="crows"><div><span>Igra do</span><b>${l.goal} točk</b></div><div><span>Nagrada prvič</span><b><span class="coin">Q</span>${l.coins}</b></div><div><span>Vsaka nova zvezdica</span><b><span class="coin">Q</span>10</b></div>${l.unlock ? '<div><span>Odklene</span><b>' + unlText(l.unlock) + '</b></div>' : ''}</div>
     <div class="cstars"><div class="${st >= 1 ? 'on' : ''}"><b>★</b>zmagaš</div><div class="${st >= 2 ? 'on' : ''}"><b>★★</b>zmagaš za 50+ točk</div><div class="${st >= 3 ? 'on' : ''}"><b>★★★</b>zmagaš za 100+ točk</div></div>
-    ${l.unlock ? `<div class="cunl"><div class="card back v-${bb} pvc"><i class="q"></i></div><span>Premagaj ${l.boss === 'šefica' ? 'šefico' : 'šefa'} ${esc(acc(l.bots[0][0]))} in dobiš ${BOSS_BACK[l.unlock]} kart, ki ga v trgovini ni.</span></div>` : ''}
+    ${l.unlock ? `<div class="cunl"><div class="card back v-${bb} pvc"><i class="q"></i></div><span>Premagaj ${l.boss === 'šefica' ? 'šefico' : 'šefa'} ${esc(acc(l.bots[0][0]))} in dobiš ${unlText(l.unlock)}, česar v trgovini ni.</span></div>` : ''}
     <p class="cnt-t">${l.boss ? '⏱ Pri šefu imaš 90 sekund na potezo.' : 'Brez štoparice, igraš v svojem ritmu.'}</p>
     <button class="btn pri big" id="campPlay" ${open ? '' : 'disabled'}>${open ? (st ? 'Igraj znova' : 'Igraj nivo ' + l.n) : 'Najprej premagaj nivo ' + (l.n - 1)}</button>
     <p class="small-note">Namig v igri stane 20 cekinov in pokaže možno kombinacijo.</p>`;
@@ -844,11 +894,13 @@ function renderShop() {
   const w = S.wallet || { coins: 0, owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic' }; setCoins(w.coins);
   $('#shopList').innerHTML = SHOP.map((it, i) => { const own = w.owned.includes(it.id) || it.id.endsWith('_classic'); const eq = (w[it.kind] || 'classic') === it.id.split('_')[1];
     const head = !i || SHOP[i - 1].kind !== it.kind ? `<h3 class="sh-k">${SHOP_KIND[it.kind]}</h3>` : '';
-    const pv = it.kind === 'felt' ? `<div class="felt-pv f-${it.id.split('_')[1]}">${cardEl('7♥').outerHTML}</div>` : it.kind === 'back' ? `<div class="card back pvc ${it.id === 'back_classic' ? '' : 'v-' + it.id.split('_')[1]}"><i class="q"></i></div>` : `<div class="${it.id === 'face_big' ? 'fbig' : 'fcl'}">${cardEl('7♥').outerHTML}</div>`;
+    const pv = it.kind === 'felt' ? `<div class="felt-pv f-${it.id.split('_')[1]}">${cardEl('7♥').outerHTML}</div>` : it.kind === 'back' ? `<div class="card back pvc ${it.id === 'back_classic' ? '' : 'v-' + it.id.split('_')[1]}"><i class="q"></i></div>` : it.kind === 'frame' ? avHTML(myName(), COLORS[0], it.id.split('_')[1], 's' + it.id) : it.kind === 'fx' ? `<span class="fxi" data-fx="${it.id.split('_')[1]}" title="Predogled"><i class="${{ classic: 'd0', sij: 'd1', odmev: 'd2', as: 'd5' }[it.id.split('_')[1]]}">${it.id === 'fx_as' ? 'A' : ''}</i></span>` : `<div class="${it.id === 'face_big' ? 'fbig' : 'fcl'}">${cardEl('7♥').outerHTML}</div>`;
     const btn = eq ? '<button class="btn" disabled>Izbrano ✓</button>' : own ? `<button class="btn" data-eq="${it.id}">Izberi</button>` : it.locked ? `<button class="btn" disabled>${esc(it.locked)}</button>` : w.coins >= it.price ? `<button class="btn pri" data-buy="${it.id}">Kupi</button>` : `<button class="btn" disabled>Manjka še ${it.price - w.coins}</button>`;
     return head + `<div class="si ${eq ? 'eq' : ''}"><div class="pv">${pv}</div><b>${esc(it.name)}</b>${it.price && !own ? `<span class="pr"><span class="coin">Q</span>${it.price}</span>` : `<span class="pr" style="color:var(--pos)">${own ? 'v lasti' : ''}</span>`}${btn}</div>`; }).join('');
-  $$('#shopList [data-buy]').forEach((b) => (b.onclick = async () => { const it = SHOP.find((x) => x.id === b.dataset.buy); if (!confirm('Kupiš "' + it.name + '" za ' + it.price + ' cekinov?')) return; const r = await call({ action: 'buy', item: it.id }); if (!r) return; const r2 = await call({ action: 'equip', item: it.id }); S.wallet = (r2 || r).wallet; applyLook(S.wallet); renderShop(); toast('Kupljeno in izbrano: ' + it.name, 'ok'); }));
-  $$('#shopList [data-eq]').forEach((b) => (b.onclick = async () => { const r = await call({ action: 'equip', item: b.dataset.eq }); if (!r) return; S.wallet = r.wallet; applyLook(S.wallet); renderShop(); }));
+  fireAttach($('#shopList')); syncAnims();
+  $$('#shopList [data-fx]').forEach((x) => (x.onclick = () => playFx(x.dataset.fx, rectOf(x), 44)));
+  $$('#shopList [data-buy]').forEach((b) => (b.onclick = async () => { const it = SHOP.find((x) => x.id === b.dataset.buy); if (!confirm('Kupiš "' + it.name + '" za ' + it.price + ' cekinov?')) return; const r = await call({ action: 'buy', item: it.id }); if (!r) return; const r2 = await call({ action: 'equip', item: it.id }); S.wallet = (r2 || r).wallet; applyLook(S.wallet); renderShop(); if (document.body.dataset.screen === 'game' && S.view) render(); toast('Kupljeno in izbrano: ' + it.name, 'ok'); }));
+  $$('#shopList [data-eq]').forEach((b) => (b.onclick = async () => { const r = await call({ action: 'equip', item: b.dataset.eq }); if (!r) return; S.wallet = r.wallet; applyLook(S.wallet); renderShop(); if (document.body.dataset.screen === 'game' && S.view) render(); }));
 }
 
 /* ================= dnevnik iger ================= */
