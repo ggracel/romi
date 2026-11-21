@@ -1142,3 +1142,7 @@ body:not(.mob) .hand{min-width:0;max-width:100%}
 .mob .prev.pick{left:0;right:0;transform:none;max-width:none;overflow-x:auto;border-radius:10px}
 .mob .prev .opt{padding:6px 9px;font-size:12px}
 .mob .prev.pick .lab{display:none}.mob .prev.pick{padding-left:6px}
+/* v40: oznaka pomena jokerjev na kombinaciji (vidijo jo vsi) */
+.meld .mtag{position:absolute;left:8px;top:-9px;z-index:6;font:700 10px var(--mono);letter-spacing:.04em;line-height:1;padding:3px 7px;border-radius:99px;background:#0f2a2c;color:var(--teal);border:1px solid rgba(70,190,197,.5);white-space:nowrap;pointer-events:none}
+.meld .mtag.red{color:#f08a95;border-color:rgba(240,138,149,.45);background:#2a1418}
+.mob .meld .mtag{left:4px;top:-8px;font-size:9px;padding:2px 5px}
