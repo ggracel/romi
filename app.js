@@ -165,13 +165,13 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
 /* ================= novosti ob posodobitvi =================
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
-const NEWS = { id: '2026-11-a', from: '2026-11-01', chipDays: 7, dotDays: 30, items: [
-  { k: 'time', icon: '⏱', t: 'Čas igre', d: 'Vidiš, koliko časa že igrate. Ob pavzi ali shranjeni igri se ustavi.', sel: ['#gTime'] },
-  { k: 'size', icon: 'Aa', t: 'Velikost kart', d: 'Karte v roki, na mizi in kupček si povečaš ali pomanjšaš po svoje.', sel: ['#bSize', '#btnSize'], menu: true },
-  { k: 'hist', icon: '📖', t: 'Dnevnik iger', d: 'Vse tvoje pretekle igre, rezultati po rundah in prisluženi cekini.', sel: ['#btnHist'] },
-  { k: 'shop', icon: '🛍', t: 'Trgovina med igro', d: 'Videz kart in mize zamenjaš kar med igro, učinek je takoj.', sel: ['#bShop'], menu: true },
-  { k: 'meld', icon: '↔', t: 'Razpri kombinacijo', d: 'Pojdi z miško čez stisnjeno kombinacijo na mizi in se razpre, da vidiš vse karte.', sel: ['.zones .meld'], desk: true },
-  { k: 'who', icon: '🃏', t: 'Kdo je vrgel karto', d: 'Karta prileti od igralca na kupček, za trenutek se pokaže njegovo ime. Na koncu runde so karte razvrščene po kombinacijah.', sel: ['#pDis'] },
+const NEWS = { id: '2026-11-b', from: '2026-11-21', chipDays: 7, dotDays: 30, items: [
+  { k: 'shop2', icon: '🛍', t: 'Prenovljena trgovina', d: 'Okvirji imena, novi hrbti kart, mize in učinek, ko greš ven.', sel: ['#coinChip', '#bShop'], menu: true },
+  { k: 'camp2', icon: '♛', t: 'Marinča vas in Krka', d: 'Dve novi poglavji kampanje, 20 nivojev.', sel: ['#bCamp'] },
+], slides: [
+  { k: 'Trgovina', t: 'Okvir okrog tvojega imena', d: 'Ogenj, Ruleta, Severni sij in drugi. Vidijo ga vsi: za mizo, na lestvici in v čakalnici. V trgovini so še novi hrbti kart, mize in učinki.', c: 'rgba(255,120,30,.32)' },
+  { k: 'Kampanja', t: 'Marinča vas in Krka', d: 'Dve novi poglavji z 20 nivoji. Šefica Darinka in mlinar Florjan čuvata nova hrbta kart in okvirja.', c: 'rgba(229,184,74,.28)' },
+  { k: 'Igra', t: 'Več kart naenkrat', d: 'Označi več kart in klikni kombinacijo na mizi. Vse gredo tja z enim klikom.', c: 'rgba(70,190,197,.32)' },
 ] };
 const HOVER = matchMedia('(hover:hover) and (pointer:fine)').matches; const NDAY = 864e5; const nFrom = new Date(NEWS.from + 'T00:00:00').getTime();
 function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id : 'x'; let s = null;
@@ -210,9 +210,19 @@ function newsCard(open) {
   const chip = newsActive(NEWS.chipDays); const first = newsActive(NEWS.dotDays) && !s.card;
   if (!open && !first && !chip) return;
   const c = document.createElement('div'); c.id = 'newsCard';
-  if (open || (first && !S.nMin)) { c.className = 'news-card'; c.innerHTML = `<div class="nh"><span>Novo v Romiju</span><button class="nmin" title="Pomanjšaj">–</button></div><h3>Kaj je novega</h3><ul>${NEWS.items.map((it) => `<li><i>${it.icon}</i><span><b>${it.t}.</b> ${it.d}</span></li>`).join('')}</ul><div class="nf"><small>${first ? 'Pokaže se samo enkrat.' : 'Novosti tega tedna.'}</small><button class="nok">Super</button></div>`;
-    c.querySelector('.nok').onclick = () => { S.nMin = false; if (!s.card) { s.card = true; newsSave(); } newsCard(false); };
-    c.querySelector('.nmin').onclick = () => { S.nMin = true; newsCard(false); }; }
+  if (open || (first && !S.nMin)) { const md = $('#mDaily'); if (md && !md.hidden) { setTimeout(() => newsCard(open), 1200); return; }
+    // okno s tremi stranmi: pokaže se enkrat, potem ostane en teden kot oznaka "Novo"
+    let i = 0; const nm = myName() || 'G'; c.className = 'news-modal';
+    const arts = [['fire', 'ruleta', 'aurora'].map((f, k) => avHTML(nm, COLORS[0], f, 'nw' + k)).join(''),
+      '<div class="card back pvc v-darinka"><i class="q"></i></div><span class="nw-boss">♛</span><div class="card back pvc v-krka"><i class="q"></i></div>',
+      cardEl('7♦', 'sel').outerHTML + cardEl('8♦', 'sel').outerHTML + '<span class="nw-add">+ dodaj 2</span>'];
+    c.innerHTML = `<div class="nw-in"><div class="nw-art">${arts.map((x, k) => `<div class="a${k}">${x}</div>`).join('')}</div><div class="nw-tx"><span class="nw-k"></span><h3></h3><p></p></div><div class="nw-ft"><button class="nw-skip">Preskoči</button><div class="nw-pg">${NEWS.slides.map(() => '<i></i>').join('')}</div><button class="btn pri nw-nx">Naprej</button></div></div>`;
+    const done = () => { S.nMin = false; if (!s.card) { s.card = true; newsSave(); } newsCard(false); };
+    const paint = () => { const m = NEWS.slides[i]; c.querySelector('.nw-k').textContent = m.k + ' · ' + (i + 1) + '/' + NEWS.slides.length; c.querySelector('h3').textContent = m.t; c.querySelector('p').textContent = m.d; c.querySelector('.nw-art').style.setProperty('--ac', m.c);
+      $$('.nw-art > div', c).forEach((e, k) => e.classList.toggle('on', k === i)); $$('.nw-pg i', c).forEach((e, k) => e.classList.toggle('on', k === i)); c.querySelector('.nw-nx').textContent = i === NEWS.slides.length - 1 ? 'Gremo' : 'Naprej'; fireAttach(c); syncAnims(); };
+    c.querySelector('.nw-nx').onclick = () => { if (i === NEWS.slides.length - 1) return done(); i++; paint(); };
+    c.querySelector('.nw-skip').onclick = done; c.addEventListener('click', (e) => { if (e.target === c) done(); });
+    document.body.appendChild(c); paint(); return; }
   else { if (!chip && !first) return; c.className = 'news-chip'; c.innerHTML = `<span>Novo</span><b>${NEWS.items.length}</b>`; c.onclick = () => { S.nMin = false; newsCard(true); }; }
   document.body.appendChild(c);
 }
