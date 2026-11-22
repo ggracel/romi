@@ -236,12 +236,35 @@ function scaleVars(el, pct) { if (!el) return; el.style.removeProperty('--cw'); 
 function applySizes() { document.body.style.setProperty('--zm', S.size.meld / 100); scaleVars($('.center'), S.size.pile); if (S.view && document.body.dataset.screen === 'game') fitHand(); }
 function renderSize() { ['hand', 'pile', 'meld'].forEach((k) => { $(`#mSize [data-v="${k}"]`).value = S.size[k]; $(`#mSize [data-o="${k}"]`).textContent = S.size[k] + ' %'; }); }
 function setSize(k, v) { S.size[k] = v; try { localStorage.setItem(SZ_KEY, JSON.stringify(S.size)); } catch (_) {} renderSize(); applySizes(); }
-function openSize() { document.body.classList.remove('menu-open'); renderSize(); $('#mSize').hidden = false; }
+function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); $('#mSize').hidden = false; }
 document.body.style.setProperty('--zm', S.size.meld / 100);
 $('#bSize').onclick = openSize; $('#btnSize').onclick = openSize; $('#sizeX').onclick = () => ($('#mSize').hidden = true);
 $('#mSize').addEventListener('click', (e) => { if (e.target.id === 'mSize') $('#mSize').hidden = true; });
 $$('#mSize input[type=range]').forEach((r) => (r.oninput = () => setSize(r.dataset.v, +r.value)));
 $$('#mSize [data-p]').forEach((b) => (b.onclick = () => { ['hand', 'pile', 'meld'].forEach((k) => (S.size[k] = +b.dataset.p)); setSize('hand', +b.dataset.p); }));
+/* zvok, ko si na potezi in igre nimaš pred sabo (nastavitev na napravi); narejen s kodo, brez datotek */
+const SND_KEY = 'romi-turnsnd'; const SND_IDS = ['dva', 'kaplja', 'trk', 'off']; S.turnSnd = 'dva';
+try { const x = localStorage.getItem(SND_KEY); if (SND_IDS.includes(x)) S.turnSnd = x; } catch (_) {}
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (_) {} return AC; }
+['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (S.turnSnd !== 'off') audio(); }, { passive: true }));
+function sPing(c, out, t, f, dur, vol) { [[1, 1], [2, 0.22], [3.01, 0.06]].forEach(([m, g]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol * g, t + 0.006); e.gain.exponentialRampToValueAtTime(0.0008, t + dur / (m > 1 ? 1.8 : 1)); o.connect(e); e.connect(out); o.start(t); o.stop(t + dur + 0.05); }); }
+function sKnock(c, out, t, vol) {
+  const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.07); const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + 0.003); e.gain.exponentialRampToValueAtTime(0.001, t + 0.13); o.connect(e); e.connect(out); o.start(t); o.stop(t + 0.2);
+  const n = c.createBufferSource(), b = c.createBuffer(1, Math.ceil(c.sampleRate * 0.03), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); n.buffer = b; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.2; const g = c.createGain(); g.gain.value = vol * 0.5; n.connect(bp); bp.connect(g); g.connect(out); n.start(t);
+}
+const TURN_SND = {
+  dva: (c, o, t) => { sPing(c, o, t, 659.25, 0.5, 0.5); sPing(c, o, t + 0.14, 880, 0.7, 0.5); },
+  kaplja: (c, o, t) => { const os = c.createOscillator(); os.type = 'sine'; os.frequency.setValueAtTime(520, t); os.frequency.exponentialRampToValueAtTime(1150, t + 0.07); const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.6, t + 0.008); e.gain.exponentialRampToValueAtTime(0.001, t + 0.22); os.connect(e); e.connect(o); os.start(t); os.stop(t + 0.3); },
+  trk: (c, o, t) => { sKnock(c, o, t, 0.8); sKnock(c, o, t + 0.16, 0.65); },
+};
+function playTurnSnd(k) { const c = audio(); if (!c || !TURN_SND[k]) return; try { const g = c.createGain(); g.gain.value = 0.6; g.connect(c.destination); TURN_SND[k](c, g, c.currentTime + 0.03); } catch (_) {} }
+const PAGE_T = document.title; const away = () => document.hidden || !document.hasFocus();
+function turnAlert() { if (!away()) return; document.title = '● Na potezi si · Romi'; if (S.turnSnd !== 'off') playTurnSnd(S.turnSnd); }
+function titleBack() { if (document.title !== PAGE_T) document.title = PAGE_T; }
+document.addEventListener('visibilitychange', () => { if (!away()) titleBack(); }); window.addEventListener('focus', titleBack);
+function renderSnd() { $$('#mSize [data-snd]').forEach((b) => b.classList.toggle('on', b.dataset.snd === S.turnSnd)); }
+$$('#mSize [data-snd]').forEach((b) => (b.onclick = () => { S.turnSnd = b.dataset.snd; try { localStorage.setItem(SND_KEY, S.turnSnd); } catch (_) {} renderSnd(); if (S.turnSnd !== 'off') playTurnSnd(S.turnSnd); }));
 /* roka na malem zaslonu: karte se razporedijo po širini, pokončno po potrebi v 2 vrsti; ko so karte prevelike, roka drsi vodoravno */
 function fitHand() {
   const h = $('#hand'); const cards = $$('#hand .card'); scaleVars(h, S.size.hand); const wrap = h.parentElement; h.style.width = ''; wrap.classList.remove('scrolly');
@@ -480,6 +503,7 @@ function tickTimer() {
   // zadnjih 30 s, ko si na potezi: opozorilo (enkrat na potezo) in utripanje okoli roke
   const b = document.body.classList; b.toggle('hurry', live && mine && left <= 30); b.toggle('hurry2', live && mine && left <= 10);
   const tk = v.round + ':' + v.turnStarted; if (live && mine && left <= 30 && left > 25 && S.hurryWarned !== tk) { S.hurryWarned = tk; toast('Še ' + left + ' sekund za potezo!', 'bad'); }
+  if (live && mine && left <= 10 && left > 5 && S.sndWarned !== tk) { S.sndWarned = tk; turnAlert(); }
   const curP = v.players[v.turn]; if (curP && curP.bot && !v.paused && !S.busy && !S.ticked && Date.now() - S.offset - v.turnStarted > 2600) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 350)); return; }
   if (left <= 0 && !v.paused && !S.busy && !S.ticked) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 2000)); }
 }
@@ -583,8 +607,9 @@ function render(prev) {
   // mini dnevnik
   $('#miniLog').innerHTML = v.log.slice(-4).map((l) => `<div>${esc(l.m)}</div>`).join('');
   // obvestila ob spremembi poteze / runde
-  if (prev && prev.turn !== v.turn && myTurn) banner(v.phase === 'draw' ? 'Tvoja poteza · najprej vleci' : 'Tvoja poteza');
-  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') setTimeout(() => banner('Začneš ti · najprej vleci'), 1400); S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
+  if (prev && prev.turn !== v.turn && myTurn) { banner(v.phase === 'draw' ? 'Tvoja poteza · najprej vleci' : 'Tvoja poteza'); turnAlert(); }
+  if (!myTurn) titleBack();
+  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => banner('Začneš ti · najprej vleci'), 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
   if (prev && prev.log.length && v.log.length && v.log[v.log.length - 1].m !== prev.log[prev.log.length - 1].m) { const last = v.log[v.log.length - 1].m; if (!last.startsWith(myName())) toast(last); }
 }
 function banner(t) { const b = document.createElement('div'); b.className = 'turn-banner'; b.textContent = t; document.body.appendChild(b); setTimeout(() => b.remove(), 1700); }
