@@ -34,12 +34,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0, back_jozi: 0, back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250,
   back_ember: 900, back_darinka: 0, back_krka: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
   frame_classic: 0, frame_neon: 250, frame_gold: 300, frame_wood: 0, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_wave: 0, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000,
-  fx_classic: 0, fx_sij: 300, fx_odmev: 400, fx_as: 400 };
-// okvir imena in učinek vidijo vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
+  fx_classic: 0, fx_sij: 300, fx_odmev: 400, fx_as: 400,
+  snd_classic: 0, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400 };
+// okvir imena, učinek in zvok ob odpiranju vidijo (slišijo) vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
 async function setLooks(g) {
   const ids = g.players.filter((p) => !p.bot && !p.left && UUID.test(String(p.id))).map((p) => p.id); if (!ids.length) return;
-  const { data } = await admin.from("romi_wallet").select("user_id,frame,fx").in("user_id", ids);
-  for (const w of data || []) { const p = g.players.find((x) => x.id === w.user_id); if (p) { p.frame = w.frame && w.frame !== "classic" ? w.frame : null; p.fx = w.fx && w.fx !== "classic" ? w.fx : null; } }
+  const { data } = await admin.from("romi_wallet").select("user_id,frame,fx,snd").in("user_id", ids);
+  for (const w of data || []) { const p = g.players.find((x) => x.id === w.user_id); if (p) { p.frame = w.frame && w.frame !== "classic" ? w.frame : null; p.fx = w.fx && w.fx !== "classic" ? w.fx : null; p.snd = w.snd && w.snd !== "classic" ? w.snd : null; } }
 }
 // dnevne naloge: vsak dan 3 (enake za vse), vsaka +15, vse tri +20
 const TASKS = {
@@ -151,7 +152,7 @@ Deno.serve(async (req) => {
       const item = String(body.item || ""); const w = await wallet(uid);
       if (!(item in SHOP)) throw ue("Tega predmeta ne poznamo.");
       if (!w.owned.includes(item) && !item.endsWith("_classic")) throw ue("Tega še nimaš.");
-      const [kind, name] = item.split("_"); if (!["back", "face", "felt", "frame", "fx"].includes(kind)) throw ue("Tega predmeta ne poznamo.");
+      const [kind, name] = item.split("_"); if (!["back", "face", "felt", "frame", "fx", "snd"].includes(kind)) throw ue("Tega predmeta ne poznamo.");
       await admin.from("romi_wallet").update({ [kind]: name, updated_at: new Date().toISOString() }).eq("user_id", uid);
       return ok({ wallet: await wallet(uid) });
     }

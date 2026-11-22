@@ -457,7 +457,7 @@ export function view(g, seat, now) {
     paused: g.paused, now, deckCount: g.deck.length, discard: g.discard.slice(-1), discardCount: g.discard.length, drawnTop: g.drawnTop,
     melds: g.melds, rounds: g.rounds, roundEnd: g.roundEnd, roundStartedAt: g.roundStartedAt, log: g.log.slice(-12),
     turnsInRound: g.turnsInRound, playersCount: g.players.length,
-    players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name, handCount: p.hand.length, opened: p.opened, score: p.score, ready: p.ready, bot: !!p.bot, lvl: p.bot ? p.lvl || 2 : null, left: !!p.left, away: !!p.away, idle: p.idle || 0, frame: p.frame || null, fx: p.fx || null })),
+    players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name, handCount: p.hand.length, opened: p.opened, score: p.score, ready: p.ready, bot: !!p.bot, lvl: p.bot ? p.lvl || 2 : null, left: !!p.left, away: !!p.away, idle: p.idle || 0, frame: p.frame || null, fx: p.fx || null, snd: p.snd || null })),
     playMs: playMs(g, now), playRun: g.status === 'playing' && !g.paused && !g.endedAt,
     abandoned: !!g.abandoned, daily: g.daily || null, campaign: g.campaign || null, noTimer: !!g.noTimer, hint: g.hint || null,
     me: me ? { seat: me.seat, hand: me.hand, opened: me.opened, ev: me.ev || {}, coins: evCoins(me), award: (g.awards && g.awards[me.seat]) || null } : null,

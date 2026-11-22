@@ -1317,3 +1317,29 @@ body.face-big .rg .card:not(.back):not(.joker) .ix.b,body.face-big .rh .card:not
 .nw-fx::after{content:"";position:absolute;width:48px;height:48px;border-radius:50%;border:2px solid var(--teal);animation:nwFx 1.8s ease-out infinite;pointer-events:none}
 @keyframes nwFx{from{transform:scale(.9);opacity:.9}to{transform:scale(2);opacity:0}}
 .mob .nw-chips{width:200px}.mob .nw-tabs span{font-size:10.5px;padding:6px 8px}
+
+/* v50: glasnost v nastavitvah, zvoki v trgovini, okno z novostmi */
+.sz-vol{margin-bottom:8px}
+.sz-mut{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--ink);color:var(--fg);display:grid;place-items:center;flex:0 0 auto;padding:0}
+.sz-mut.off{color:#e8788a;border-color:rgba(232,120,138,.5)}
+.sz-vol span.big{color:var(--mute)}
+.mob .msize .modal-in{max-height:100dvh;overflow-y:auto}
+.si .pv .sndi{height:56px;display:flex;align-items:center;gap:3px;cursor:pointer;padding:0 6px}
+.sndi i{width:4px;border-radius:2px;background:var(--teal);opacity:.75;display:block}
+.sndi.off{cursor:default}.sndi.off i{background:var(--line2);height:4px!important;opacity:1}
+.sndi.go i{animation:sndGo .5s ease-in-out}
+.sndi.go i:nth-child(2n){animation-delay:.06s}.sndi.go i:nth-child(3n){animation-delay:.12s}
+@keyframes sndGo{0%,100%{transform:scaleY(1)}40%{transform:scaleY(1.6);opacity:1}70%{transform:scaleY(.5)}}
+.nw-art .a0{flex-direction:row;gap:0}
+.nw-art .a0 .card{margin-left:-18px}.nw-art .a0 .card:first-of-type{margin-left:0}
+.nw-art .a2 .card{margin-left:0}
+.nw-wv2{margin-left:18px}
+.nw-art .a1{flex-direction:column;gap:16px}
+.nw-art .a2{gap:18px}
+.nw-volb{display:flex;flex-direction:column;gap:8px}
+.nw-vol{display:flex;align-items:center;gap:8px;color:var(--fg)}
+.nw-vol span{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line2);background:var(--ink)}
+.nw-vol i{flex:1;height:4px;border-radius:2px;background:var(--line2);display:block;position:relative}
+.nw-vol i b{position:absolute;left:0;top:0;bottom:0;width:70%;background:var(--teal);border-radius:2px}
+.nw-vol i b::after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--teal)}
+.nw-vol em{font:600 11px var(--mono);font-style:normal;color:var(--teal)}
