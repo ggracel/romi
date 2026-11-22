@@ -166,7 +166,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-11-b', from: '2026-11-21', chipDays: 7, dotDays: 30, items: [
-  { k: 'shop2', icon: '🛍', t: 'Prenovljena trgovina', d: 'Okvirji imena, novi hrbti kart, mize in učinek, ko greš ven.', sel: ['#coinChip', '#bShop'], menu: true },
+  { k: 'shop2', icon: '🛍', t: 'Prenovljena trgovina', d: 'Okvirji imena, novi hrbti kart, mize in učinek, ko se odpreš.', sel: ['#coinChip', '#bShop'], menu: true },
   { k: 'camp2', icon: '♛', t: 'Marinča vas in Krka', d: 'Dve novi poglavji kampanje, 20 nivojev.', sel: ['#bCamp'] },
 ], slides: [
   { k: 'Trgovina', t: 'Okvir okrog tvojega imena', d: 'Ogenj, Ruleta, Severni sij in drugi. Vidijo ga vsi: za mizo, na lestvici in v čakalnici. V trgovini so še novi hrbti kart, mize in učinki.', c: 'rgba(255,120,30,.32)' },
@@ -599,10 +599,13 @@ function render(prev) {
   else if (v.status === 'finished' && v.daily) { const mine = v.players[v.me.seat]; const order = [...v.players].sort((a, b) => b.score - a.score); const pl = order.findIndex((p) => p.seat === v.me.seat) + 1; $('#finT').textContent = v.abandoned ? 'Izziv ni dokončan' : pl === 1 ? 'Izziv je tvoj!' : 'Izziv je končan'; $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Jutri te čaka nov izziv.' : 'Tvoj rezultat: ' + mine.score + ' točk · ' + pl + '. mesto od ' + v.players.length + '. Lestvico dneva najdeš v glavnem meniju.'; $('#fin').hidden = false; }
   else if (v.status === 'finished') { const w = v.abandoned ? null : v.players[v.winner]; $('#finT').textContent = w ? (w.seat === v.me.seat ? 'Zmaga je tvoja!' : w.name + ' zmaga!') : 'Igra je končana'; $('#finP').textContent = w ? w.score + ' točk · ' + v.round + ' rund' : v.abandoned ? 'Soba se je zaprla, ker nihče več ne igra.' : 'Admin je končal igro.'; $('#fin').hidden = false; }
   else $('#fin').hidden = true;
-  if (v.phase === 'roundEnd' && v.status === 'playing') { const rk = v.round + ':' + (v.roundEnd ? v.roundEnd.at : 0);
-    // učinek zmagovalca runde: najprej kratek učinek ob njegovem imenu, šele potem dnevnik
-    if (S.fxKey !== rk) { S.fxKey = rk; const ws = v.roundEnd ? v.roundEnd.winner : -1; const fxk = ws >= 0 && prev && prev.phase !== 'roundEnd' ? lookOf(v, ws).fx : null; const zm = seatMap(); const zk = Object.keys(zm).find((k) => zm[k] === ws); const avEl = zk && $(`.zone[data-z="${zk}"] .avw`);
-      if (fxk && avEl && playFx(fxk, rectOf(avEl))) { S.fxWait = true; setTimeout(() => { S.fxWait = false; const cv = S.view; if (cv && cv.phase === 'roundEnd' && cv.status === 'playing') showLog(true); }, 1500); } }
+  // učinek, ko se igralec odpre (prvič položi karte v rundi): kratek, ob njegovem imenu
+  let fxNow = false;
+  if (prev && prev.round === v.round && v.status === 'playing') { const zm = seatMap();
+    v.players.forEach((pl) => { const was = prev.players[pl.seat]; if (!was || was.opened || !pl.opened) return; const fxk = lookOf(v, pl.seat).fx; const zk = Object.keys(zm).find((k) => zm[k] === pl.seat); const avEl = zk && $(`.zone[data-z="${zk}"] .avw`); if (fxk && avEl && playFx(fxk, rectOf(avEl))) fxNow = true; }); }
+  if (v.phase === 'roundEnd' && v.status === 'playing') {
+    // če se je nekdo odprl in šel ven v isti potezi, se najprej vidi učinek, šele potem dnevnik
+    if (fxNow) { S.fxWait = true; setTimeout(() => { S.fxWait = false; const cv = S.view; if (cv && cv.phase === 'roundEnd' && cv.status === 'playing') showLog(true); }, 1500); }
     if (!S.fxWait) showLog(true); }
   else if (S.logAuto) { $('#log').hidden = true; S.logAuto = false; }
   // mini dnevnik
@@ -771,7 +774,7 @@ const SHOP = [
   { id: 'frame_opal', kind: 'frame', name: 'Opal', price: 1000 }, { id: 'frame_aurora', kind: 'frame', name: 'Severni sij', price: 1000 }, { id: 'frame_sunset', kind: 'frame', name: 'Sončni zahod', price: 1000 },
   { id: 'fx_classic', kind: 'fx', name: 'Brez učinka', price: 0 }, { id: 'fx_sij', kind: 'fx', name: 'Sij', price: 300 }, { id: 'fx_odmev', kind: 'fx', name: 'Odmev', price: 400 }, { id: 'fx_as', kind: 'fx', name: 'As iz rokava', price: 400 },
 ];
-const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko greš ven (klikni sličico za predogled)' };
+const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko se odpreš (klikni sličico za predogled)' };
 const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino'];
 const DAILY_REW = [10, 15, 20, 25, 30, 40, 80];
 /* okvir imena: obroč okrog krogca (frame = neon, gold, wood, ruleta, fire, volt, wave, opal, aurora, sunset) */
@@ -802,7 +805,7 @@ function fireRun(F, key) { const cv = F.cv, s = F.s, SZ = s * 2.6, dpr = Math.mi
   requestAnimationFrame(step); }
 /* animacije okvirjev in hrbtov tečejo po skupni uri, da ob ponovnem izrisu ne skočijo na začetek */
 function syncAnims() { if (!document.getAnimations) return; document.getAnimations().forEach((a) => { const t = a.effect && a.effect.target; if (!t || a.startTime === 0 || !t.closest || !t.closest('.avw,.card.back')) return; try { if (a.effect.getComputedTiming().iterations === Infinity) a.startTime = 0; } catch (_) {} }); }
-/* učinek, ko greš ven: kratek, ob krogcu zmagovalca */
+/* učinek, ko se odpreš: kratek, ob krogcu igralca */
 function playFx(kind, rect, s) { if (!['sij', 'odmev', 'as'].includes(kind) || !rect) return false; const e = document.createElement('div'); e.className = 'gfx x-' + kind; e.style.left = (rect.x + rect.w / 2) + 'px'; e.style.top = (rect.y + rect.h / 2) + 'px'; e.style.setProperty('--s', (s || rect.w) + 'px');
   e.innerHTML = kind === 'sij' ? '<i class="r"></i><i class="r"></i>' : kind === 'odmev' ? '<i class="r"></i><i class="r"></i><i class="r"></i>' : '<i class="c"><b>A</b><span>♠</span></i>'; document.body.appendChild(e); setTimeout(() => e.remove(), 2400); return true; }
 /* okvirji drugih igralcev zunaj igre (lestvica, dnevnik, čakalnica): preberejo se v enem klicu in si jih zapomnimo za minuto */
