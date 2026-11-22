@@ -1272,3 +1272,8 @@ body.t-casino.mob[data-screen=game] #bg::after{opacity:0}
 .nw-ft .btn{padding:10px 24px}
 .mob .nw-art{height:150px;--cw:54px;--ch:76px}.mob .nw-art .avw{--s:42px}
 .mob .nw-tx{min-height:176px}
+/* v44: gumb s cekini jasno pove, da odpre trgovino */
+.coinchip .cc-l{font:600 13px var(--inter);font-style:normal;color:var(--fg);padding-left:9px;margin-left:2px;border-left:1px solid rgba(240,195,90,.35)}
+.mob .coinchip .cc-l{font-size:12px;padding-left:7px}
+.mob .topbtns #meName{display:none}
+@media (max-width:389px){.mob .topbtns{flex-wrap:wrap}}
