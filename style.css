@@ -1295,3 +1295,25 @@ body:not(.mob) .meld .mtag{transition:transform .32s cubic-bezier(.2,.9,.25,1.1)
 /* v47: "Karte te runde" pri videzu Velike številke: male karte kažejo številko in barvo v vogalu (prej so bile prazne) */
 body.face-big .rg .card:not(.back):not(.joker) .ix:not(.b),body.face-big .rh .card:not(.back):not(.joker) .ix:not(.b){display:flex!important;font-size:15px!important}
 body.face-big .rg .card:not(.back):not(.joker) .ix.b,body.face-big .rh .card:not(.back):not(.joker) .ix.b{display:none!important}
+
+/* v49: okno z novostmi (zvok, ko si na potezi; nastavitve; učinek ob odprtju) */
+.nw-art .a0{flex-direction:column;gap:16px}
+.nw-tabs{display:flex;gap:4px;align-items:flex-end}
+.nw-tabs span{font:500 11.5px var(--inter);padding:7px 11px;border-radius:9px 9px 0 0;background:#221d1e;color:var(--mute);border:1px solid var(--line);border-bottom:0;white-space:nowrap}
+.nw-tabs span.act{background:#2f292a;color:var(--fg);padding-bottom:10px}
+.nw-tabs em{font-style:normal;color:var(--teal);font-weight:800;animation:nwBlink 1s steps(2) infinite}
+@keyframes nwBlink{50%{opacity:.25}}
+.nw-wave{display:flex;gap:3px;align-items:flex-end;height:22px}
+.nw-wave i{width:3px;border-radius:2px;background:var(--teal);animation:nwWv .7s ease-in-out infinite alternate}
+@keyframes nwWv{from{height:4px;opacity:.5}to{height:var(--h);opacity:1}}
+.nw-art .a1{gap:18px}
+.nw-gear{width:34px;height:34px;border-radius:50%;border:1px solid var(--teal);display:grid;place-items:center;color:var(--teal);animation:nwRing 1.6s ease-out infinite;flex:0 0 auto}
+@keyframes nwRing{from{box-shadow:0 0 0 0 rgba(70,190,197,.5)}to{box-shadow:0 0 0 12px rgba(70,190,197,0)}}
+.nw-chips{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:220px}
+.nw-chips span{font:600 12px var(--inter);padding:8px 4px;border-radius:9px;border:1px solid var(--line2);background:var(--ink);color:var(--dim);text-align:center;white-space:nowrap}
+.nw-chips span.on{border-color:var(--teal);color:var(--teal);background:rgba(70,190,197,.1)}
+.nw-art .a2{gap:0}.nw-art .a2 .card{margin-left:-18px}.nw-art .a2 .card:first-of-type{margin-left:0}
+.nw-fx{position:relative;margin-right:26px;display:grid;place-items:center}
+.nw-fx::after{content:"";position:absolute;width:48px;height:48px;border-radius:50%;border:2px solid var(--teal);animation:nwFx 1.8s ease-out infinite;pointer-events:none}
+@keyframes nwFx{from{transform:scale(.9);opacity:.9}to{transform:scale(2);opacity:0}}
+.mob .nw-chips{width:200px}.mob .nw-tabs span{font-size:10.5px;padding:6px 8px}
