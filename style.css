@@ -1291,3 +1291,7 @@ body:not(.mob) .meld .mtag{transition:transform .32s cubic-bezier(.2,.9,.25,1.1)
 .sz-pre.sz-snd button.on{border-color:var(--teal);color:var(--teal);background:rgba(70,190,197,.1)}
 .sz-hint{font-size:12px;color:var(--dim);margin:0 0 12px;line-height:1.4}
 .btn .gear{vertical-align:-2.5px}
+
+/* v47: "Karte te runde" pri videzu Velike številke: male karte kažejo številko in barvo v vogalu (prej so bile prazne) */
+body.face-big .rg .card:not(.back):not(.joker) .ix:not(.b),body.face-big .rh .card:not(.back):not(.joker) .ix:not(.b){display:flex!important;font-size:15px!important}
+body.face-big .rg .card:not(.back):not(.joker) .ix.b,body.face-big .rh .card:not(.back):not(.joker) .ix.b{display:none!important}

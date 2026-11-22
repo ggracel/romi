@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=21';
+import * as E from './engine.js?v=22';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -514,6 +514,7 @@ const optName = (o) => { if (o.v.type === 'set') { const r = o.arr.find((x) => !
 try { S.layPref = localStorage.getItem('romi-laypref') || 'set'; } catch (_) { S.layPref = 'set'; }
 function layPick(cs) { const ops = E.layOptions(cs); if (ops.length < 2) return { ops, op: ops[0] || null };
   const sig = cs.map((c) => c.id).sort().join(','); let op = S.pickSig === sig ? ops.find((o) => o.key === S.pick) : null;
+  if (!op) op = ops.find((o) => o.def) || null;
   if (!op) { const runs = ops.filter((o) => o.v.type === 'run'); op = S.layPref === 'run' && runs.length ? runs[runs.length - 1] : ops[0]; }
   return { ops, op, sig }; }
 function selCards() { return S.order.map((id) => parse(id)); }
@@ -571,7 +572,7 @@ function render(prev) {
   const lp = val3 ? layPick(cs) : null;
   if (lp && lp.ops.length > 1) { pv.className = 'prev on pick';
     pv.innerHTML = '<span class="lab">Položi kot</span>' + lp.ops.map((o) => `<button class="opt${o === lp.op ? ' on' : ''}" data-k="${o.key}">${optName(o)}<small>${optPts(o)}</small></button>`).join('');
-    $$('.opt', pv).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); S.pick = b.dataset.k; S.pickSig = lp.sig; S.layPref = b.dataset.k === 'set' ? 'set' : 'run'; try { localStorage.setItem('romi-laypref', S.layPref); } catch (_) {} render(); }; });
+    $$('.opt', pv).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); S.pick = b.dataset.k; S.pickSig = lp.sig; if (lp.ops.some((o) => o.key === 'set')) { S.layPref = b.dataset.k === 'set' ? 'set' : 'run'; try { localStorage.setItem('romi-laypref', S.layPref); } catch (_) {} } render(); }; });
     const on = pv.querySelector('.opt.on'); if (on && pv.scrollWidth > pv.clientWidth) pv.scrollLeft = on.offsetLeft - 60; }
   else if (cs.length >= 2) { const arr = arrange(cs, val3); pv.className = 'prev on ' + (val3 ? '' : anyAdd ? 'fit' : 'bad');
     pv.innerHTML = val3 ? `<span class="lab">${val3.label}</span>` + arr.map((x) => x.as ? `<span class="pc j">2 = ${x.as.r}${x.as.s !== '?' ? x.as.s : ''}</span>` : `<span class="pc ${red(x.c.s) ? 'red' : ''}">${x.c.r}${x.c.s}</span>`).join('') : (anyAdd ? `<span class="lab">Paše na mizo</span>` : `<span class="lab">Ne gre skupaj</span>`) + cs.map((c) => `<span class="pc ${red(c.s) ? 'red' : ''}">${c.r}${c.s}</span>`).join('') + (anyAdd ? '<span class="tipx go">Klikni označeno kombinacijo</span>' : '');

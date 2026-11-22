@@ -71,18 +71,26 @@ export function meldKind(meld) {
   if (nat.length === 1 && meld.cards.some((x) => isJ(x.c) && x.as && x.as.s && x.as.s !== '?')) return { type: 'run', label: 'Niz ' + nat[0].s, mode: RV(nat[0]) === 1 ? 'aceHigh' : 'normal' };
   return v;
 }
-/* vse možnosti polaganja izbranih kart: [{ key, v, arr }]; več kot ena samo pri eni navadni karti in vsaj dveh jokerjih */
+/* vse možnosti polaganja izbranih kart: [{ key, v, arr, def? }]; več kot ena, kadar lahko jokerji v kombinaciji stojijo na različnih mestih.
+   def = možnost, ki velja, če igralec ne izbere nič (pri več navadnih kartah tista, ki jo da vrstni red klikov). */
 export function layOptions(cards) {
   const v = validate(cards); if (!v) return [];
   const jok = cards.filter(isJ), nat = cards.filter((c) => !isJ(c)); const n = cards.length;
-  if (nat.length !== 1 || jok.length < 2) return [{ key: 'auto', v, arr: arrange(cards, v) }];
-  const out = []; const c = nat[0]; const pos = RVH(c); const show = (x) => RANKS[(x === 14 ? 1 : x) - 1];
-  if (n <= 4) { const sv = { type: 'set', label: 'Set ' + c.r, mode: 'set' }; out.push({ key: 'set', v: sv, arr: arrange(cards, sv) }); }
-  for (let lo = Math.max(2, pos - n + 1); lo <= pos && lo + n - 1 <= 14; lo++) {
-    const jq = [...jok]; const arr = []; for (let x = lo; x < lo + n; x++) arr.push(x === pos ? { c, as: null } : { c: jq.shift(), as: { r: show(x), s: c.s } });
-    out.push({ key: 'run' + lo, v: { type: 'run', label: 'Niz ' + c.s, mode: lo + n - 1 === 14 ? 'aceHigh' : 'normal' }, arr });
+  const auto = [{ key: 'auto', v, arr: arrange(cards, v) }];
+  if (!nat.length || !jok.length) return auto;
+  const out = []; const show = (x) => RANKS[(x === 14 ? 1 : x) - 1]; const seq = (arr) => arr.map((x) => (x.as ? x.as.r : x.c.r)).join('-');
+  if (n <= 4 && nat.every((c) => c.r === nat[0].r) && new Set(nat.map((c) => c.s)).size === nat.length) { const sv = { type: 'set', label: 'Set ' + nat[0].r, mode: 'set' }; out.push({ key: 'set', v: sv, arr: arrange(cards, sv) }); }
+  if (nat.every((c) => c.s === nat[0].s) && new Set(nat.map((c) => c.r)).size === nat.length) {
+    const suit = nat[0].s; const at = new Map(nat.map((c) => [RVH(c), c])); const mn = Math.min(...at.keys()), mx = Math.max(...at.keys());
+    const rv = { type: 'run', label: 'Niz ' + suit, mode: 'normal' }; const base = nat.length > 1 ? arrange(cards, rv) : null; const bs = base ? seq(base) : null;
+    for (let lo = Math.max(2, mx - n + 1); lo <= mn && lo + n - 1 <= 14; lo++) {
+      const jq = [...jok]; let arr = []; for (let x = lo; x < lo + n; x++) arr.push(at.has(x) ? { c: at.get(x), as: null } : { c: jq.shift(), as: { r: show(x), s: suit } });
+      const o = { key: 'run' + lo, v: { type: 'run', label: 'Niz ' + suit, mode: lo + n - 1 === 14 ? 'aceHigh' : 'normal' }, arr };
+      if (bs && seq(arr) === bs) { o.arr = base; o.def = true; }
+      out.push(o);
+    }
   }
-  return out;
+  return out.length > 1 ? out : auto;
 }
 
 /* možnosti dodajanja karte v kombinacijo na mizi */
@@ -309,7 +317,7 @@ export function act(g, seat, a, now) {
       if (g.phase !== 'play') err('Najprej vleci karto.');
       const ids = a.ids || []; if (new Set(ids).size !== ids.length) err('Ista karta je izbrana dvakrat.');
       const cs = ids.map(hand); const ops = layOptions(cs); if (!ops.length) err('Te karte ne gredo skupaj.');
-      const op = (a.pick && ops.find((o) => o.key === a.pick)) || ops[0]; const v = op.v;
+      const op = (a.pick && ops.find((o) => o.key === a.pick)) || ops.find((o) => o.def) || ops[0]; const v = op.v;
       const keep = g.turnsInRound < g.players.length ? 2 : 1;
       if (p.hand.length - cs.length < keep) err(keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti.' : 'Eno karto obdrži, da jo na koncu vržeš.');
       g.melds.push({ owner: seat, cards: op.arr.map((x) => ({ c: x.c.id, by: seat, as: x.as })) });
