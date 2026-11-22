@@ -1277,3 +1277,9 @@ body.t-casino.mob[data-screen=game] #bg::after{opacity:0}
 .mob .coinchip .cc-l{font-size:12px;padding-left:7px}
 .mob .topbtns #meName{display:none}
 @media (max-width:389px){.mob .topbtns{flex-wrap:wrap}}
+
+/* v45: oznaka kombinacije potuje skupaj z okvirjem, ko se kombinacija razpre */
+body:not(.mob) .meld .mtag{transition:transform .32s cubic-bezier(.2,.9,.25,1.1)}
+@media (hover:hover){
+  body:not(.mob) .meld:hover .mtag{transform:translate(calc(var(--a) * var(--mc) * var(--sp) * -1 - 8px),-8px)}
+}
