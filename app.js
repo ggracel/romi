@@ -161,17 +161,14 @@ function layoutMode() {
   if (!mob) b.remove('menu-open');
 }
 layoutMode();
-let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { layoutMode(); if (S.view && document.body.dataset.screen === 'game') render(); }, 120); });
+let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { layoutMode(); if (document.body.dataset.screen === 'lobby' && typeof hubSync === 'function') hubSync(); if (S.view && document.body.dataset.screen === 'game') render(); }, 120); });
 /* ================= novosti ob posodobitvi =================
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
-const NEWS = { id: '2026-11-d', from: '2026-11-22', chipDays: 7, dotDays: 30, items: [
-  { k: 'snd', icon: '♪', t: 'Glasnost in zvok na potezi', d: 'Tu nastaviš glasnost in izbereš zvok, ki te opomni, ko si na vrsti.', sel: ['#btnSize', '#bSize'], menu: true },
-  { k: 'osnd', icon: '✦', t: 'Zvoki v trgovini', d: 'Izberi zvok, ki ga vsi slišijo, ko se odpreš.', sel: ['#coinChip', '#bShop'], menu: true },
-], slides: [
-  { k: 'Trgovina', t: 'Zvok, ko se odpreš', d: 'V trgovini so štirje zvoki: Karta, Pop, Švist in Prdec. Ko prvič položiš karte, ga slišijo vsi za mizo. Zraven se zdaj pokaže tudi tvoj učinek.', c: 'rgba(229,184,74,.28)' },
-  { k: 'Novo', t: 'Zvok, ko si na potezi', d: 'Če imaš Romi odprt v drugem zavihku, te nežen zvok opomni, da si na vrsti. Spremeni se tudi napis zavihka.', c: 'rgba(70,190,197,.32)' },
-  { k: 'Nastavitve', t: 'Glasnost je tvoja', d: 'Klikni zobnik zgoraj. Nastaviš glasnost vseh zvokov ali jih izklopiš in izbereš zvok za potezo. Deluje tudi sredi igre.', c: 'rgba(70,190,197,.26)' },
+const NEWS = { id: '2026-12-a', from: '2026-12-05', chipDays: 7, dotDays: 30, desk: true, items: [], slides: [
+  { k: 'Novo', t: 'Nova prva stran', d: 'Na računalniku te zdaj pričaka miza v gostilni. Premikaj miško in pogled se zamakne, predmeti na mizi se odzovejo.', c: 'rgba(255,214,150,.30)' },
+  { k: 'Kako deluje', t: 'Vse je na mizi', d: 'Karte so Igraj, medalja je dnevni izziv, zemljevid je kampanja, cekini so trgovina, zvezek je dnevnik. Klikni predmet in odpre se.', c: 'rgba(70,190,197,.30)' },
+  { k: 'Lestvica', t: 'Najboljši trije na vidiku', d: 'Na stopničkah stojijo prvi trije z okvirji in točkami. Ko greš z miško nanje, vidiš še svoje mesto.', c: 'rgba(229,184,74,.30)' },
 ] };
 const HOVER = matchMedia('(hover:hover) and (pointer:fine)').matches; const NDAY = 864e5; const nFrom = new Date(NEWS.from + 'T00:00:00').getTime();
 function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id : 'x'; let s = null;
@@ -206,7 +203,7 @@ function newsDots() {
 }
 document.addEventListener('pointerdown', (e) => { if (S.nOpen && !e.target.closest('.ndot') && !e.target.closest('#newsTip')) { const k = S.nOpen; S.nOpen = null; newsTipHide(); newsMark(k); } }, true);
 function newsCard(open) {
-  $$('#newsCard').forEach((x) => x.remove()); if (document.body.dataset.screen !== 'lobby' || !S.user) return; const s = newsSeen();
+  $$('#newsCard').forEach((x) => x.remove()); if (document.body.dataset.screen !== 'lobby' || !S.user) return; if (NEWS.desk && !hubOn()) return; const s = newsSeen();
   const chip = newsActive(NEWS.chipDays); const first = newsActive(NEWS.dotDays) && !s.card;
   if (!open && !first && !chip) return;
   const c = document.createElement('div'); c.id = 'newsCard';
@@ -214,9 +211,10 @@ function newsCard(open) {
     // okno s tremi stranmi: pokaže se enkrat, potem ostane en teden kot oznaka "Novo"
     let i = 0; const nm = myName() || 'G'; c.className = 'news-modal';
     const gear = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
-    const arts = ['<span class="nw-fx">' + avHTML(nm, COLORS[0], null, 'nwf') + '</span>' + cardEl('9♠').outerHTML + cardEl('10♠').outerHTML + cardEl('J♠').outerHTML + '<div class="nw-wave nw-wv2">' + [10, 18, 22, 14, 20, 9, 16].map((h, k) => `<i style="--h:${h}px;animation-delay:-${(k * 0.11).toFixed(2)}s"></i>`).join('') + '</div>',
-      '<div class="nw-tabs"><span>Pošta</span><span class="act"><em>●</em> Na potezi si · Romi</span><span>Video</span></div><div class="nw-wave">' + [10, 18, 22, 14, 20, 9, 16].map((h, k) => `<i style="--h:${h}px;animation-delay:-${(k * 0.11).toFixed(2)}s"></i>`).join('') + '</div>',
-      '<span class="nw-gear">' + gear + '</span><div class="nw-volb"><div class="nw-vol"><span>' + SPK(false) + '</span><i><b></b></i><em>70 %</em></div><div class="nw-chips"><span class="on">Dva tona</span><span>Kaplja</span><span>Trk po mizi</span><span>Brez zvoka</span></div></div>'];
+    const IC = { igraj: '<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M10 4.2l7.6-1.9a2 2 0 0 1 2.4 1.5l2.9 11.6a2 2 0 0 1-1.5 2.4L17 19"/>', izziv: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>', kampanja: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>', trgovina: '<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>', lestvica: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3v1.5A3.5 3.5 0 0 1 16.6 11M7 6H4v1.5A3.5 3.5 0 0 0 7.4 11M12 14v3.5M8.5 20.5h7"/>', dnevnik: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>' };
+    const arts = ['<div class="nw-tbl"><i class="nw-cord"></i><i class="nw-shade"></i><i class="nw-cone"></i><i class="nw-felt"></i></div>',
+      '<div class="nw-ics">' + Object.keys(IC).map((k) => `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></span>`).join('') + '</div>',
+      [['ruleta', 'N'], ['fire', 'J'], ['aurora', 'M']].map(([f, n], k) => `<span class="nw-pod p${k}">${avHTML(n, COLORS[k + 1], f, 'nwp' + k)}${k === 1 ? '<i class="nw-crown"></i>' : ''}</span>`).join('')];
     c.innerHTML = `<div class="nw-in"><div class="nw-art">${arts.map((x, k) => `<div class="a${k}">${x}</div>`).join('')}</div><div class="nw-tx"><span class="nw-k"></span><h3></h3><p></p></div><div class="nw-ft"><button class="nw-skip">Preskoči</button><div class="nw-pg">${NEWS.slides.map(() => '<i></i>').join('')}</div><button class="btn pri nw-nx">Naprej</button></div></div>`;
     const done = () => { S.nMin = false; if (!s.card) { s.card = true; newsSave(); } newsCard(false); };
     const paint = () => { const m = NEWS.slides[i]; c.querySelector('.nw-k').textContent = m.k + ' · ' + (i + 1) + '/' + NEWS.slides.length; c.querySelector('h3').textContent = m.t; c.querySelector('p').textContent = m.d; c.querySelector('.nw-art').style.setProperty('--ac', m.c);
@@ -224,7 +222,7 @@ function newsCard(open) {
     c.querySelector('.nw-nx').onclick = () => { if (i === NEWS.slides.length - 1) return done(); i++; paint(); };
     c.querySelector('.nw-skip').onclick = done; c.addEventListener('click', (e) => { if (e.target === c) done(); });
     document.body.appendChild(c); paint(); return; }
-  else { if (!chip && !first) return; c.className = 'news-chip'; c.innerHTML = `<span>Novo</span><b>${NEWS.items.length}</b>`; c.onclick = () => { S.nMin = false; newsCard(true); }; }
+  else { if (!chip && !first) return; c.className = 'news-chip'; c.innerHTML = `<span>Novo</span><b>${NEWS.items.length || NEWS.slides.length}</b>`; c.onclick = () => { S.nMin = false; newsCard(true); }; }
   document.body.appendChild(c);
 }
 function newsInit() { newsDots(); newsCard(false); }
@@ -276,7 +274,7 @@ function playOsnd(k, force) { if (!S.vol || !OSND.includes(k)) return; const c =
   Promise.resolve(loadOsnd(k)).then((p) => { if (!p || (c.state !== 'running' && !force)) return; if (!p.buf) { p.buf = c.createBuffer(1, p.f.length, p.sr); p.buf.getChannelData(0).set(p.f); } const s = c.createBufferSource(); s.buffer = p.buf; const g = c.createGain(); g.gain.value = volGain(); s.connect(g); g.connect(c.destination); s.start(); }).catch(() => {}); }
 const SPK = (off) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${off ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
 function renderVol() { $('#volR').value = S.vol; $('#volO').textContent = S.vol ? S.vol + ' %' : 'izklopljeno'; $('#volMut').innerHTML = SPK(!S.vol); $('#volMut').classList.toggle('off', !S.vol); }
-function setVol(v, sample) { S.vol = Math.max(0, Math.min(100, v)); if (S.vol) S.volLast = S.vol; try { localStorage.setItem(VOL_KEY, String(S.vol)); } catch (_) {} renderVol(); if (sample && S.vol) { audio(); playTurnSnd(S.turnSnd !== 'off' ? S.turnSnd : 'dva'); } }
+function setVol(v, sample) { S.vol = Math.max(0, Math.min(100, v)); if (typeof hubSend === 'function') hubSend({ t: 'vol', v: S.vol }); if (S.vol) S.volLast = S.vol; try { localStorage.setItem(VOL_KEY, String(S.vol)); } catch (_) {} renderVol(); if (sample && S.vol) { audio(); playTurnSnd(S.turnSnd !== 'off' ? S.turnSnd : 'dva'); } }
 $('#volR').oninput = () => setVol(+$('#volR').value, false); $('#volR').onchange = () => setVol(+$('#volR').value, true);
 $('#volMut').onclick = () => setVol(S.vol ? 0 : S.volLast || 70, true);
 /* roka na malem zaslonu: karte se razporedijo po širini, pokončno po potrebi v 2 vrsti; ko so karte prevelike, roka drsi vodoravno */
@@ -317,6 +315,70 @@ $('#loginForm').addEventListener('submit', async (e) => { e.preventDefault(); co
   try { S.user = await auth.login($('#lgEmail').value.trim(), $('#lgPass').value); $('#meName').textContent = myName(); $('#meIni').textContent = ini(myName()); const rs = resumeAfterLogin; resumeAfterLogin = null; if (rs && rs.room) { S.room = rs.room; if (rs.screen === 'game') startGame(); else enterRoom(rs.room); } else if (rs && rs.screen === 'create') { show('create'); } else await enterLobby(); } catch (err) { $('#lgErr').textContent = err.message; $('#lgErr').className = 'authmsg err'; } finally { b.disabled = false; } });
 $('#btnLogout').onclick = async () => { await auth.logout(); location.reload(); };
 
+/* ================= prva stran na računalniku: miza v gostilni (hub.html v okvirju) =================
+   Na računalniku je prva stran 3D miza (hub.html). Klik na predmet odpre isto vsebino kot prej:
+   Igraj, Dnevni izziv in Lestvica se odprejo v oknu desno (premaknemo obstoječe elemente), ostalo odpre svoj zaslon. */
+const HUBC = ['#46BEC5', '#e8b463', '#5ad8ae', '#b28cf0'];
+const hubOn = () => !document.body.classList.contains('mob') && matchMedia('(hover:hover) and (pointer:fine)').matches;
+const HUB = { f: null, ready: false, k: null, home: {} }; window.__HUB = HUB;
+function hubSend(m) { if (HUB.f && HUB.ready) try { HUB.f.contentWindow.postMessage(m, '*'); } catch (_) {} }
+function hubSync() {
+  const on = hubOn(); document.body.classList.toggle('hubon', on);
+  if (!on) { hubPanel(null); return; }
+  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=1'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
+}
+const HP = {
+  igraj: { el: '#rooms', k: 'Igraj s prijatelji', h: 'Sedi za mizo', p: 'Pridruži se sobi ali odpri svojo. 2 do 4 igralci, igra se do 500 točk.' },
+  izziv: { el: '#today', k: 'Danes', h: 'Dnevni izziv in nagrade', p: '' },
+  lestvica: { el: '#lb', k: 'Lestvica', h: 'Kdo je šef mize', p: '' },
+};
+function hubPanel(k) {
+  if (HUB.k && HP[HUB.k]) { const n = $(HP[HUB.k].el), h = HUB.home[HUB.k]; if (n && h && h.parentNode) h.parentNode.insertBefore(n, h); }
+  HUB.k = k && HP[k] ? k : null; const pn = $('#hpanel'); if (!pn) return;
+  if (!HUB.k) { pn.classList.remove('on'); return; }
+  const c = HP[HUB.k]; const n = $(c.el); if (!n) return;
+  if (!HUB.home[HUB.k]) { const ph = document.createComment('hub-' + HUB.k); n.parentNode.insertBefore(ph, n); HUB.home[HUB.k] = ph; }
+  $('#hpK').textContent = c.k; $('#hpH').textContent = c.h; $('#hpP').textContent = c.p; $('#hpP').hidden = !c.p; $('#hpB').appendChild(n); pn.scrollTop = 0; pn.classList.add('on');
+}
+function hubClose() { hubPanel(null); hubSend({ t: 'close' }); }
+function hubOpen(k) {
+  try { localStorage.setItem('romi-hub-hint', String((+localStorage.getItem('romi-hub-hint') || 0) + 1)); } catch (_) {}
+  if (HP[k]) return hubPanel(k);
+  hubPanel(null);
+  const go = { trgovina: () => openShop(), kampanja: () => openCampaign(), dnevnik: () => openHist() }[k];
+  if (go) setTimeout(() => { if (document.body.dataset.screen === 'lobby') go(); }, 520);
+}
+addEventListener('message', (e) => { if (!HUB.f || e.source !== HUB.f.contentWindow) return; const m = e.data || {};
+  if (m.t === 'ready') { HUB.ready = true; hubData(); } else if (m.t === 'open') hubOpen(m.k); else if (m.t === 'closed') hubPanel(null); });
+$('#hpX').onclick = hubClose;
+$('#hpanel').addEventListener('pointerenter', () => hubSend({ t: 'leave' }));
+$('section[data-view="lobby"] .lobby-top').addEventListener('pointerenter', () => hubSend({ t: 'leave' }));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && HUB.k && document.body.dataset.screen === 'lobby' && $('#mShop').hidden) hubClose(); });
+new MutationObserver(() => { if ($('#mShop').hidden && document.body.classList.contains('hubon') && document.body.dataset.screen === 'lobby') hubSend({ t: 'close' }); }).observe($('#mShop'), { attributes: true, attributeFilter: ['hidden'] });
+const nCek = (n) => { const m = n % 100; return n + ' ' + (m === 1 ? 'cekin' : m === 2 ? 'cekina' : m === 3 || m === 4 ? 'cekini' : 'cekinov'); };
+const fmtPts = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function hubData() {
+  if (!HUB.ready || !S.user) return;
+  const nm = (myName() || '').split(' ')[0]; const info = S.walletInfo; const w = S.wallet;
+  const wait = (S.rooms || []).filter((r) => r.status === 'waiting').length;
+  const dr = info && info.dailyResult; const dDone = !!(dr && dr.score != null);
+  const td = info && info.today ? new Date(info.today + 'T12:00:00') : new Date();
+  const mid = new Date(); mid.setHours(24, 0, 0, 0); const ms = mid - Date.now(); const hh = Math.floor(ms / 36e5), mm = Math.floor((ms % 36e5) / 6e4);
+  const izBub = !dr ? `še ${hh} h ${mm} min · do <b>+75</b> <i class="qc">Q</i>` : dDone ? `Tvoj rezultat: <b>${dr.score}</b>` : 'Jutri nova mešanica';
+  const rows = S.lbRows || []; const top = rows.slice(0, 3).map((r, i) => ({ name: r.name, pts: r.points, frame: frameOf(r.user_id), color: HUBC[i] }));
+  const myI = rows.findIndex((r) => r.user_id === S.user.id); const me = myI >= 0 ? { rank: myI + 1, pts: rows[myI].points } : null;
+  const C = S.camp || { stars: {} }; const L = E.CAMPAIGN.levels; const won = (n) => (C.stars[n] || 0) > 0; const nWon = L.filter((l) => won(l.n)).length; const next = Math.min(L.length, nWon + 1); const curCh = chOf(next);
+  const chs = E.CAMPAIGN.chapters.slice(0, 4);
+  const towns = chs.map((ch) => { const lv = L.filter((l) => l.ch === ch.n); const wn = lv.filter((l) => won(l.n)).length; const b = bossOf(ch); return { place: ch.place, state: wn === lv.length ? 'done' : ch.n === curCh.n ? 'now' : 'lock', won: wn, total: lv.length, boss: b && b.bots[0] ? b.bots[0][0] : '' }; });
+  const curI = Math.max(0, chs.findIndex((c) => c.n === curCh.n));
+  const g = (S.hist || [])[0]; let last = 'še ni iger'; if (g) { const r = myRes(g); last = r.won ? 'zadnja: zmaga' : r.place ? 'zadnja: ' + r.place + '. mesto' : 'zadnja igra'; }
+  const sub = { igraj: wait ? wait + ' ' + (wait === 1 ? 'soba čaka' : wait === 2 ? 'sobi čakata' : wait < 5 ? 'sobe čakajo' : 'sob čaka') : 'odpri novo sobo',
+    izziv: !dr ? 'še ni odigran' : dDone ? 'opravljeno · ' + dr.score + ' točk' : 'jutri nov', kampanja: nWon >= L.length ? 'vse premagano' : curCh.place + ' · nivo ' + next,
+    trgovina: w ? nCek(w.coins) : 'videz in zvoki', lestvica: me ? 'ti si ' + me.rank + '. · ' + fmtPts(me.pts) : 'odigraj igro do konca', dnevnik: last };
+  let hint = true; try { hint = (+localStorage.getItem('romi-hub-hint') || 0) < 3; } catch (_) {}
+  hubSend({ t: 'data', d: { name: nm, sub, top, me, camp: { cur: curI, level: next, towns }, izziv: { day: td.getDate(), mon: td.getMonth(), bub: izBub, open: !dr }, vol: S.vol, hint } });
+}
+
 /* ================= sobe ================= */
 async function loadRooms() {
   if (MOCK) { const m = window.__mockRooms(); S.rooms = m.rooms.filter((r) => r.status === 'waiting' || r.status === 'playing'); S.allPlayers = m.players; }
@@ -329,7 +391,7 @@ async function loadRooms() {
   renderRooms(); ensureLooks((S.allPlayers || []).filter((p) => !p.is_bot).map((p) => p.user_id)).then((ch) => { if (ch && document.body.dataset.screen === 'lobby') renderRooms(); });
 }
 async function enterLobby() {
-  unwake(); document.body.classList.remove('menu-open'); show('lobby'); newsInit(); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
+  unwake(); document.body.classList.remove('menu-open'); show('lobby'); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
   loadCamp().then(() => renderToday()); loadWallet();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
@@ -337,7 +399,7 @@ async function enterLobby() {
   // dnevni izziv (zasebna soba) po osvežitvi strani: vrni se v igro
   if (mine && !MOCK) { const { data: pr } = await sb.from('romi_rooms').select('*').eq('id', mine.room_id).maybeSingle(); if (pr && pr.private && pr.status === 'playing') { S.room = pr; subscribeRoom(pr.id, () => refreshRoom()); startGame(); } }
 }
-function renderRooms() { renderRooms0(); fireAttach($('#rooms')); syncAnims(); }
+function renderRooms() { renderRooms0(); fireAttach($('#rooms')); syncAnims(); hubData(); }
 function renderRooms0() {
   const el = $('#rooms'); const uid = S.user.id;
   const cards = S.rooms.map((r) => { const ps = S.allPlayers.filter((p) => p.room_id === r.id).sort((a, b) => a.seat - b.seat); const mine = ps.some((p) => p.user_id === uid); const adminName = ps.find((p) => p.user_id === r.admin)?.name || '?';
@@ -899,7 +961,7 @@ async function renderToday() {
   el.innerHTML = `<div class="td-hi"><div><h2>${esc(head[0])}</h2><p>${head[1]}</p></div><div class="rew"><div class="rew-h"><span class="mono">Dnevne nagrade · ${w.streak || 0} ${(w.streak || 0) === 1 ? 'dan' : (w.streak || 0) === 2 ? 'dneva' : 'dni'} zapored</span>${avail ? `<button class="btn pri" id="bClaim">Poberi +${info.nextDaily.amount}</button>` : '<span class="small-note">Danes pobrano, pridi jutri</span>'}</div><div class="rds">${cells}</div></div></div><div class="td-row">${chal}${tcard}</div>${camp}`;
   const b = $('#bDaily'); if (b) b.onclick = startDaily;
   const bc = $('#bClaim'); if (bc) bc.onclick = () => showDailyReward(info.nextDaily);
-  $('#bCamp').onclick = openCampaign;
+  $('#bCamp').onclick = openCampaign; hubData();
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
@@ -990,6 +1052,7 @@ function histMini() {
   if (!L.length) { el.innerHTML = '<span class="small-note">Tu se bodo pokazale tvoje odigrane igre.</span>'; return; }
   el.innerHTML = L.map((g) => { const r = myRes(g); return `<button class="hm" data-h="${g.id}"><span class="hm-p ${r.won ? 'w' : ''}">${r.place}.</span><span class="hm-n">${esc(g.name || H_KIND[g.kind])}<small>${fmtWhen(g.finished_at)} · ${g.players.length} igralci</small></span><b>${r.me ? r.me.score : ''}</b></button>`; }).join('');
   $$('#hMiniBody [data-h]').forEach((b) => (b.onclick = () => openHist(b.dataset.h)));
+  hubData();
 }
 async function openHist(openId) {
   unwake(); document.body.classList.remove('menu-open'); show('hist'); S.histOpen = openId || null; if (openId) S.histKind = '';
@@ -1021,6 +1084,7 @@ async function loadLeaderboard() {
   let rows = [];
   if (MOCK) rows = [{ name: 'Gašper', points: 1240, games: 6, wins: 3, user_id: 'me' }, { name: 'Jaka', points: 980, games: 6, wins: 2, user_id: 'b1' }, { name: 'Nejc', points: 410, games: 3, wins: 1, user_id: 'b2' }];
   else { const { data } = await sb.from('romi_stats').select('*').order('points', { ascending: false }).limit(20); rows = data || []; }
+  S.lbRows = rows; hubData();
   if (!rows.length) { el.innerHTML = '<span class="small-note">Še ni zaključenih iger. Štejejo samo igre, odigrane do 500 točk.</span>'; return; }
   el.innerHTML = '<ol class="lbl">' + rows.map((r, i) => `<li class="${r.user_id === S.user?.id ? 'you' : ''} ${i < 3 ? 'top' + (i + 1) : ''}"><span class="lb-rank">${i + 1}</span>${avHTML(r.name, COLORS[i % 4], frameOf(r.user_id), 'lb' + i)}<span class="lb-name">${esc(r.name)}<small>${r.games} ${r.games === 1 ? 'igra' : r.games === 2 ? 'igri' : r.games < 5 ? 'igre' : 'iger'} · ${r.wins} ${r.wins === 1 ? 'zmaga' : r.wins === 2 ? 'zmagi' : r.wins > 2 && r.wins < 5 ? 'zmage' : 'zmag'}</small></span><span class="lb-pts">${r.points}<small>točk</small></span></li>`).join('') + '</ol><p class="lb-note">Štejejo samo igre, odigrane do 500 točk.</p>';
   fireAttach(el); syncAnims(); if (!S.lbLooks) { S.lbLooks = true; ensureLooks(rows.map((r) => r.user_id)).then((ch) => { S.lbLooks = false; if (ch) loadLeaderboard(); }); }
