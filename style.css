@@ -1415,3 +1415,35 @@ body.hubon:has(.hpanel.on) .news-chip{opacity:0;pointer-events:none}
 .nw-set em{font-style:normal;color:#ddd}.nw-set i{height:16px;border-radius:5px;border:1px solid rgba(255,255,255,.14)}.nw-set u{text-decoration:none;color:var(--teal);font-size:10px}
 @keyframes nwin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.nw-snd i,.nw-snd b,.nw-set span{animation:none;opacity:1}}
+
+/* ================= v58: miza B (filmski trenutki) ================= */
+body:not(.mob) .game .table{border-radius:110px/90px;border:0;padding:22px 34px;
+  box-shadow:0 0 0 12px #3a2416,0 0 0 13px #5a3a22,0 30px 80px rgba(0,0,0,.6),inset 0 0 90px rgba(0,0,0,.5);margin-top:24px}
+body:not(.mob) .game .table::before{inset:12px;border-radius:100px/80px;border:1.5px dashed rgba(229,184,74,.16)}
+body:not(.mob) .game .table::after{content:"";position:absolute;left:50%;top:-30%;width:70%;height:120%;transform:translateX(-50%);pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 50% 55% at 50% 35%,rgba(255,224,170,.11),transparent 70%)}
+body:not(.mob) .game .table>*{position:relative;z-index:1}
+/* privzeta (klasična) miza je zdaj zelena miza B; kupljene mize ostanejo svoje */
+body.felt-def:not(.mob) .game .table{background:radial-gradient(ellipse 55% 60% at 50% 42%,#1f6b4b 0%,#17523a 45%,#0e3123 100%)}
+body.felt-def:not(.mob) .game .table .zone{background:rgba(8,22,16,.5)}
+body.felt-def:not(.mob) .game .table .zone.turn{background:rgba(40,32,18,.55);border-color:rgba(255,214,140,.55);box-shadow:0 0 30px rgba(255,200,120,.16)}
+body:not(.mob) .game .zone.turn .avw{animation:bseat 1.6s ease-in-out infinite}
+@keyframes bseat{50%{transform:scale(1.06)}}
+.zone.blast{animation:blast 1.1s ease-in-out}
+@keyframes blast{20%,60%{transform:scale(1.035)}40%,80%{transform:none}}
+/* veliki napisi */
+.bcall{position:fixed;z-index:60;pointer-events:none;text-align:center;transform:translate(-50%,-50%);white-space:nowrap}
+.bcall .w{font:800 clamp(38px,6vw,76px)/1 var(--poppins);letter-spacing:-.03em;display:inline-flex;padding:6px 4px}
+.bcall::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:260%;transform:translate(-50%,-50%);z-index:-1;background:radial-gradient(closest-side,rgba(6,12,10,.55),rgba(6,12,10,.25) 55%,transparent)}
+.bcall .w span{display:inline-block}
+.bcall.g .w{color:#e5b84a;text-shadow:0 6px 40px rgba(229,184,74,.45)}
+.bcall.t .w{color:#fff;text-shadow:0 6px 40px rgba(70,190,197,.55)}
+.bcall.s .w{font-size:clamp(30px,4.4vw,54px);color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.65)}
+.bcall.j .w{color:#46BEC5;text-shadow:0 6px 40px rgba(70,190,197,.6)}
+.bcall .ln{height:3px;margin:6px auto 0;width:220px;background:linear-gradient(90deg,transparent,currentColor,transparent)}
+.bcall.g .ln{color:#e5b84a}.bcall.t .ln,.bcall.j .ln{color:#46BEC5}.bcall.s .ln{color:#fff}
+.bcall .sub{font:700 13px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.75);margin-top:10px}
+.bspk{position:fixed;width:8px;height:8px;background:#ffe08a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);z-index:61;pointer-events:none}
+.brip{position:fixed;width:150px;height:150px;border-radius:50%;border:2px solid rgba(255,236,200,.55);box-shadow:0 0 24px rgba(255,236,200,.25);z-index:30;pointer-events:none}
+.bvign{position:fixed;inset:0;pointer-events:none;z-index:59;box-shadow:inset 0 0 160px rgba(255,60,50,.45)}
+@media (prefers-reduced-motion:reduce){body:not(.mob) .game .zone.turn .avw,.zone.blast{animation:none}}
