@@ -553,7 +553,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&focus)close()});
 
 /* ======================= zvok ======================= */
 const SND={on:true,ready:false,ctx:null,buf:{},last:{}};
-const KS=['card-fan-1','chips-handle-1','chips-stack-2','card-slide-2','chip-lay-1','card-place-2'];
+const KS=['card-place-4','chips-handle-1','chips-stack-2','card-slide-2','chip-lay-1','card-place-2'];
 function wavBuf(ab){const a=new Uint8Array(ab);const dv=new DataView(a.buffer);const sr=dv.getUint32(24,true);let p=12;while(p+8<=a.length){const id=String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]),sz=dv.getUint32(p+4,true);if(id==='data'){const n=Math.floor(Math.min(sz,a.length-p-8)/2),f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=dv.getInt16(p+8+i*2,true)/32768;const b=SND.ctx.createBuffer(1,n,sr);b.getChannelData(0).set(f);return b}p+=8+sz+(sz%2)}return null}
 function unlock(){if(SND.ready)return;try{SND.ctx=new (window.AudioContext||window.webkitAudioContext)();SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination);setVolH(SND.vol==null?70:SND.vol);SND.ready=true;['pop','svist'].forEach((k)=>fetch('snd/'+k+'.wav?v=1').then((r)=>r.ok?r.arrayBuffer():null).then((ab)=>{if(ab)SND.buf[k]=wavBuf(ab)}).catch(()=>{}));KS.forEach((k)=>fetch('snd/k/'+k+'.wav?v=2').then((r)=>r.ok?r.arrayBuffer():null).then((ab)=>{if(ab)SND.ctx.decodeAudioData(ab,(b)=>{SND.buf[k]=b},()=>{})}).catch(()=>{}))}catch(_){}}
 function out(){return SND.cur||SND.master}
@@ -563,7 +563,7 @@ function noise(d,v,f,q,at=0,sweep){if(!SND.ready||!SND.on)return;const c=SND.ctx
 const coin=(at=0,v=.16)=>{const r=.94+Math.random()*.12;tone(2650*r,.22,v,at);tone(3980*r,.16,v*.6,at+.004);tone(5300*r,.09,v*.35,at+.006);noise(.03,v*.6,6000,1,at)};
 const chime=(at=0)=>{[[1318.5,0],[1760,.07],[2637,.14],[3520,.21]].forEach(([f,d])=>{tone(f,1.1,.09,at+d);tone(f*2.01,.5,.02,at+d)})};
 const SFX={
-  igraj:()=>smp('card-fan-1',{vol:.9}),
+  igraj:()=>smp('card-place-4',{vol:.9}),
   trgovina:()=>{smp('chips-handle-1',{vol:.8});smp('chips-stack-2',{vol:.6,at:.32})},
   kampanja:()=>{smp('card-slide-2',{vol:.7});smp('chip-lay-1',{vol:.6,at:.3})},
   izziv:()=>{smp('svist',{rate:1.25,vol:.3});chime(.35)},
