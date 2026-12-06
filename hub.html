@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .obj.hot .lift,.obj.hot .lift{transform:translateZ(26px)}
 .obj.on .lift{transform:translateZ(12px)}
 .shd{position:absolute;border-radius:50%;background:rgba(0,0,0,.55);filter:blur(10px);transition:transform .45s,opacity .45s cubic-bezier(.2,.9,.25,1.3)}
-.obj.hot .shd,.obj.hot .shd{transform:translateZ(-3px) scale(1.15);opacity:.55}
+.obj.hot .shd,.obj.hot .shd{transform:translateZ(-2px) scale(1.15);opacity:.55}
 .drop{animation:drop .9s cubic-bezier(.2,.9,.25,1.15) both}
 @keyframes drop{from{transform:translateZ(420px)}to{transform:none}}
 .anc{position:absolute;left:50%;width:1px;height:1px}
@@ -405,9 +405,12 @@ body[data-lb="min"] .lbl.hot .p b{color:#fff}
 #pods{position:fixed!important;left:0;top:0;width:0;height:0;transform:none!important;transition:none!important;animation:none!important;pointer-events:none;z-index:2;cursor:default}
 .pov{position:fixed;left:0;top:0;transform-origin:0 0}
 
-.shd{transform:translateZ(-3px)}
-.shd,.cover,.fan,.topc,.map,#cpin,.pencil,.lift{will-change:transform}
+.shd{transform:translateZ(-2px)}
+.shd,.cover,.fan,.topc,.pencil{will-change:transform}
 #mePill{display:none!important}
+.pin::after{display:none!important}
+.obj:not(.hot),.obj:not(.hot) *{transition-timing-function:cubic-bezier(.2,.9,.25,1)!important}
+.pc1 .tag{bottom:2px;transform:translateX(-50%) translateZ(10px);z-index:3}
 </style>
 </head>
 <body data-iz="med" data-ig="fan" data-tr="flip" data-lb="kap">
@@ -418,7 +421,7 @@ body[data-lb="min"] .lbl.hot .p b{color:#fff}
       <div class="tshadow"></div>
       <div id="rims"></div>
       <div class="felt" id="felt"><div class="pool" id="pool"></div><div class="mark">foqs.romi<i>.</i></div></div>
-      <div id="objs" style="position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(2px)"></div>
+      <div id="objs" style="position:absolute;inset:0;transform-style:preserve-3d;transform:translateZ(5px)"></div>
     </div>
   </div>
 </div>
