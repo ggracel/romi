@@ -1516,3 +1516,14 @@ body:not(.mob) .mini-log{bottom:8px}
 @media (prefers-reduced-motion:reduce){body:not(.mob) .game .acts .btn.shine::after{animation:none}}
 body:not(.mob) .game .hand .card+.card{margin-left:var(--hov,-14px)}
 @media (max-height:820px){body:not(.mob) .game .me{padding:12px 24px 22px}body:not(.mob) .game .acts{padding:10px;gap:8px;border-radius:24px}body:not(.mob) .game .acts .btn{height:46px;border-radius:15px}body:not(.mob) .game .acts .ring{width:46px!important;height:46px!important;font-size:13px}}
+
+/* ================= v65: registracija na prijavi ================= */
+.lg-seg{display:flex;padding:4px;border-radius:12px;background:var(--ink);border:1px solid var(--line);margin-bottom:14px}
+.lg-seg button{flex:1;padding:9px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 13.5px var(--inter);cursor:pointer;transition:background .25s,color .25s}
+.lg-seg button.on{background:var(--teal);color:#0d2c2e}
+.lg-seg button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.lg-card p.note{text-align:center}
+.lg-f.lg-name{overflow:hidden;max-height:80px;transition:max-height .35s cubic-bezier(.22,1,.36,1),opacity .3s,margin .35s}
+.lg-f.lg-name.hide{max-height:0;opacity:0;margin:0;visibility:hidden}
+.authmsg.ok{color:#9fe3c4}
+@media (prefers-reduced-motion:reduce){.lg-f.lg-name{transition:none}}

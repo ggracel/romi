@@ -42,6 +42,11 @@ if (!MOCK) {
   auth = {
     async session() { let s = null; try { s = (await sb.auth.getSession()).data.session; } catch (_) {} if (!s) { try { s = (await sb.auth.refreshSession()).data.session; } catch (_) {} } if (s) memSession = s; return s?.user ?? null; },
     async login(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error('Napačen e-naslov ali geslo.'); memSession = data.session; return data.user; },
+    /* nov račun: ime gre v isto polje kot pri registraciji v hubu (user_metadata.name) */
+    async signup(name, email, password) { const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: 'https://foqs.si/romi/' } });
+      if (error) { const m = String(error.message || '').toLowerCase(); throw new Error(m.includes('registered') || m.includes('exists') ? 'Ta e-naslov že ima račun. Preklopi na Prijava.' : m.includes('password') ? 'Geslo mora imeti vsaj 6 znakov.' : m.includes('rate') || m.includes('seconds') ? 'Preveč poskusov. Počakaj minuto in poskusi znova.' : m.includes('email') ? 'Ta e-naslov ni videti pravi.' : 'Računa ni bilo mogoče ustvariti. Poskusi znova.'); }
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('Ta e-naslov že ima račun. Preklopi na Prijava.');
+      if (!data.session) return null; memSession = data.session; return data.user; },
     async logout() { await sb.auth.signOut({ scope: 'local' }); },
   };
   let roomsCh = null, roomCh = null;
@@ -101,7 +106,7 @@ if (!MOCK) {
     else if (body.action === 'view' || body.action === 'tick') { if (E.checkTimeout(g, now)) { botPlay(); notify(); } mockAward(g); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
     else { if (E.checkTimeout(g, now)) { botPlay(); throw new Error('Čas je potekel, poteza se je odigrala sama.'); } E.act(g, 0, { type: body.action, ...body }, now); if (body.action === 'discard') botPlay(); if (g.phase === 'roundEnd') botsReady(); }
     mockAward(g); notify(); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; };
-  auth = { async session() { return { id: 'me', email: 'gasper@foqs.si', user_metadata: { name: 'Gašper' } }; }, async login() { return this.session(); }, async logout() {} };
+  auth = { async session() { return { id: 'me', email: 'gasper@foqs.si', user_metadata: { name: 'Gašper' } }; }, async login() { return this.session(); }, async signup(name) { const u = await this.session(); u.user_metadata.name = name; return u; }, async logout() {} };
   subscribeRooms = (cb) => M.cbs.add(cb); subscribeRoom = (id, cb) => M.cbs.add(cb); unsubscribeRoom = () => {};
   window.__mock = M;
   // sobe/igralci v mocku beremo iz M namesto iz baze
@@ -347,7 +352,15 @@ async function boot() {
   await enterLobby();
 }
 $('#loginForm').addEventListener('submit', async (e) => { e.preventDefault(); const b = $('#lgBtn'); b.disabled = true; $('#lgErr').textContent = ''; $('#lgErr').className = 'authmsg';
-  try { S.user = await auth.login($('#lgEmail').value.trim(), $('#lgPass').value); $('#meName').textContent = myName(); $('#meIni').textContent = ini(myName()); const rs = resumeAfterLogin; resumeAfterLogin = null; if (rs && rs.room) { S.room = rs.room; if (rs.screen === 'game') startGame(); else enterRoom(rs.room); } else if (rs && rs.screen === 'create') { show('create'); } else await enterLobby(); } catch (err) { $('#lgErr').textContent = err.message; $('#lgErr').className = 'authmsg err'; } finally { b.disabled = false; } });
+  try { if (LGM === 'up') { const nm = $('#lgName').value.trim().slice(0, 24), em = $('#lgEmail').value.trim(), pw = $('#lgPass').value;
+      if (nm.length < 2) throw new Error('Vpiši ime, ki ga bodo videli soigralci.'); if (pw.length < 6) throw new Error('Geslo mora imeti vsaj 6 znakov.');
+      const u = await auth.signup(nm, em, pw); if (!u) { lgMode('in'); $('#lgErr').textContent = 'Račun je ustvarjen. Odpri e-pošto, potrdi naslov in se prijavi.'; $('#lgErr').className = 'authmsg ok'; return; } S.user = u; }
+    else S.user = await auth.login($('#lgEmail').value.trim(), $('#lgPass').value); $('#meName').textContent = myName(); $('#meIni').textContent = ini(myName()); const rs = resumeAfterLogin; resumeAfterLogin = null; if (rs && rs.room) { S.room = rs.room; if (rs.screen === 'game') startGame(); else enterRoom(rs.room); } else if (rs && rs.screen === 'create') { show('create'); } else await enterLobby(); } catch (err) { $('#lgErr').textContent = err.message; $('#lgErr').className = 'authmsg err'; } finally { b.disabled = false; } });
+let LGM = 'in';
+function lgMode(m) { LGM = m === 'up' ? 'up' : 'in'; const up = LGM === 'up'; $$('#lgSeg button').forEach((b) => { const on = b.dataset.m === LGM; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#lgNameF').classList.toggle('hide', !up); $('#lgName').required = up; $('#lgBtn').textContent = up ? 'Ustvari račun in igraj' : 'Prijava'; $('#lgNote').textContent = up ? 'Ustvari račun in takoj sedi za mizo.' : 'Prijavi se s svojim foqs. računom.';
+  const pw = $('#lgPass'); pw.autocomplete = up ? 'new-password' : 'current-password'; pw.placeholder = up ? 'vsaj 6 znakov' : '••••••••'; if (up) pw.minLength = 6; else pw.removeAttribute('minlength'); $('#lgErr').textContent = ''; $('#lgErr').className = 'authmsg'; }
+$$('#lgSeg button').forEach((b) => (b.onclick = () => { lgMode(b.dataset.m); (b.dataset.m === 'up' ? $('#lgName') : $('#lgEmail')).focus(); }));
 $('#btnLogout').onclick = async () => { await auth.logout(); location.reload(); };
 
 /* ================= prva stran na računalniku: miza v gostilni (hub.html v okvirju) =================

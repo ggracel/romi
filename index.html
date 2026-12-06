@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <script defer src="/track.js?v=2"></script>
 </head>
 <body data-screen="boot">
@@ -22,12 +22,13 @@
     <form class="lg-card" id="loginForm">
       <img class="wm" src="foqs-logo.png" alt="foqs." width="700" height="247">
       <small>ROMI</small>
-      <p class="note">Prijavi se s svojim foqs. računom.</p>
+      <div class="lg-seg" id="lgSeg" role="tablist"><button type="button" role="tab" data-m="in" class="on" aria-selected="true">Prijava</button><button type="button" role="tab" data-m="up" aria-selected="false">Nov račun</button></div>
+      <p class="note" id="lgNote">Prijavi se s svojim foqs. računom.</p>
+      <div class="lg-f lg-name hide" id="lgNameF"><label for="lgName">Ime (to vidijo soigralci)</label><input id="lgName" type="text" autocomplete="nickname" maxlength="24" placeholder="npr. Marija"></div>
       <div class="lg-f"><label for="lgEmail">E-pošta</label><input id="lgEmail" type="email" autocomplete="username" inputmode="email" placeholder="ti@primer.si" required></div>
       <div class="lg-f"><label for="lgPass">Geslo</label><input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••••" required></div>
       <button class="lg-btn" id="lgBtn" type="submit">Prijava</button>
       <p id="lgErr" class="authmsg" role="status"></p>
-      <p class="lg-alt">Še nimaš računa? <a class="linkish" href="https://foqs.si/">Ustvari ga v hubu</a></p>
       <p class="lg-hint">Ena prijava za vse foqs. aplikacije.</p>
     </form>
   </div></div>
@@ -38,7 +39,7 @@
   <div class="lobby-in">
     <div class="lobby-top">
       <h1><span class="brand-t">foqs.<b>romi</b><i>.</i></span><small>Odpri svojo sobo ali se pridruži prijateljem. 2 do 4 igralci, igra se do 500 točk.</small></h1>
-      <div class="topbtns"><span class="chip"><i style="background:var(--teal)" id="meIni">G</i><span id="meName">…</span></span><button class="btn" id="btnHist">Dnevnik</button><button class="btn" id="btnSize" title="Nastavitve" aria-label="Nastavitve"><svg class="gear" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="chip coinchip" id="coinChip" title="Cekini in trgovina"><span class="coin">Q</span><b id="coinN">…</b><em class="cc-l">Trgovina</em></button><a class="btn" href="https://foqs.si/">Hub</a><button class="btn" id="btnLogout">Odjava</button></div>
+      <div class="topbtns"><span class="chip"><i style="background:var(--teal)" id="meIni">G</i><span id="meName">…</span></span><button class="btn" id="btnHist">Dnevnik</button><button class="btn" id="btnSize" title="Nastavitve" aria-label="Nastavitve"><svg class="gear" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="chip coinchip" id="coinChip" title="Cekini in trgovina"><span class="coin">Q</span><b id="coinN">…</b><em class="cc-l">Trgovina</em></button><a class="btn" href="https://foqs.si/hub">Hub</a><button class="btn" id="btnLogout">Odjava</button></div>
     </div>
     <section class="today" id="today"></section>
     <div class="lobby-grid"><div class="rooms" id="rooms"></div><div class="side"><aside class="lb" id="lb"><div class="lb-h"><span class="mono">Lestvica</span><span class="mono lb-sub">vse igre</span></div><div id="lbBody"><span class="small-note">Nalagam …</span></div></aside><aside class="lb hmini" id="hMini"><div class="lb-h"><span class="mono">Moje igre</span><button class="lnk mono" id="hMiniAll">Dnevnik →</button></div><div id="hMiniBody"><span class="small-note">Nalagam …</span></div></aside></div></div>
@@ -182,7 +183,7 @@
 <p class="small-note">Velja za to napravo, zato imaš lahko na telefonu druge velikosti kot na računalniku. Drugi igralci tega ne vidijo.</p></div></div>
 <div class="modal" id="mShop" hidden><div class="modal-in wide"><div class="shop-h"><div><span class="mono">Trgovina</span><h2>Videz, učinki in zvoki</h2></div><span class="coinchip cbig"><span class="coin">Q</span><b id="shopN">0</b></span><button class="x-close" id="shopX" aria-label="Zapri">×</button></div><p class="small-note">Cekine dobiš z igranjem: igre s prijatelji, dobre poteze, dnevna nagrada in dnevni izziv. Kar kupiš, vidiš samo ti.</p><p class="small-note shop-game" id="shopGame" hidden>Med igro lahko porabiš samo cekine, ki so bili na računu pred začetkom. Cekini iz te igre pridejo, ko se igra konča.</p><div class="shop" id="shopList"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-<script type="module" src="app.js?v=65"></script>
+<script type="module" src="app.js?v=66"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="zap" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"><animate attributeName="seed" values="1;9;4;12;7;2" dur=".5s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
 </body>
 </html>
