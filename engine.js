@@ -5,7 +5,7 @@ export const parse = (id) => ({ r: id.slice(0, -1), s: id.slice(-1), id });
 export const RV = (c) => RANKS.indexOf(typeof c === 'string' ? c : c.r) + 1;
 export const isJ = (c) => (typeof c === 'string' ? c : c.r).startsWith('2');
 export const RVH = (c) => (RV(c) === 1 ? 14 : RV(c)); // as je vedno najvišji
-export const val = (c) => { if (isJ(c)) return 25; const v = RV(c); if (v === 1) return 15; if (v >= 11) return 10; return 5; };
+export const val = (c) => { if (isJ(c)) return 25; const v = RV(c); if (v === 1) return 15; if (v >= 10) return 10; return 5; };
 
 export function newDeck(rng = Math.random) {
   const d = []; for (const s of SUITS) for (const r of RANKS) d.push(r + s);
