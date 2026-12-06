@@ -325,7 +325,7 @@ function hubSend(m) { if (HUB.f && HUB.ready) try { HUB.f.contentWindow.postMess
 function hubSync() {
   const on = hubOn(); document.body.classList.toggle('hubon', on);
   if (!on) { hubPanel(null); return; }
-  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=1'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
+  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=2'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
 }
 const HP = {
   igraj: { el: '#rooms', k: 'Igraj s prijatelji', h: 'Sedi za mizo', p: 'Pridruži se sobi ali odpri svojo. 2 do 4 igralci, igra se do 500 točk.' },
