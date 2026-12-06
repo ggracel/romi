@@ -711,8 +711,8 @@ function render(prev) {
   if (v.status === 'playing') v.players.forEach((pl) => loadOsnd(lookOf(v, pl.seat).snd));
   let fxNow = false;
   if (prev && prev.round === v.round && v.status === 'playing') { const zm = seatMap();
-    v.players.forEach((pl) => { const was = prev.players[pl.seat]; if (!was || was.opened || !pl.opened) return; const lk = lookOf(v, pl.seat); playOsnd(lk.snd); if (pl.seat === v.me.seat) { bCall('Odprto', 'g'); bSparks(seatRect(pl.seat), 12); } else bCall(pl.name.replace(' (avtomatsko)', '') + ' odpre', 's'); const fxk = lk.fx; const zk = Object.keys(zm).find((k) => zm[k] === pl.seat); const avEl = zk && $(`.zone[data-z="${zk}"] .avw`); if (fxk && avEl && playFx(fxk, rectOf(avEl))) fxNow = true; }); }
-  if (v.phase === 'roundEnd' && v.status === 'playing' && prev && prev.phase !== 'roundEnd' && prev.round === v.round && v.roundEnd) { const wn = v.roundEnd.winner; if (wn === v.me.seat) { bCall('Zmaga runde', 'g'); bSparks(seatRect(wn), 16); } else if (v.players[wn]) bCall(v.players[wn].name.replace(' (avtomatsko)', '') + ' gre ven', 's'); fxNow = true; }
+    v.players.forEach((pl) => { const was = prev.players[pl.seat]; if (!was || was.opened || !pl.opened) return; const lk = lookOf(v, pl.seat); playOsnd(lk.snd); if (pl.seat === v.me.seat) { bCall('Zdaj si odprt', 'g'); bSparks(seatRect(pl.seat), 12); } else bCall(pl.name.replace(' (avtomatsko)', '') + ' se je odprl', 's'); const fxk = lk.fx; const zk = Object.keys(zm).find((k) => zm[k] === pl.seat); const avEl = zk && $(`.zone[data-z="${zk}"] .avw`); if (fxk && avEl && playFx(fxk, rectOf(avEl))) fxNow = true; }); }
+  if (v.phase === 'roundEnd' && v.status === 'playing' && prev && prev.phase !== 'roundEnd' && prev.round === v.round && v.roundEnd) { const wn = v.roundEnd.winner; if (wn === v.me.seat) { bCall('Lepaaa, GG', 'g'); bSparks(seatRect(wn), 16); } else if (v.players[wn]) bCall(v.players[wn].name.replace(' (avtomatsko)', '') + ' je zaključil', 's'); fxNow = true; }
   if (v.phase === 'roundEnd' && v.status === 'playing') {
     // če se je nekdo odprl in šel ven v isti potezi, se najprej vidi učinek, šele potem dnevnik
     if (fxNow) { S.fxWait = true; setTimeout(() => { S.fxWait = false; const cv = S.view; if (cv && cv.phase === 'roundEnd' && cv.status === 'playing') showLog(true); }, 1500); }
@@ -722,9 +722,9 @@ function render(prev) {
   // mini dnevnik
   $('#miniLog').innerHTML = v.log.slice(-4).map((l) => `<div>${esc(l.m)}</div>`).join('');
   // obvestila ob spremembi poteze / runde
-  if (prev && prev.turn !== v.turn && myTurn) { bCall('Tvoja poteza', 't', v.phase === 'draw' ? 'najprej vleci' : ''); turnAlert(); }
+  if (prev && prev.turn !== v.turn && myTurn) { bCall('Tvoja poteza', 't', v.phase === 'draw' ? 'Najprej vleci' : ''); turnAlert(); }
   if (!myTurn) titleBack();
-  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => bCall('Začneš ti', 't', 'najprej vleci'), 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
+  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => bCall('Začneš ti', 't', 'Najprej vleci'), 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
   if (prev && prev.log.length && v.log.length && v.log[v.log.length - 1].m !== prev.log[prev.log.length - 1].m) { const last = v.log[v.log.length - 1].m; if (!last.startsWith(myName())) toast(last); }
 }
 /* miza B: veliki napisi čez mizo, iskrice, val ob pristanku karte (samo transform/opacity) */
@@ -793,7 +793,7 @@ $$('#pDis .split button').forEach((b) => (b.onclick = (e) => { e.stopPropagation
 $('#bLay').onclick = doLay; $('#bDis').onclick = doDiscard;
 $('#bSort').onclick = () => { S.sort = S.sort === 'rank' ? 'suit' : 'rank'; applySort(S.sort); toast(S.sort === 'rank' ? 'Razvrščeno po vrednosti' : 'Razvrščeno po barvi'); };
 $('#bPause').onclick = () => call({ action: S.view?.paused ? 'resume' : 'pause' }); $('#bResume').onclick = () => call({ action: 'resume' });
-$('#bEnd').onclick = () => { if (confirm('Res končaš igro za vse?')) call({ action: 'end' }); };
+$('#bEnd').onclick = () => { if (confirm('Boš res končal igro za vse?')) call({ action: 'end' }); };
 $('#bLog').onclick = () => showLog(false);
 $('#bQuit').onclick = async () => { if (!confirm('Res greš? Namesto tebe do konca igra računalnik, točke pa ne štejejo na lestvico.')) return; const r = await call({ action: 'quit' }); if (!r) return; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; $('#fin').hidden = true; $('#log').hidden = true; toast('Nasvidenje! Igra gre naprej brez tebe.'); enterLobby(); };
 $('#logClose').onclick = () => { $('#log').hidden = true; };
