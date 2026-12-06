@@ -165,8 +165,9 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
 /* ================= novosti ob posodobitvi =================
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
-const NEWS = { id: '2026-12-c', from: '2026-12-06', chipDays: 7, dotDays: 30, items: [], slides: [
-  { desk: 1, a: 'tbl', k: 'Novo', t: 'Nova igralna miza', d: 'Zelena miza pod lučjo. Ob velikih trenutkih se čez mizo izpiše napis: tvoja poteza, odprtje, joker in zmaga runde.', c: 'rgba(255,214,150,.30)' },
+const NEWS = { id: '2026-12-d', from: '2026-12-06', chipDays: 7, dotDays: 30, items: [], slides: [
+  { desk: 1, a: 'tbl', k: 'Novo', t: 'Luč sledi potezi', d: 'Topla luč na mizi zdrsne k igralcu, ki je na vrsti, njegovo ime pa zasveti. Roka in gumbi spodaj so dobili novo stekleno podobo.', c: 'rgba(255,214,150,.30)' },
+  { desk: 1, tbl: 1, a: 'tbl', k: 'Novo', t: 'Nova igralna miza', d: 'Zelena miza pod lučjo. Ob velikih trenutkih se čez mizo izpiše napis: tvoja poteza, odprtje, joker in zmaga runde.', c: 'rgba(255,214,150,.30)' },
   { snd: 1, k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo. Glasnost nastaviš v Nastavitvah.', c: 'rgba(70,190,197,.30)', a: 'snd' },
   { hub: 1, a: 'tbl', k: 'Novo', t: 'Nova prva stran', d: 'Na računalniku te zdaj pričaka miza v gostilni. Premikaj miško in pogled se zamakne, predmeti na mizi se odzovejo.', c: 'rgba(255,214,150,.30)' },
   { hub: 1, a: 'ics', k: 'Kako deluje', t: 'Vse je na mizi', d: 'Karte so Igraj, medalja je dnevni izziv, zemljevid je kampanja, cekini so trgovina, zvezek je dnevnik. Klikni predmet in odpre se.', c: 'rgba(70,190,197,.30)' },
@@ -177,9 +178,9 @@ function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id 
   try { s = JSON.parse(localStorage.getItem('romi-news-' + uid) || 'null'); } catch (_) {}
   const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_news) || null;
   if (m && m.id === NEWS.id) s = { card: !!(m.card || (s && s.card)), f: { ...(m.f || {}), ...((s && s.f) || {}) } };
-  if (s && s.card && (s.id === '2026-12-a' || s.id === '2026-12-b')) S.sawHub = true; if (s && s.card && s.id === '2026-12-b') S.sawSnd = true;
+  if (s && s.card && ['2026-12-a', '2026-12-b', '2026-12-c'].includes(s.id)) S.sawHub = true; if (s && s.card && ['2026-12-b', '2026-12-c'].includes(s.id)) S.sawSnd = true; if (s && s.card && s.id === '2026-12-c') S.sawTbl = true;
   if (!s || s.id && s.id !== NEWS.id) s = { card: false, f: {} }; s.id = NEWS.id; S.news = s; return s; }
-const newsSlides = () => { newsSeen(); return NEWS.slides.filter((x) => (!x.hub || (hubOn() && !S.sawHub)) && (!x.desk || hubOn()) && (!x.snd || !S.sawSnd)); };
+const newsSlides = () => { newsSeen(); return NEWS.slides.filter((x) => (!x.hub || (hubOn() && !S.sawHub)) && (!x.desk || hubOn()) && (!x.snd || !S.sawSnd) && (!x.tbl || !S.sawTbl)); };
 let nSaveT; function newsSave() { const s = S.news; const uid = S.user ? S.user.id : 'x'; try { localStorage.setItem('romi-news-' + uid, JSON.stringify(s)); } catch (_) {}
   clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, card: s.card, f: s.f } } }).catch(() => {}); }, 800); }
 function newsActive(days) { const now = Date.now(); if (now < nFrom || now > nFrom + days * NDAY) return false; const c = S.user && S.user.created_at ? new Date(S.user.created_at).getTime() : 0; return !(c && c > nFrom); }
@@ -312,7 +313,9 @@ $('#volMut').onclick = () => setVol(S.vol ? 0 : S.volLast || 70, true);
 /* roka na malem zaslonu: karte se razporedijo po širini, pokončno po potrebi v 2 vrsti; ko so karte prevelike, roka drsi vodoravno */
 function fitHand() {
   const h = $('#hand'); const cards = $$('#hand .card'); scaleVars(h, S.size.hand); const wrap = h.parentElement; h.style.width = ''; wrap.classList.remove('scrolly');
-  if (!document.body.classList.contains('mob')) { h.style.height = ''; cards.forEach((e) => { e.style.left = e.style.top = e.style.zIndex = ''; }); return; }
+  if (!document.body.classList.contains('mob')) { h.style.height = ''; cards.forEach((e) => { e.style.left = e.style.top = e.style.zIndex = ''; });
+    /* namizje: pri veliko kartah se karte bolj prekrijejo, da roka ostane v stekleni podlagi */
+    const cwD = cards[0] ? cards[0].offsetWidth : 0, nD = cards.length, av = wrap.clientWidth - 48; h.style.removeProperty('--hov'); if (cwD && nD > 1 && av > cwD) { const step = Math.min(cwD - 14, (av - cwD) / (nD - 1)); if (step < cwD - 14) h.style.setProperty('--hov', Math.round(step - cwD) + 'px'); } return; }
   const cs = getComputedStyle(h); const cw = parseFloat(cs.getPropertyValue('--cw')) || 60, ch = parseFloat(cs.getPropertyValue('--ch')) || 84; let W = h.clientWidth; const n = cards.length;
   const top = 14, gap = 8; const rows = document.body.classList.contains('por') && n * cw * 0.55 + cw * 0.45 > W ? 2 : 1; const per = Math.ceil(n / rows) || 1;
   // premalo prostora (velike karte, veliko kart): karte ostanejo berljive, roka se drsa vodoravno
@@ -357,7 +360,7 @@ function hubSend(m) { if (HUB.f && HUB.ready) try { HUB.f.contentWindow.postMess
 function hubSync() {
   const on = hubOn(); document.body.classList.toggle('hubon', on);
   if (!on) { hubPanel(null); return; }
-  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=10'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
+  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=11'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
 }
 const HP = {
   igraj: { el: '#rooms', k: 'Igraj s prijatelji', h: 'Sedi za mizo', p: 'Pridruži se sobi ali odpri svojo. 2 do 4 igralci, igra se do 500 točk.' },
@@ -397,7 +400,7 @@ function hubData() {
   const td = info && info.today ? new Date(info.today + 'T12:00:00') : new Date();
   const mid = new Date(); mid.setHours(24, 0, 0, 0); const ms = mid - Date.now(); const hh = Math.floor(ms / 36e5), mm = Math.floor((ms % 36e5) / 6e4);
   const izBub = !dr ? `še ${hh} h ${mm} min · do <b>+75</b> <i class="qc">Q</i>` : dDone ? `Tvoj rezultat: <b>${dr.score}</b>` : 'Jutri nova mešanica';
-  const rows = S.lbRows || []; const top = rows.slice(0, 3).map((r, i) => ({ name: r.name, pts: r.points, frame: frameOf(r.user_id), color: HUBC[i] }));
+  const rows = S.lbRows || []; const top = rows.slice(0, 3).map((r, i) => ({ name: r.name, pts: r.points, frame: frameOf(r.user_id), color: HUBC[i], html: avHTML(r.name, HUBC[i], frameOf(r.user_id), 'hub' + i) }));
   const myI = rows.findIndex((r) => r.user_id === S.user.id); const me = myI >= 0 ? { rank: myI + 1, pts: rows[myI].points } : null;
   const C = S.camp || { stars: {} }; const L = E.CAMPAIGN.levels; const won = (n) => (C.stars[n] || 0) > 0; const nWon = L.filter((l) => won(l.n)).length; const next = Math.min(L.length, nWon + 1); const curCh = chOf(next);
   const chs = E.CAMPAIGN.chapters.slice(0, 4);
@@ -695,6 +698,7 @@ function render(prev) {
   const onlyJ = v.me.hand.every((c) => isJ(c)); const lastCardBlocked = v.me.hand.length === 1 && v.turnsInRound < v.playersCount;
   const canDis = myTurn && v.phase === 'play' && cs.length === 1 && (!isJ(cs[0]) || onlyJ) && !lastCardBlocked;
   $('#bDis').disabled = !canDis; $('#bDis').title = cs.length === 1 && isJ(cs[0]) && !onlyJ ? 'Jokerja ne smeš vreči' : lastCardBlocked && cs.length === 1 ? 'V prvem krogu še ne moreš ven' : '';
+  { const pk = myTurn && v.phase === 'play'; if (pk && !S.shinePlay) ['#bLay', '#bDis'].forEach((s) => { const b = $(s); b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine'); }); S.shinePlay = pk; }
   [['s1', myTurn && v.phase === 'draw' ? 'on' : myTurn ? 'done' : ''], ['s2', myTurn && v.phase === 'play' ? 'on' : ''], ['s3', myTurn && v.phase === 'play' && cs.length === 1 ? 'on' : '']].forEach(([id, c]) => ($('#' + id).className = 'step ' + c));
   // pavza, konec, dnevnik
   $('#pause').hidden = !v.paused; $('#bPause').textContent = v.paused ? 'Nadaljuj' : 'Pavza';

@@ -1467,3 +1467,52 @@ body:not(.mob) .game .table .zone .tag{position:absolute;top:2px;left:26px;trans
 body:not(.mob) .game .table .zone.turn .tag{display:inline-block;animation:none}
 body:not(.mob) .game .table .zone.z-me .tag{left:50%;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){body:not(.mob) .game .table>.bspot{transition:opacity .3s}body:not(.mob) .game .table .zone.turn.tnew .zh{animation:none}}
+
+/* ================= v64: spodnji del v tekočem steklu (samo namizje) ================= */
+body:not(.mob) .game .me{grid-template-columns:1fr 300px;gap:18px;padding:16px 24px 26px;align-items:end}
+body:not(.mob) .game .hand-wrap{display:flex;justify-content:center;min-width:0}
+body:not(.mob) .game .hand{position:relative;width:fit-content;max-width:100%;justify-content:center;padding:26px 22px 14px;height:calc(var(--ch) + 40px)}
+body:not(.mob) .game .hand::before{content:"";position:absolute;left:0;right:0;top:14px;bottom:0;border-radius:26px;pointer-events:none;z-index:-1;
+  background:radial-gradient(120% 60% at 20% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.25),0 18px 40px rgba(0,0,0,.4)}
+body:not(.mob) .game .hand:empty::before{display:none}
+body:not(.mob) .game .hand-wrap{isolation:isolate}
+/* plošča z gumbi */
+body:not(.mob) .game .acts{position:relative;min-width:0;gap:10px;padding:14px;border-radius:28px;
+  background:radial-gradient(120% 60% at 20% 0%,rgba(255,255,255,.12),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.25),0 18px 40px rgba(0,0,0,.4)}
+body:not(.mob) .game .me-st{gap:8px;margin:0;padding:2px 6px 4px}
+body:not(.mob) .game .me-st .step{font:700 9.5px var(--mono);letter-spacing:.16em;color:rgba(255,255,255,.36);transition:color .3s}
+body:not(.mob) .game .me-st .step i{width:5px;height:5px;background:currentColor;transition:box-shadow .3s}
+body:not(.mob) .game .me-st .step+.step::before{content:"";order:-1;flex:1;height:1px;background:rgba(255,255,255,.12)}
+body:not(.mob) .game .me-st .step+.step{flex:1}
+body:not(.mob) .game .me-st .step.on{color:var(--teal)}body:not(.mob) .game .me-st .step.on i{background:currentColor;box-shadow:0 0 0 3px rgba(70,190,197,.22)}
+body:not(.mob) .game .me-st .step.done{color:rgba(255,255,255,.6)}body:not(.mob) .game .me-st .step.done i{background:currentColor}
+body:not(.mob) .game .acts .row{gap:10px;align-items:center}
+body:not(.mob) .game .acts .row:has(>[hidden]:only-child){display:none}
+body:not(.mob) .game .acts .ring{width:54px!important;height:54px!important;flex:none;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.28)}
+body:not(.mob) .game .acts .btn{position:relative;height:54px;padding:0 16px;border-radius:18px;font-weight:700;font-size:15px;gap:10px;overflow:hidden;color:#f2eeee;opacity:1;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 16px rgba(0,0,0,.28);
+  transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .25s,opacity .3s,background .3s,border-color .3s}
+body:not(.mob) .game .acts .btn::before{content:"";position:absolute;left:8%;right:8%;top:1px;height:46%;border-radius:16px 16px 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent);pointer-events:none}
+body:not(.mob) .game .acts .btn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+body:not(.mob) .game .acts .btn.shine::after{animation:gsh .9s cubic-bezier(.22,1,.36,1)}
+@keyframes gsh{to{transform:translateX(120%)}}
+body:not(.mob) .game .acts .btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 12px 24px rgba(0,0,0,.35)}
+body:not(.mob) .game .acts .btn:not(:disabled):active{transform:scale(.97)}
+body:not(.mob) .game .acts .btn:disabled{opacity:.4;pointer-events:none}
+body:not(.mob) .game .acts .btn kbd{font:700 10px var(--mono);padding:3px 6px;border-radius:6px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.75)}
+body:not(.mob) .game .acts .btn.pri:not(:disabled){background:linear-gradient(180deg,rgba(110,225,232,.95),rgba(50,165,172,.9));border-color:rgba(190,250,252,.7);color:#062a2c;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 28px rgba(70,190,197,.38)}
+body:not(.mob) .game .acts .btn.pri:not(:disabled) kbd{background:rgba(6,42,44,.18);border-color:rgba(6,42,44,.25);color:#062a2c}
+body:not(.mob) .game .acts .btn.warn{color:#f1cf7a;border-color:rgba(229,184,74,.45);background:linear-gradient(180deg,rgba(229,184,74,.16),rgba(229,184,74,.05))}
+body:not(.mob) .game .acts .btn.warn:not(:disabled){box-shadow:inset 0 1px 0 rgba(255,236,170,.4),0 8px 22px rgba(229,184,74,.16)}
+body:not(.mob) .game .acts .btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* namig nad roko */
+body:not(.mob) .game .prev{top:-28px;border-radius:99px;padding:8px 16px;background:linear-gradient(180deg,rgba(40,48,46,.92),rgba(20,26,24,.92));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px rgba(0,0,0,.4)}
+body:not(.mob) .game .prev.draw{border-color:rgba(70,190,197,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 3px rgba(70,190,197,.16),0 10px 24px rgba(0,0,0,.4)}
+body:not(.mob) .game .prev.bad{border-color:rgba(232,120,138,.55)}
+body:not(.mob) .game .prev.pick{border-radius:16px;padding:5px 6px 5px 12px}
+body:not(.mob) .mini-log{bottom:8px}
+@media (prefers-reduced-motion:reduce){body:not(.mob) .game .acts .btn.shine::after{animation:none}}
+body:not(.mob) .game .hand .card+.card{margin-left:var(--hov,-14px)}
+@media (max-height:820px){body:not(.mob) .game .me{padding:12px 24px 22px}body:not(.mob) .game .acts{padding:10px;gap:8px;border-radius:24px}body:not(.mob) .game .acts .btn{height:46px;border-radius:15px}body:not(.mob) .game .acts .ring{width:46px!important;height:46px!important;font-size:13px}}
