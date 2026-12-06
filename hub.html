@@ -537,17 +537,17 @@ let cur={rx:20,rz:-10,s:.55,tx:0,ty:40},tgt=base(),mx=.5,my=.5,focus=null,t0=per
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight});
 function goal(){if(focus){const s=SECT[focus];const z=mob()?.8:1.7*VS();return{rx:mob()?44:48,rz:0,s:z,tx:-(s.x-560)-(mob()?0:240/z),ty:-(s.y-330)+(mob()?-230:20)}}
   const b=base();if(RM)return b;return{...b,rx:b.rx+(my-.5)*-7,rz:b.rz+(mx-.5)*10,tx:b.tx+(mx-.5)*-30,ty:b.ty+(my-.5)*-16}}
-let sway=0,lu=0;function frame(now){tgt=goal();sway+=(((mx-.5)*-5)-sway)*.04;const ls=VS(),la=sway+Math.sin(now/2400)*.6;lu+=((focus?1:0)-lu)*.07;$('#lampw').style.transform=`translateY(${-lu*260*ls}px) rotate(${la}deg) scale(${ls})`;$('#cone').style.transform=`translateX(-50%) translateY(${-lu*260*ls}px) rotate(${la}deg) scale(${ls})`;$('#cone').style.opacity=1-lu*.75;if(window.__ls!==ls){window.__ls=ls;$('#cone').style.top=`calc((13vh + 76px) * ${ls})`}const k=focus?.075:.06;for(const p in cur)cur[p]+=(tgt[p]-cur[p])*k;
-  const cam=$('#cam');const ct=`rotateX(${cur.rx.toFixed(2)}deg) rotateZ(${cur.rz.toFixed(2)}deg) scale(${cur.s.toFixed(3)}) translate(${cur.tx.toFixed(1)}px,${cur.ty.toFixed(1)}px)`;if(ct!==cam.__t){cam.__t=ct;cam.style.transform=ct}
-  document.documentElement.style.setProperty('--rx',cur.rx+'deg');document.documentElement.style.setProperty('--rz',cur.rz+'deg');
-  $('#pool').style.transform=`translate(${((mx*30-15)*11.2).toFixed(1)}px,${((my*30-14)*6.6).toFixed(1)}px)`;
-  podTick();for(const k in OB){const r=OB[k].anc.getBoundingClientRect();const l=LB[k];l.style.transform=`translate(${r.left}px,${r.top}px) translate(-50%,0)`}
+let sway=0,lu=0,DIRTY_T=performance.now()+4000;const DIRTY=(ms=1000)=>{DIRTY_T=Math.max(DIRTY_T,performance.now()+ms)};addEventListener('resize',()=>DIRTY());
+function frame(now){tgt=goal();sway+=(((mx-.5)*-5)-sway)*.04;const ls=VS(),la=sway+Math.sin(now/2400)*.6;lu+=((focus?1:0)-lu)*.07;$('#lampw').style.transform=`translateY(${-lu*260*ls}px) rotate(${la}deg) scale(${ls})`;$('#cone').style.transform=`translateX(-50%) translateY(${-lu*260*ls}px) rotate(${la}deg) scale(${ls})`;$('#cone').style.opacity=1-lu*.75;if(window.__ls!==ls){window.__ls=ls;$('#cone').style.top=`calc((13vh + 76px) * ${ls})`}const k=focus?.075:.06;for(const p in cur)cur[p]+=(tgt[p]-cur[p])*k;
+  const cam=$('#cam');const ct=`rotateX(${cur.rx.toFixed(2)}deg) rotateZ(${cur.rz.toFixed(2)}deg) scale(${cur.s.toFixed(3)}) translate(${cur.tx.toFixed(1)}px,${cur.ty.toFixed(1)}px)`;let moved=false;if(ct!==cam.__t){cam.__t=ct;cam.style.transform=ct;moved=true;document.documentElement.style.setProperty('--rx',cur.rx.toFixed(2)+'deg');document.documentElement.style.setProperty('--rz',cur.rz.toFixed(2)+'deg')}
+  const pt=`translate(${((mx*30-15)*11.2).toFixed(1)}px,${((my*30-14)*6.6).toFixed(1)}px)`;if(pt!==window.__pt){window.__pt=pt;$('#pool').style.transform=pt}
+  if(moved||now<DIRTY_T){podTick();for(const k in OB){const r=OB[k].anc.getBoundingClientRect();const l=LB[k];l.style.transform=`translate(${r.left.toFixed(1)}px,${r.top.toFixed(1)}px) translate(-50%,0)`}}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
 /* ======================= klik / hover ======================= */
-function open(k){focus=k;document.body.classList.add('focus');document.querySelectorAll('.obj').forEach(o=>o.classList.toggle('on',o.dataset.k===k));POST({t:'open',k})}
-function close(silent){focus=null;document.body.classList.remove('focus');document.querySelectorAll('.obj').forEach(o=>o.classList.remove('on'));if(silent!==true)POST({t:'closed'})}
+function open(k){DIRTY(1500);focus=k;document.body.classList.add('focus');document.querySelectorAll('.obj').forEach(o=>o.classList.toggle('on',o.dataset.k===k));POST({t:'open',k})}
+function close(silent){DIRTY(1500);focus=null;document.body.classList.remove('focus');document.querySelectorAll('.obj').forEach(o=>o.classList.remove('on'));if(silent!==true)POST({t:'closed'})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&focus)close()});
 
 
@@ -583,7 +583,7 @@ const UI='.top,.panel,.ctrl,.hint';
 addEventListener('pointermove',e=>{overUI=!!(e.target.closest&&e.target.closest(UI))});
 function rectsOf(k){const o=OB[k].o;return [o,...o.querySelectorAll('.bb')].map(e=>e.getBoundingClientRect()).filter(r=>r.width>4&&r.height>4)}
 function pick(){if(overUI||mob())return null;const X=mx*innerWidth,Y=my*innerHeight;if(hovK&&(!force||force.k!==hovK)){const P=36;for(const r of rectsOf(hovK)){if(X>=r.left-P&&X<=r.right+P&&Y>=r.top-P&&Y<=r.bottom+P)return hovK}}let best=null,ba=1e12;for(const k in OB){for(const r of rectsOf(k)){if(X>=r.left&&X<=r.right&&Y>=r.top&&Y<=r.bottom){const a=r.width*r.height;if(a<ba){ba=a;best=k}}}}return best}
-function setHot(k){if(k===hovK)return;if(hovK){OB[hovK].o.classList.remove('hot');LB[hovK].classList.remove('hot');stopSfx(hovK)}hovK=k;document.body.classList.toggle('hov',!!k&&!(force&&force.k===k&&!picked));
+function setHot(k){if(k===hovK)return;DIRTY();if(hovK){OB[hovK].o.classList.remove('hot');LB[hovK].classList.remove('hot');stopSfx(hovK)}hovK=k;document.body.classList.toggle('hov',!!k&&!(force&&force.k===k&&!picked));
   if(k){OB[k].o.classList.add('hot');LB[k].classList.add('hot');sfx(k);if(k==='lestvica')countUp()}}
 let picked=null;
 function hoverTick(){picked=pick();const now=performance.now();if(force&&now>force.until)force=null;setHot(picked||(force?force.k:null));document.body.classList.toggle('hov',!!picked)}
@@ -618,7 +618,7 @@ function setCamp(c){if(!c)return;const T=c.towns||[];T.forEach((t,i)=>{const e=$
     w.appendChild(H('div','bub '+(t.state==='done'?'ok':t.state==='now'?'now':'lk'),`--d:${(.1+i*.15).toFixed(2)}s`,txt));z.appendChild(w);B.appendChild(z)})}
 function setIz(z){if(!z)return;$('#mDay').textContent=z.day;$('#mMon').textContent=MON[z.mon]||'';$('#mBub').innerHTML=z.bub;const d=LB.izziv&&LB.izziv.querySelector('.dot');if(d)d.style.display=z.open?'':'none'}
 function setVolH(v){SND.vol=v;if(SND.master)SND.master.gain.value=.9*Math.pow(Math.max(0,Math.min(100,v))/100,1.6)}
-function setData(d){if(!d)return;const now=new Date();$('#hDate').textContent=DNI[now.getDay()]+' · '+now.getDate()+'. '+MES[now.getMonth()];
+function setData(d){if(!d)return;DIRTY(1500);const now=new Date();$('#hDate').textContent=DNI[now.getDay()]+' · '+now.getDate()+'. '+MES[now.getMonth()];
   $('#hGreet').innerHTML='Živjo '+escH(d.name||'')+',<br>'+greetLine;
   for(const k in (d.sub||{}))if(LB[k]){LB[k].querySelector('.sub').textContent=d.sub[k];LB[k].querySelector('.lsub').textContent=d.sub[k]}
   setLB(d.top||[],d.me);setCamp(d.camp);setIz(d.izziv);if(d.vol!=null)setVolH(d.vol);if(d.hint===false)$('#hint').classList.add('gone');document.body.classList.add('ready')}
