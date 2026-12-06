@@ -553,9 +553,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&focus)close()});
 
 /* ======================= zvok ======================= */
 const SND={on:true,ready:false,ctx:null,buf:{},last:{}};
-const KS=['card-fan-1','chips-handle-1','chips-stack-2','card-slide-2','chip-lay-1','chips-stack-3','chips-collide-2','chips-stack-1','chips-stack-4','chips-stack-6','cards-pack-open-1','card-place-2'];
+const KS=['card-fan-1','chips-handle-1','chips-stack-2','card-slide-2','chip-lay-1','card-place-2'];
 function wavBuf(ab){const a=new Uint8Array(ab);const dv=new DataView(a.buffer);const sr=dv.getUint32(24,true);let p=12;while(p+8<=a.length){const id=String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]),sz=dv.getUint32(p+4,true);if(id==='data'){const n=Math.floor(Math.min(sz,a.length-p-8)/2),f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=dv.getInt16(p+8+i*2,true)/32768;const b=SND.ctx.createBuffer(1,n,sr);b.getChannelData(0).set(f);return b}p+=8+sz+(sz%2)}return null}
-function unlock(){if(SND.ready)return;try{SND.ctx=new (window.AudioContext||window.webkitAudioContext)();SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination);setVolH(SND.vol==null?70:SND.vol);SND.ready=true;KS.forEach((k)=>fetch('snd/k/'+k+'.mp3?v=1').then((r)=>r.ok?r.arrayBuffer():null).then((ab)=>{if(ab)SND.ctx.decodeAudioData(ab,(b)=>{SND.buf[k]=b},()=>{})}).catch(()=>{}))}catch(_){}}
+function unlock(){if(SND.ready)return;try{SND.ctx=new (window.AudioContext||window.webkitAudioContext)();SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination);setVolH(SND.vol==null?70:SND.vol);SND.ready=true;['pop','svist'].forEach((k)=>fetch('snd/'+k+'.wav?v=1').then((r)=>r.ok?r.arrayBuffer():null).then((ab)=>{if(ab)SND.buf[k]=wavBuf(ab)}).catch(()=>{}));KS.forEach((k)=>fetch('snd/k/'+k+'.mp3?v=1').then((r)=>r.ok?r.arrayBuffer():null).then((ab)=>{if(ab)SND.ctx.decodeAudioData(ab,(b)=>{SND.buf[k]=b},()=>{})}).catch(()=>{}))}catch(_){}}
 function out(){return SND.cur||SND.master}
 function smp(k,{rate=1,vol=1,at=0}={}){if(!SND.ready||!SND.on||!SND.buf[k])return;const c=SND.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=SND.buf[k];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(out());s.start(c.currentTime+at)}
 function tone(f,d,v,at=0,type='sine'){if(!SND.ready||!SND.on)return;const c=SND.ctx,t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(out());o.start(t);o.stop(t+d+.05)}
@@ -566,9 +566,9 @@ const SFX={
   igraj:()=>smp('card-fan-1',{vol:.9}),
   trgovina:()=>{smp('chips-handle-1',{vol:.8});smp('chips-stack-2',{vol:.6,at:.32})},
   kampanja:()=>{smp('card-slide-2',{vol:.7});smp('chip-lay-1',{vol:.6,at:.3})},
-  izziv:()=>{smp('chips-collide-2',{vol:.7});smp('chips-stack-3',{vol:.55,at:.22})},
-  lestvica:()=>{smp('chips-stack-1',{vol:.6});smp('chips-stack-4',{vol:.6,at:.13});smp('chips-stack-6',{vol:.7,at:.26})},
-  dnevnik:()=>smp('cards-pack-open-1',{vol:.8}),
+  izziv:()=>{smp('svist',{rate:1.25,vol:.3});chime(.35)},
+  lestvica:()=>{[0,.12,.24].forEach((d,i)=>smp('pop',{rate:1.2+i*.15,vol:.45,at:d}));chime(.3)},
+  dnevnik:()=>{noise(.28,.25,900,.9,0,4200);noise(.12,.12,2500,1.5,.2)},
   open:()=>smp('card-place-2',{vol:.85}),
 };
 function sfx(k){const n=performance.now();if(SND.last[k]&&n-SND.last[k]<350)return;SND.last[k]=n;if(!SND.ready||!SND.on||!SFX[k])return;stopSfx(k);const g=SND.ctx.createGain();g.connect(SND.master);SND.bus=SND.bus||{};SND.bus[k]=g;SND.cur=g;try{SFX[k]()}finally{SND.cur=null}}

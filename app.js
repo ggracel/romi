@@ -166,8 +166,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-b', from: '2026-12-06', chipDays: 7, dotDays: 30, items: [], slides: [
-  { k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo.', c: 'rgba(70,190,197,.30)', a: 'snd' },
-  { k: 'Nastavitve', t: 'Izberi svoj zvok', d: 'V Nastavitvah pod Zvoki kart si za vsak gib izbereš svoj zvok ali ga izklopiš. Z ▶ ga najprej poslušaš.', c: 'rgba(229,184,74,.28)', a: 'set' },
+  { k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo. Glasnost nastaviš v Nastavitvah.', c: 'rgba(70,190,197,.30)', a: 'snd' },
   { hub: 1, a: 'tbl', k: 'Novo', t: 'Nova prva stran', d: 'Na računalniku te zdaj pričaka miza v gostilni. Premikaj miško in pogled se zamakne, predmeti na mizi se odzovejo.', c: 'rgba(255,214,150,.30)' },
   { hub: 1, a: 'ics', k: 'Kako deluje', t: 'Vse je na mizi', d: 'Karte so Igraj, medalja je dnevni izziv, zemljevid je kampanja, cekini so trgovina, zvezek je dnevnik. Klikni predmet in odpre se.', c: 'rgba(70,190,197,.30)' },
   { hub: 1, a: 'pod', k: 'Lestvica', t: 'Najboljši trije na vidiku', d: 'Na stopničkah stojijo prvi trije z okvirji in točkami. Ko greš z miško nanje, vidiš še svoje mesto.', c: 'rgba(229,184,74,.30)' },
@@ -241,7 +240,7 @@ function scaleVars(el, pct) { if (!el) return; el.style.removeProperty('--cw'); 
 function applySizes() { document.body.style.setProperty('--zm', S.size.meld / 100); scaleVars($('.center'), S.size.pile); if (S.view && document.body.dataset.screen === 'game') fitHand(); }
 function renderSize() { ['hand', 'pile', 'meld'].forEach((k) => { $(`#mSize [data-v="${k}"]`).value = S.size[k]; $(`#mSize [data-o="${k}"]`).textContent = S.size[k] + ' %'; }); }
 function setSize(k, v) { S.size[k] = v; try { localStorage.setItem(SZ_KEY, JSON.stringify(S.size)); } catch (_) {} renderSize(); applySizes(); }
-function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); renderGs(); $('#mSize').hidden = false; }
+function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); $('#mSize').hidden = false; }
 document.body.style.setProperty('--zm', S.size.meld / 100);
 $('#bSize').onclick = openSize; $('#btnSize').onclick = openSize; $('#sizeX').onclick = () => ($('#mSize').hidden = true);
 $('#mSize').addEventListener('click', (e) => { if (e.target.id === 'mSize') $('#mSize').hidden = true; });
@@ -286,16 +285,18 @@ const GS_OPTS = (() => { const o = []; GS_GROUPS.forEach(([n, k, c]) => { o.push
   for (let i = 1; i <= 3; i++) o.push(['Žetoni', 'chip-lay-' + i, 'En žeton ' + i]); for (let i = 1; i <= 4; i++) o.push(['Žetoni', 'chips-collide-' + i, 'Trk žetonov ' + i]);
   o.push(['', 'off', 'Brez zvoka']); return o; })();
 const GS_ACT = [['select', 'Izbereš karto', 'card-place-4', .35], ['draw', 'Vlečeš s kupa', 'slide*', .8], ['take', 'Vzameš z odloženih', 'shove*', .8], ['lay', 'Položiš kombinacijo', 'card-fan-1', .85],
-  ['add', 'Dodaš k mizi', 'place*', .8], ['discard', 'Vržeš karto', 'card-place-1', .85], ['sort', 'Razvrstiš roko', 'card-fan-2', .6], ['deal', 'Deljenje nove runde', 'card-shuffle', .7],
+  ['add', 'Dodaš k mizi', 'place*', .8], ['discard', 'Vržeš karto', 'card-place-1', .85], ['sort', 'Razvrstiš roko', 'card-fan-2', .6], ['deal', 'Deljenje nove runde', 'riffle', .7],
   ['opp_draw', 'Soigralec vleče', 'slide*', .45], ['opp_lay', 'Soigralec položi', 'card-shove-3', .5], ['opp_dis', 'Soigralec vrže', 'place*', .5], ['coins', 'Cekini', 'chips-handle-1', .7]];
-const GS_KEY = 'romi-gsnd'; S.gsnd = {}; try { S.gsnd = JSON.parse(localStorage.getItem(GS_KEY) || '{}') || {}; } catch (_) { S.gsnd = {}; }
-const gsPick = (k) => { const a = GS_ACT.find((x) => x[0] === k); const v = S.gsnd[k]; return v && GS_OPTS.some((o) => o[1] === v) ? v : a ? a[2] : 'off'; };
+const GS_KEY = 'romi-gsnd'; S.gsnd = {}; try { localStorage.removeItem(GS_KEY); } catch (_) {}
+const gsPick = (k) => { const a = GS_ACT.find((x) => x[0] === k); return a ? a[2] : 'off'; };
 const GBUF = {}; const GLAST = {};
 function gsFile(id) { if (!id.endsWith('*')) return id; const g = GS_GROUPS.find((x) => x[1] + '*' === id); return 'card-' + g[1] + '-' + (1 + Math.floor(Math.random() * g[2])); }
 function gsLoad(f) { const c = audio(); if (!c) return Promise.resolve(null); if (!GBUF[f]) GBUF[f] = fetch('snd/k/' + f + '.mp3?v=1').then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => (ab ? new Promise((res) => c.decodeAudioData(ab, res, () => res(null))) : null)).catch(() => null); return GBUF[f]; }
 function gsPlay(f, gain, at = 0, force) { if (!S.vol || !f || f === 'off') return; const c = audio(); if (!c) return; gsLoad(f).then((b) => { if (!b || (c.state !== 'running' && !force)) return; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = .96 + Math.random() * .08; const g = c.createGain(); g.gain.value = gain * volGain(); s.connect(g); g.connect(c.destination); s.start(c.currentTime + at); }); }
-function gsnd(k, delayMs = 0) { const a = GS_ACT.find((x) => x[0] === k); if (!a) return; const now = performance.now() + delayMs; if (GLAST[k] && Math.abs(now - GLAST[k]) < 70) return; GLAST[k] = now; gsPlay(gsFile(gsPick(k)), a[3], delayMs / 1000); }
-function gsPreload() { GS_ACT.forEach((a) => { const p = gsPick(a[0]); if (p !== 'off') gsLoad(gsFile(p)); }); }
+function gsRiffle(gain) { if (!S.vol) return; const c = audio(); if (!c || c.state !== 'running') return; const n = Math.ceil(c.sampleRate * 0.02); let t = c.currentTime + 0.02;
+  for (let k = 0; k < 16; k++) { t += 0.017 + Math.random() * 0.012; const b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2600 + Math.random() * 900; const g = c.createGain(); g.gain.value = 0.22 * (1 - k / 32) * gain * volGain(); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); } }
+function gsnd(k, delayMs = 0) { const a = GS_ACT.find((x) => x[0] === k); if (!a) return; if (a[2] === 'riffle') { setTimeout(() => gsRiffle(a[3]), delayMs); return; } const now = performance.now() + delayMs; if (GLAST[k] && Math.abs(now - GLAST[k]) < 70) return; GLAST[k] = now; gsPlay(gsFile(gsPick(k)), a[3], delayMs / 1000); }
+function gsPreload() { GS_ACT.forEach((a) => { const p = gsPick(a[0]); if (p !== 'off' && p !== 'riffle') gsLoad(gsFile(p)); }); }
 ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { if (S.vol && !S.gsPre) { S.gsPre = true; setTimeout(gsPreload, 50); } }, { passive: true }));
 function renderGs() { const box = $('#gsList'); if (!box) return; const opt = (cur) => { let h = '', grp = null; GS_OPTS.forEach(([g, id, n]) => { if (g !== grp) { if (grp) h += '</optgroup>'; grp = g; h += g ? `<optgroup label="${g}">` : ''; } h += `<option value="${id}"${id === cur ? ' selected' : ''}>${n}</option>`; }); return h + (grp ? '</optgroup>' : ''); };
   box.innerHTML = GS_ACT.map(([k, n]) => `<div class="gs-row"><span>${n}</span><select data-gs="${k}" aria-label="${n}">${opt(gsPick(k))}</select><button data-gsp="${k}" aria-label="Poslušaj">▶</button></div>`).join('');
@@ -355,7 +356,7 @@ function hubSend(m) { if (HUB.f && HUB.ready) try { HUB.f.contentWindow.postMess
 function hubSync() {
   const on = hubOn(); document.body.classList.toggle('hubon', on);
   if (!on) { hubPanel(null); return; }
-  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=6'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
+  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=7'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
 }
 const HP = {
   igraj: { el: '#rooms', k: 'Igraj s prijatelji', h: 'Sedi za mizo', p: 'Pridruži se sobi ali odpri svojo. 2 do 4 igralci, igra se do 500 točk.' },

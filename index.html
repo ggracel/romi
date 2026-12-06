@@ -174,7 +174,6 @@
 <div class="modal msize" id="mSize" hidden><div class="modal-in"><div class="sz-h"><b>Nastavitve</b><button class="x-close" id="sizeX" aria-label="Zapri">×</button></div>
 <div class="sz-sec">Zvok</div><div class="sz-t">Glasnost zvokov <em id="volO">70 %</em></div><div class="sz-row sz-vol"><button class="sz-mut" id="volMut" aria-label="Izklopi zvok"></button><input type="range" min="0" max="100" step="5" id="volR"><span class="big">♪</span></div><p class="sz-hint">Velja za vse zvoke v igri in na prvi strani. Drugi tega ne vidijo.</p>
 <div class="sz-sec sz-sec2">Zvok, ko si na potezi</div><div class="sz-pre sz-snd"><button data-snd="dva">Dva tona</button><button data-snd="kaplja">Kaplja</button><button data-snd="trk">Trk po mizi</button><button data-snd="off">Brez zvoka</button></div><p class="sz-hint">Slišiš ga samo ti in samo, kadar igre nimaš odprte pred sabo.</p>
-<div class="sz-sec sz-sec2">Zvoki kart</div><p class="sz-hint">Za vsak gib si izberi zvok. ▶ ga zaigra.</p><div class="gs-list" id="gsList"></div><button class="gs-reset" id="gsReset">Nazaj na privzete</button>
 <div class="sz-sec sz-sec2">Velikost kart</div><div class="sz-pre"><button data-p="85">Manjše</button><button data-p="100">Običajno</button><button data-p="120">Večje</button></div>
 <div class="sz-sl"><div class="sz-t">Karte v roki <em data-o="hand">100 %</em></div><div class="sz-row"><span>A</span><input type="range" min="70" max="140" step="5" data-v="hand"><span class="big">A</span></div></div>
 <div class="sz-sl"><div class="sz-t">Kup in odložene <em data-o="pile">100 %</em></div><div class="sz-row"><span>A</span><input type="range" min="70" max="140" step="5" data-v="pile"><span class="big">A</span></div></div>
@@ -182,7 +181,7 @@
 <p class="small-note">Velja za to napravo, zato imaš lahko na telefonu druge velikosti kot na računalniku. Drugi igralci tega ne vidijo.</p></div></div>
 <div class="modal" id="mShop" hidden><div class="modal-in wide"><div class="shop-h"><div><span class="mono">Trgovina</span><h2>Videz, učinki in zvoki</h2></div><span class="coinchip cbig"><span class="coin">Q</span><b id="shopN">0</b></span><button class="x-close" id="shopX" aria-label="Zapri">×</button></div><p class="small-note">Cekine dobiš z igranjem: igre s prijatelji, dobre poteze, dnevna nagrada in dnevni izziv. Kar kupiš, vidiš samo ti.</p><p class="small-note shop-game" id="shopGame" hidden>Med igro lahko porabiš samo cekine, ki so bili na računu pred začetkom. Cekini iz te igre pridejo, ko se igra konča.</p><div class="shop" id="shopList"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-<script type="module" src="app.js?v=57"></script>
+<script type="module" src="app.js?v=58"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="zap" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"><animate attributeName="seed" values="1;9;4;12;7;2" dur=".5s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
 </body>
 </html>
