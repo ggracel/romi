@@ -1541,3 +1541,6 @@ body:not(.mob) .game .hand .card+.card{margin-left:var(--hov,-14px)}
 .lg-lnk:hover{color:var(--teal)}
 .lg-lnk:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:4px}
 .lg-card [hidden]{display:none!important}
+
+/* v67: na prijavi samo logotip foqs., brez napisa ROMI */
+.lg-card .wm{margin-bottom:20px}
