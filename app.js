@@ -994,7 +994,7 @@ const lookOf = (v, seat) => { const p = v.players[seat]; const mine = seat === v
 function applyLook(w) { const b = document.body.classList; ['back-gold', 'back-night', 'back-wine', 'back-markec', 'back-jozi', 'back-ember', 'back-darinka', 'back-krka', 'face-big', ...FELTS.map((f) => 't-' + f)].forEach((c) => b.remove(c)); b.toggle('felt-def', !(w && FELTS.includes(w.felt))); if (!w) return; if (w.back && w.back !== 'classic') b.add('back-' + w.back); if (w.face === 'big') b.add('face-big'); if (FELTS.includes(w.felt)) b.add('t-' + w.felt); }
 function setCoins(n, bump) { $('#coinN').textContent = n; $('#shopN').textContent = n; if (bump) { const c = $('#coinChip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
 /* osebno darilo: vrstica v romi_coin_tx z razlogom "gift" (cekini so že v mošnji), igralec enkrat vidi zahvalo */
-const GIFT_MOCK = { id: 'm1', amount: 200, meta: { title: 'Zdravo, Anžej', text: 'Hvala za vso pomoč pri posodobitvah Romija. Za zahvalo te čaka nekaj cekinov.' } };
+const GIFT_MOCK = { id: 'm1', amount: 200, meta: { title: 'Zdravo, Anžej', text: 'Hvala za pomoč pri posodobitvah.' } };
 function giftSeen() { const uid = S.user ? S.user.id : 'x'; let s = []; try { s = JSON.parse(localStorage.getItem('romi-gifts-' + uid) || '[]'); } catch (_) {} const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_gifts) || []; return [...new Set([...s, ...m].map(String))]; }
 async function giftCheck() { if (S.giftBusy || !S.user) return; let rows = [];
   if (MOCK) { if (!/[?&]gift=1/.test(location.search) || S.giftShown) return; rows = [GIFT_MOCK]; }
