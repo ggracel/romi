@@ -463,7 +463,7 @@ async function loadRooms() {
 async function enterLobby() {
   unwake(); document.body.classList.remove('menu-open'); show('lobby'); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
-  loadCamp().then(() => renderToday()); loadWallet();
+  loadCamp().then(() => renderToday()); loadWallet(); giftCheck();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
   if (r) return enterRoom(r);
   // dnevni izziv (zasebna soba) po osvežitvi strani: vrni se v igro
@@ -993,6 +993,22 @@ async function ensureLooks(ids) { const now = Date.now(); const need = [...new S
 const lookOf = (v, seat) => { const p = v.players[seat]; const mine = seat === v.me.seat && S.wallet; return { frame: mine ? S.wallet.frame : p.frame, fx: mine ? S.wallet.fx : p.fx, snd: mine ? S.wallet.snd : p.snd }; };
 function applyLook(w) { const b = document.body.classList; ['back-gold', 'back-night', 'back-wine', 'back-markec', 'back-jozi', 'back-ember', 'back-darinka', 'back-krka', 'face-big', ...FELTS.map((f) => 't-' + f)].forEach((c) => b.remove(c)); b.toggle('felt-def', !(w && FELTS.includes(w.felt))); if (!w) return; if (w.back && w.back !== 'classic') b.add('back-' + w.back); if (w.face === 'big') b.add('face-big'); if (FELTS.includes(w.felt)) b.add('t-' + w.felt); }
 function setCoins(n, bump) { $('#coinN').textContent = n; $('#shopN').textContent = n; if (bump) { const c = $('#coinChip'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } }
+/* osebno darilo: vrstica v romi_coin_tx z razlogom "gift" (cekini so že v mošnji), igralec enkrat vidi zahvalo */
+const GIFT_MOCK = { id: 'm1', amount: 200, meta: { title: 'Zdravo, Anžej', text: 'Hvala za vso pomoč pri posodobitvah Romija. Za zahvalo te čaka nekaj cekinov.' } };
+function giftSeen() { const uid = S.user ? S.user.id : 'x'; let s = []; try { s = JSON.parse(localStorage.getItem('romi-gifts-' + uid) || '[]'); } catch (_) {} const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_gifts) || []; return [...new Set([...s, ...m].map(String))]; }
+async function giftCheck() { if (S.giftBusy || !S.user) return; let rows = [];
+  if (MOCK) { if (!/[?&]gift=1/.test(location.search) || S.giftShown) return; rows = [GIFT_MOCK]; }
+  else { try { const { data } = await sb.from('romi_coin_tx').select('id,amount,meta').eq('reason', 'gift').order('id', { ascending: false }).limit(5); rows = data || []; } catch (_) { return; } }
+  const seen = giftSeen(); const g = rows.find((r) => !seen.includes(String(r.id))); if (!g) return; S.giftBusy = true; let tries = 0;
+  const wait = () => { if (document.body.dataset.screen !== 'lobby' || ++tries > 60) { S.giftBusy = false; return; } if ($('.news-modal') || [...$$('.modal')].some((m) => !m.hidden)) { setTimeout(wait, 1200); return; } giftShow(g); }; setTimeout(wait, 900); }
+function giftShow(g) { const m = g.meta || {}; const n = Math.max(0, +g.amount || 0); const e = document.createElement('div'); e.className = 'gift'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true');
+  e.innerHTML = `<div class="gift-in"><span class="gift-k">Darilo</span><div class="gift-cw"><div class="gift-coin">Q</div><div class="gift-spk">${Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('')}</div></div><h2>${esc(m.title || 'Zdravo')}</h2><p>${esc(m.text || '')}</p><div class="gift-amt"><b>+0</b><span>${n === 1 ? 'cekin' : n === 2 ? 'cekina' : n === 3 || n === 4 ? 'cekini' : 'cekinov'}</span></div><small class="gift-s">Cekini so že v tvoji mošnji.</small><div><button class="gift-b" type="button">Hvala</button></div></div>`;
+  document.body.appendChild(e); const b = e.querySelector('.gift-amt b'); gsnd('coins', 700);
+  if (RMOT) b.textContent = '+' + n; else { const t0 = performance.now() + 950, D = 900; const tick = (t) => { if (!e.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / D)); b.textContent = '+' + Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+  const close = () => { const uid = S.user ? S.user.id : 'x'; const s = [...new Set([...giftSeen(), String(g.id)])].slice(-30); try { localStorage.setItem('romi-gifts-' + uid, JSON.stringify(s)); } catch (_) {}
+    if (!MOCK && sb) { if (S.user && S.user.user_metadata) S.user.user_metadata.romi_gifts = s; sb.auth.updateUser({ data: { romi_gifts: s } }).catch(() => {}); }
+    S.giftShown = true; S.giftBusy = false; e.classList.add('out'); setTimeout(() => e.remove(), 240); loadWallet(); };
+  e.querySelector('.gift-b').onclick = close; e.addEventListener('click', (ev) => { if (ev.target === e) close(); }); setTimeout(() => { const bb = e.querySelector('.gift-b'); if (bb) bb.focus(); }, 1200); }
 async function loadWallet() {
   const r = await call({ action: 'wallet' }, { quiet: true }); if (!r || !r.wallet) return;
   // niz dnevnih nagrad: če včeraj nisi pobral, se začne spet pri 1. dnevu (enako kot na strežniku)
