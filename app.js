@@ -682,7 +682,7 @@ function render(prev) {
   $('#bAll').hidden = !(myTurn && v.phase === 'draw' && v.discardCount > 1); $('#bAllN').textContent = v.discardCount;
   document.body.classList.toggle('no-timer', !!v.noTimer);
   const hot = myTurn && v.phase === 'draw'; $('#pDeck').classList.toggle('hot', hot); $('#pDis').classList.toggle('hot', hot); document.body.classList.toggle('need-draw', hot && !v.paused);
-  requestAnimationFrame(bSpot);
+  requestAnimationFrame(() => { fitTable(); bSpot(); });
   const map = seatMap(); let anyAdd = false;
   $$('.zone').forEach((z) => { const seat = map[z.dataset.z]; if (seat === undefined) { z.hidden = true; return; } z.hidden = false; const p = v.players[seat];
     { const on = v.turn === seat && v.phase !== 'roundEnd'; z.classList.toggle('turn', on); z.classList.toggle('tnew', on && S.spotSeat !== seat); }
@@ -782,6 +782,10 @@ function bRipple(r, delay = 0) { if (RMOT || !r) return; setTimeout(() => { cons
   e.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .7 }, { transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => e.remove()); }, delay); }
 function bLast(seat) { const zm = seatMap(); const zk = Object.keys(zm).find((k) => zm[k] === seat); const z = zk && $(`.zone[data-z="${zk}"]`); if (!z) return; z.classList.remove('blast'); void z.offsetWidth; z.classList.add('blast'); setTimeout(() => z.classList.remove('blast'), 1600);
   if (!RMOT) { const v = document.createElement('i'); v.className = 'bvign'; document.body.appendChild(v); v.animate([{ opacity: 0 }, { opacity: .6 }, { opacity: 0 }], { duration: 1200 }).finished.then(() => v.remove()); } }
+/* miza se prilagodi oknu: če polja igralcev ali kupa ne gredo v mizo, se karte na mizi pomanjšajo (samo namizje) */
+function fitTable() { const t = $('.game .table'); if (!t) return; if (document.body.classList.contains('mob')) { t.style.removeProperty('--tf'); return; }
+  const over = () => { const tr = t.getBoundingClientRect(); const lim = tr.bottom - (parseFloat(getComputedStyle(t).paddingBottom) || 0) + 1; let mx = 0; $$('.zone:not([hidden]), .zone:not([hidden]) .zh, .zone:not([hidden]) .meld, .center, .center .pile', t).forEach((e) => { const b = e.getBoundingClientRect().bottom; if (b > mx) mx = b; }); return mx - lim; };
+  let f = 1; t.style.setProperty('--tf', '1'); for (let k = 0; k < 10 && over() > 0 && f > .5; k++) { f = Math.max(.5, f - .06); t.style.setProperty('--tf', f.toFixed(2)); } }
 /* luč na mizi sledi igralcu, ki je na potezi (samo namizje) */
 function bSpot() { const sp = $('#bSpot'); if (!sp) return; const v = S.view; const z = v && v.status === 'playing' && v.phase !== 'roundEnd' && !document.body.classList.contains('mob') ? $('.table .zone.turn') : null; const zh = z && z.querySelector('.zh'); const tb = $('.game .table');
   if (!zh || !tb) { sp.classList.remove('on'); S.spotSeat = null; return; }
