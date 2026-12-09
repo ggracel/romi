@@ -1668,3 +1668,13 @@ body:not(.mob) .game .me-st{padding:4px 8px 2px;min-height:18px}
 body:not(.mob) .game .acts .row{min-height:0}
 body:not(.mob) .game .acts .row:has(>.ring[hidden]) #bSort,body:not(.mob) .game .acts .ring[hidden]+#bSort{flex:1}
 @media (max-height:820px){body:not(.mob) .game .acts{row-gap:8px;column-gap:8px}}
+
+/* ================= v76: glave igralcev in širina mize (namizje) ================= */
+body:not(.mob) .zh .av,body:not(.mob) .zh .fan,body:not(.mob) .zh .ring{flex:none}
+body:not(.mob) .zh .nm{flex:1 1 auto;min-width:92px;overflow:hidden}
+body:not(.mob) .zh .nm,body:not(.mob) .zh .nm small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+body:not(.mob) .zh .ring{aspect-ratio:1}
+/* 3 igralci: zgoraj ni nikogar, zato stranska igralca dobita več prostora */
+body:not(.mob) .table:not(:has(.zone.z-top:not([hidden]))){grid-template-columns:minmax(260px,1.2fr) minmax(0,1fr) minmax(260px,1.2fr)}
+/* 2 igralca: ob straneh ni nikogar, sredina dobi skoraj vso širino */
+body:not(.mob) .table:not(:has(.zone.z-left:not([hidden]))):not(:has(.zone.z-right:not([hidden]))){grid-template-columns:minmax(0,.35fr) minmax(0,2.4fr) minmax(0,.35fr)}
