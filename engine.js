@@ -226,7 +226,8 @@ export const CAMPAIGN = {
 };
 // težavnost raste čez kampanjo: 1. poglavje stopnji 1-2 (šef 3), 2. poglavje 2-3, 3. poglavje 3-4, 4. poglavje 4
 const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4] };
-for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[l.ch] || [1, 4]; const top = l.boss ? Math.min(4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
+// nova poglavja (5, 6, ...) samodejno dobijo najvišjo stopnjo
+for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 4)]; const top = l.boss ? Math.min(4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
 export const BOT_LEVELS = { 1: 'začetnik', 2: 'rekreativec', 3: 'gostilniški mojster', 4: 'profesionalec' };
 // rezultat nivoja: zmaga = 1 zvezdica, zmaga za 50+ = 2, za 100+ = 3
 export function campaignResult(g) {
@@ -467,7 +468,6 @@ export function view(g, seat, now) {
   };
 }
 
-/* ===== bot: stopnje 1 (začetnik) do 4 (profesionalec); odigra eno potezo, če je minilo vsaj 1,2 s ===== */
 /* ===== bot: stopnje 1 (začetnik) do 4 (profesionalec); odigra eno potezo, če je minilo vsaj 1,2 s =====
    1: skoraj naključno · 2: vzame odloženo, ki mu paše, dodaja na mizo, zamenja jokerja
    3: + pobere cel kupček, ko mu to da kombinacije; ne vrže kart, ki jih pobiraš ti ali pašejo na mizo; jokerje hrani za konec
