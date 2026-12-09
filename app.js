@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=27';
+import * as E from './engine.js?v=28';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -735,7 +735,10 @@ function render(prev) {
   // predogled
   const pv = $('#prev');
   const lp = val3 ? layPick(cs) : null;
-  if (lp && lp.ops.length > 1) { pv.className = 'prev on pick';
+  const jLeft = (used) => { const rest = v.me.hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
+  const jEnd = myTurn && v.phase === 'play' && cs.length > 0 && ((cs.length === 1 && isJ(cs[0]) && v.me.hand.length === 1) || (val3 && jLeft(cs.map((c) => c.id))));
+  if (jEnd) { pv.className = 'prev on bad jend'; pv.innerHTML = '<span class="lab">Z dvojko ne moreš zaključiti</span><span class="dh">Obdrži karto, ki jo lahko vržeš</span>'; }
+  else if (lp && lp.ops.length > 1) { pv.className = 'prev on pick';
     pv.innerHTML = '<span class="lab">Položi kot</span>' + lp.ops.map((o) => `<button class="opt${o === lp.op ? ' on' : ''}" data-k="${o.key}">${optName(o)}<small>${optPts(o)}</small></button>`).join('');
     $$('.opt', pv).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); S.pick = b.dataset.k; S.pickSig = lp.sig; if (lp.ops.some((o) => o.key === 'set')) { S.layPref = b.dataset.k === 'set' ? 'set' : 'run'; try { localStorage.setItem('romi-laypref', S.layPref); } catch (_) {} } render(); }; });
     const on = pv.querySelector('.opt.on'); if (on && pv.scrollWidth > pv.clientWidth) pv.scrollLeft = on.offsetLeft - 60; }
@@ -746,11 +749,11 @@ function render(prev) {
   else if (myTurn && v.phase === 'play' && !cs.length && v.me.opened && v.melds.length) { pv.className = 'prev on tip'; pv.innerHTML = '<span class="dh">Izberi eno ali več kart, potem klikni kombinacijo, kamor pašejo</span>'; }
   else pv.className = 'prev';
   const keep = v.turnsInRound < v.playersCount ? 2 : 1;
-  const canLay = myTurn && v.phase === 'play' && val3 && v.me.hand.length - cs.length >= keep;
-  $('#bLay').disabled = !canLay; $('#bLay').title = myTurn && v.phase === 'play' && val3 && !canLay ? (keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti' : 'Eno karto obdrži, da jo na koncu vržeš') : '';
+  const canLay = myTurn && v.phase === 'play' && val3 && v.me.hand.length - cs.length >= keep && !jEnd;
+  $('#bLay').disabled = !canLay; $('#bLay').title = jEnd ? 'Z dvojko ne moreš zaključiti' : myTurn && v.phase === 'play' && val3 && !canLay ? (keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti' : 'Eno karto obdrži, da jo na koncu vržeš') : '';
   const onlyJ = v.me.hand.every((c) => isJ(c)); const lastCardBlocked = v.me.hand.length === 1 && v.turnsInRound < v.playersCount;
-  const canDis = myTurn && v.phase === 'play' && cs.length === 1 && (!isJ(cs[0]) || onlyJ) && !lastCardBlocked;
-  $('#bDis').disabled = !canDis; $('#bDis').title = cs.length === 1 && isJ(cs[0]) && !onlyJ ? 'Jokerja ne smeš vreči' : lastCardBlocked && cs.length === 1 ? 'V prvem krogu še ne moreš ven' : '';
+  const canDis = myTurn && v.phase === 'play' && cs.length === 1 && (!isJ(cs[0]) || onlyJ) && !lastCardBlocked && !jEnd;
+  $('#bDis').disabled = !canDis; $('#bDis').title = jEnd ? 'Z dvojko ne moreš zaključiti' : cs.length === 1 && isJ(cs[0]) && !onlyJ ? 'Jokerja ne smeš vreči' : lastCardBlocked && cs.length === 1 ? 'V prvem krogu še ne moreš ven' : '';
   { const pk = myTurn && v.phase === 'play'; if (pk && !S.shinePlay) ['#bLay', '#bDis'].forEach((s) => { const b = $(s); b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine'); }); S.shinePlay = pk; }
   [['s1', myTurn && v.phase === 'draw' ? 'on' : myTurn ? 'done' : ''], ['s2', myTurn && v.phase === 'play' ? 'on' : ''], ['s3', myTurn && v.phase === 'play' && cs.length === 1 ? 'on' : '']].forEach(([id, c]) => ($('#' + id).className = 'step ' + c));
   // pavza, konec, dnevnik
@@ -832,7 +835,8 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
   const r = await call({ action: 'draw', from }); if (!r) return;
   await anim;
   $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); } } }); }
-async function doLay() { const cs = selCards(); const lp = layPick(cs); if (!lp.op) return toast('Te karte ne gredo skupaj', 'bad');
+const jLeftH = (used) => { const rest = S.view.me.hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
+async function doLay() { const cs = selCards(); const lp = layPick(cs); if (!lp.op) return toast('Te karte ne gredo skupaj', 'bad'); if (jLeftH(cs.map((c) => c.id))) return toast('Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš', 'bad');
   const v = S.view; const ids = cs.map((c) => c.id); const wasOpen = !!v.me.opened;
   const froms = {}; cs.forEach((c) => { const el = $(`#hand .card[data-id="${CSS.escape(c.id)}"]`); if (el) froms[c.id] = rectOf(el); });
   // lokalno takoj (enako kot strežnik), animacija steče brez čakanja
@@ -843,7 +847,7 @@ async function doLay() { const cs = selCards(); const lp = layPick(cs); if (!lp.
 async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) return toast('Za dodajanje izberi eno karto'); if (!S.view.me.opened) return toast('Najprej se odpri: položi svojo kombinacijo', 'bad');
   const v = S.view; const card = cs[0]; const m = v.melds[mi]; if (!m) return;
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const f = el ? rectOf(el) : null;
-  const opt = addOptions(meldObj(m), card); if (!opt) return toast('Ta karta ne paše sem', 'bad');
+  const opt = addOptions(meldObj(m), card); if (!opt) return toast('Ta karta ne paše sem', 'bad'); if (opt.swap === undefined && jLeftH([card.id])) return toast('Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš', 'bad');
   let joker = null;
   if (opt.swap !== undefined) { const old = m.cards[opt.swap]; joker = old.c; m.cards[opt.swap] = { c: card.id, by: old.by, as: null }; v.me.hand = v.me.hand.filter((x) => x !== card.id); v.me.hand.push(joker); }
   else { const arr = side === 'lo' && opt.lo ? opt.lo.arr : side === 'hi' && opt.hi ? opt.hi.arr : opt.auto; m.cards = arr.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : v.me.seat, as: x.as }; }); v.me.hand = v.me.hand.filter((x) => x !== card.id); }
@@ -854,14 +858,14 @@ async function doAdd(mi, side) { const cs = selCards(); if (cs.length !== 1) ret
   gsnd('add', 330); play({ action: 'add', meld: mi, id: card.id, side }); }
 async function doAddMany(mi) { const cs = selCards(); const v = S.view; const m = v.melds[mi]; if (!m || cs.length < 2) return; if (!v.me.opened) return toast('Najprej se odpri: položi svojo kombinacijo', 'bad');
   const keep = v.turnsInRound < v.playersCount ? 2 : 1; if (v.me.hand.length - cs.length < keep) return toast(keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti' : 'Eno karto obdrži, da jo na koncu vržeš', 'bad');
-  const plan = addPlan(meldObj(m), cs); if (!plan) return toast('Te karte ne pašejo sem', 'bad');
+  const plan = addPlan(meldObj(m), cs); if (!plan) return toast('Te karte ne pašejo sem', 'bad'); if (jLeftH(cs.map((c) => c.id))) return toast('Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš', 'bad');
   const ids = cs.map((c) => c.id); const from = {}; ids.forEach((id) => { const el = $(`#hand .card[data-id="${CSS.escape(id)}"]`); if (el) from[id] = rectOf(el); });
   m.cards = plan.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : v.me.seat, as: x.as }; }); v.me.hand = v.me.hand.filter((x) => !ids.includes(x));
   S.sel.clear(); S.order = []; render();
   ids.forEach((id, k) => { const t = $(`.meld[data-mi="${mi}"] .card[data-id="${CSS.escape(id)}"]`); const f = from[id]; if (!t || !f) return; t.style.visibility = 'hidden'; fly(t, f, rectOf(t), { dur: 380, delay: k * 70, rot: -6 }).then(() => { t.style.visibility = ''; if (k === ids.length - 1) t.closest('.meld').animate([{ boxShadow: '0 0 0 0 rgba(70,190,197,.6)' }, { boxShadow: '0 0 0 14px rgba(70,190,197,0)' }], { duration: 500 }); }); });
   ids.forEach((_, k) => gsnd('add', 330 + k * 85)); play({ action: 'add', meld: mi, ids }); }
 async function doDiscard() { const cs = selCards(); if (cs.length !== 1) return toast('Izberi eno karto, ki jo vržeš');
-  const v = S.view; const card = cs[0];
+  const v = S.view; const card = cs[0]; if (isJ(card) && v.me.hand.length === 1) return toast('Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš', 'bad');
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const from = el ? rectOf(el) : null; const to = rectOf($('#disStack'));
   v.me.hand = v.me.hand.filter((x) => x !== card.id); v.disUnder = (v.discard || [])[0] || null; v.discard = [card.id]; v.discardCount++; v.phase = 'done'; S.sel.clear(); S.order = []; render();
   if (from) fly(cardEl(card), from, { x: to.x + 6, y: to.y - 6, w: from.w, h: from.h }, { rot: 12, dur: 360 }); gsnd('discard', 250); bRipple(to, 330);

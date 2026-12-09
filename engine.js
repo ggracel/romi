@@ -241,8 +241,8 @@ export function campaignResult(g) {
 export function findHint(g, seat) {
   const p = g.players[seat]; if (!p) return null;
   const keep = g.turnsInRound < g.players.length ? 2 : 1;
-  const L = findLay(p.hand, true, p.hand.length - keep); if (L) return { type: 'lay', ids: L.map((c) => c.id) };
-  if (p.opened && p.hand.length - 1 >= keep) for (const id of p.hand) for (let mi = 0; mi < g.melds.length; mi++) { if (addOptions(meldOf(g.melds[mi]), parse(id))) return { type: 'add', ids: [id], meld: mi }; }
+  let L = findLay(p.hand, true, p.hand.length - keep); if (L && jokerLeft(p.hand, L.map((c) => c.id))) L = findLay(p.hand, false, p.hand.length - keep); if (L && !jokerLeft(p.hand, L.map((c) => c.id))) return { type: 'lay', ids: L.map((c) => c.id) };
+  if (p.opened && p.hand.length - 1 >= keep) for (const id of p.hand) for (let mi = 0; mi < g.melds.length; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && (o.swap !== undefined || !jokerLeft(p.hand, [id]))) return { type: 'add', ids: [id], meld: mi }; }
   return null;
 }
 const meldOf = (m) => ({ cards: m.cards.map((x) => ({ c: parse(x.c), by: x.by, as: x.as })) });
@@ -298,6 +298,9 @@ function reshuffleIfEmpty(g) {
 }
 export function cur(g) { return g.players[g.turn]; }
 const err = (m) => { const e = new Error(m); e.user = true; throw e; };
+// z dvojko (jokerjem) ne moreš zaključiti: zadnja karta v roki ne sme ostati samo joker
+const JEND = 'Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš.';
+const jokerLeft = (hand, used) => { const rest = hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
 
 export function act(g, seat, a, now) {
   if (g.status !== 'playing') err('Igra je že končana.');
@@ -324,6 +327,7 @@ export function act(g, seat, a, now) {
       const op = (a.pick && ops.find((o) => o.key === a.pick)) || ops.find((o) => o.def) || ops[0]; const v = op.v;
       const keep = g.turnsInRound < g.players.length ? 2 : 1;
       if (p.hand.length - cs.length < keep) err(keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti.' : 'Eno karto obdrži, da jo na koncu vržeš.');
+      if (jokerLeft(p.hand, ids)) err(JEND);
       g.melds.push({ owner: seat, cards: op.arr.map((x) => ({ c: x.c.id, by: seat, as: x.as })) });
       ids.forEach(remove); p.opened = true; ev(p, 'lay'); if (v.type === 'run' && cs.length >= 5) ev(p, 'run5'); if (v.mode === 'set' && cs.length === 4) ev(p, 'set4'); g.log.push({ t: now, m: p.name + ' položi ' + v.label.charAt(0).toLowerCase() + v.label.slice(1) + '.' }); return;
     }
@@ -337,6 +341,7 @@ export function act(g, seat, a, now) {
         const plan = addPlan({ cards: m.cards.map((x) => ({ c: parse(x.c), by: x.by, as: x.as })) }, cs); if (!plan) err('Te karte ne pašejo sem.');
         const keepM = g.turnsInRound < g.players.length ? 2 : 1;
         if (p.hand.length - cs.length < keepM) err(keepM === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti.' : 'Eno karto obdrži, da jo na koncu vržeš.');
+        if (jokerLeft(p.hand, a.ids)) err(JEND);
         m.cards = plan.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : seat, as: x.as }; });
         a.ids.forEach(remove); if (m.owner !== seat) cs.forEach(() => ev(p, 'add'));
         const vv = meldKind({ cards: m.cards.map((x) => ({ c: parse(x.c), as: x.as })) }); if (vv && vv.mode === 'set' && m.cards.length === 4) ev(p, 'set4');
@@ -352,6 +357,7 @@ export function act(g, seat, a, now) {
       }
       const keepA = g.turnsInRound < g.players.length ? 2 : 1;
       if (p.hand.length - 1 < keepA) err(keepA === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti.' : 'Eno karto obdrži, da jo na koncu vržeš.');
+      if (jokerLeft(p.hand, [card.id])) err(JEND);
       const arr = a.side === 'lo' && opt.lo ? opt.lo.arr : a.side === 'hi' && opt.hi ? opt.hi.arr : opt.auto;
       m.cards = arr.map((x) => { const o = m.cards.find((y) => y.c === x.c.id); return { c: x.c.id, by: o ? o.by : seat, as: x.as }; });
       remove(card.id); if (m.owner !== seat) ev(p, 'add'); if (opt.test && opt.test.mode === 'set' && m.cards.length === 4) ev(p, 'set4'); g.log.push({ t: now, m: p.name + ' doda ' + card.id + ' na mizo.' }); return;
@@ -362,6 +368,7 @@ export function act(g, seat, a, now) {
       const onlyJokers = p.hand.every((c) => isJ(c));
       if (isJ(card) && !onlyJokers) err('Jokerja (dvojke) ne smeš vreči.');
       if (p.hand.length === 1 && g.turnsInRound < g.players.length) err('V prvem krogu še ne moreš ven.');
+      if (isJ(card) && p.hand.length === 1) err(JEND);
       remove(card.id); g.discard.push(card.id); g.dis = g.dis || {}; g.dis[seat] = [...(g.dis[seat] || []), card.id].slice(-8); g.log.push({ t: now, m: p.name + ' vrže karto.' });
       if (!p.hand.length) return endRound(g, seat, now);
       return nextTurn(g, now);
@@ -394,7 +401,7 @@ export function autoMove(g, now) {
   const pool = nonJ.length ? nonJ : p.hand;
   const cantFinish = p.hand.length === 1 && g.turnsInRound < g.players.length;
   const d = pool[Math.floor(Math.random() * pool.length)];
-  if (cantFinish) { g.log.push({ t: now, m: 'Čas je potekel: ' + p.name + ' preskoči potezo.' }); return nextTurn(g, now); }
+  if (cantFinish || (p.hand.length === 1 && isJ(d))) { g.log.push({ t: now, m: 'Čas je potekel: ' + p.name + ' preskoči potezo.' }); return nextTurn(g, now); }
   p.hand.splice(p.hand.indexOf(d), 1); g.discard.push(d);
   g.log.push({ t: now, m: 'Čas je potekel: ' + p.name + ' avtomatsko vrže karto.' });
   if (!p.hand.length) return endRound(g, g.turn, now);
@@ -506,15 +513,16 @@ export function botStep(g, now) {
       // 2) položi kombinacije (od stopnje 3 jokerje varčuje za konec)
       let L = findLay(p.hand, lvl < 3, p.hand.length - keep());
       if (!L && lvl >= 3 && p.hand.length <= 5) L = findLay(p.hand, true, p.hand.length - keep());
-      if (L) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); continue; }
+      if (L && jokerLeft(p.hand, L.map((c) => c.id))) L = findLay(p.hand, false, p.hand.length - keep());
+      if (L && !jokerLeft(p.hand, L.map((c) => c.id))) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); continue; }
       if (!p.opened) break;
       // 3) dodaj karte k obstoječim kombinacijam
       if (p.hand.length - 1 >= keep()) { const order = [...p.hand].sort((a, b) => (isJ(a) ? 1 : 0) - (isJ(b) ? 1 : 0));
         for (const id of order) { if (isJ(id) && lvl >= 3 && p.hand.length > 3) continue; for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap === undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
       if (!did) break;
     }
-    const cantFinish = p.hand.length === 1 && g.turnsInRound < g.players.length;
-    if (cantFinish) { g.log.push({ t: now, m: p.name + ' preskoči potezo (prvi krog).' }); nextTurn(g, now); return true; }
+    const cantFinish = p.hand.length === 1 && (g.turnsInRound < g.players.length || isJ(p.hand[0]));
+    if (cantFinish) { g.log.push({ t: now, m: p.name + ' preskoči potezo.' }); nextTurn(g, now); return true; }
     // 4) zavrzi
     const nonJ = p.hand.filter((c) => !isJ(c)); let pool = nonJ.length ? nonJ : [...p.hand];
     let pick;
