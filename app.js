@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=26';
+import * as E from './engine.js?v=27';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -696,7 +696,7 @@ function render(prev) {
   if (prev && prev.me && (v.me.coins || 0) > (prev.me.coins || 0)) { const k = Object.keys(v.me.ev || {}).find((x) => (v.me.ev[x] || 0) > ((prev.me.ev || {})[x] || 0)); coinPop(v.me.coins - (prev.me.coins || 0), k && E.COIN_EV[k] ? E.COIN_EV[k].label : 'Dobra poteza'); }
   $('#scores').innerHTML = v.players.map((p) => `<span class="chip"><i style="background:${COLORS[p.seat]}">${ini(p.name)}</i>${esc(p.name)} <em>${p.score}</em></span>`).join('');
   $('#deckN').innerHTML = `<b>${v.deckCount}</b><span>${v.deckCount === 1 ? 'karta' : v.deckCount === 2 ? 'karti' : v.deckCount < 5 && v.deckCount > 0 ? 'karte' : 'kart'}</span>`; $('#disN').textContent = v.discardCount + ' kart';
-  const ds = $('#disStack'); ds.innerHTML = ''; for (let k = 0; k < Math.min(2, v.discardCount - 1); k++) { const b = document.createElement('div'); b.className = 'card blank'; ds.appendChild(b); } v.discard.forEach((c) => ds.appendChild(cardEl(c))); if (!v.discardCount) ds.innerHTML = '<div class="dis-empty"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 12l6 6 6-6"/></svg></div>';
+  const ds = $('#disStack'); ds.innerHTML = ''; for (let k = 0; k < Math.min(2, v.discardCount - 1 - (v.disUnder ? 1 : 0)); k++) { const b = document.createElement('div'); b.className = 'card blank'; ds.appendChild(b); } if (v.disUnder && v.discardCount > 1) ds.appendChild(cardEl(v.disUnder)); v.discard.forEach((c) => ds.appendChild(cardEl(c))); if (!v.discardCount) ds.innerHTML = '<div class="dis-empty"><svg viewBox="0 0 24 24"><path d="M12 4v13M6 12l6 6 6-6"/></svg></div>';
   $('#bAll').hidden = !(myTurn && v.phase === 'draw' && v.discardCount > 1); $('#bAllN').textContent = v.discardCount;
   document.body.classList.toggle('no-timer', !!v.noTimer);
   const hot = myTurn && v.phase === 'draw'; $('#pDeck').classList.toggle('hot', hot); $('#pDis').classList.toggle('hot', hot); document.body.classList.toggle('need-draw', hot && !v.paused);
@@ -863,7 +863,7 @@ async function doAddMany(mi) { const cs = selCards(); const v = S.view; const m 
 async function doDiscard() { const cs = selCards(); if (cs.length !== 1) return toast('Izberi eno karto, ki jo vržeš');
   const v = S.view; const card = cs[0];
   const el = $(`#hand .card[data-id="${CSS.escape(card.id)}"]`); const from = el ? rectOf(el) : null; const to = rectOf($('#disStack'));
-  v.me.hand = v.me.hand.filter((x) => x !== card.id); v.discard = [card.id]; v.discardCount++; v.phase = 'done'; S.sel.clear(); S.order = []; render();
+  v.me.hand = v.me.hand.filter((x) => x !== card.id); v.disUnder = (v.discard || [])[0] || null; v.discard = [card.id]; v.discardCount++; v.phase = 'done'; S.sel.clear(); S.order = []; render();
   if (from) fly(cardEl(card), from, { x: to.x + 6, y: to.y - 6, w: from.w, h: from.h }, { rot: 12, dur: 360 }); gsnd('discard', 250); bRipple(to, 330);
   play({ action: 'discard', id: card.id }); }
 $('#pDeck').onclick = () => doDraw('deck'); $('#disStack').onclick = () => doDraw('top'); $('#bAll').onclick = () => doDraw('all');

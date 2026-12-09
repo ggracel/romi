@@ -1657,3 +1657,14 @@ body:not(.mob) .game .acts #bHint::before{display:none}
 .pause .pz-c{display:none}.pause.camp .pz-a{display:none}.pause.camp p.pz-c{display:block}.pause.camp span.pz-c{display:inline}
 .mob .sp-k,body.touch .sp-k{display:none}
 @media (hover:none){.sp-k{display:none}}
+
+/* ================= v74: urejena plošča z gumbi (namizje) ================= */
+body:not(.mob) .game .acts{row-gap:10px;column-gap:10px}
+body:not(.mob) .game .acts .btn::before{display:none}
+body:not(.mob) .game .acts .btn{justify-content:center;line-height:1}
+body:not(.mob) .game .acts .btn .bl{white-space:nowrap}
+body:not(.mob) .game .acts .btn kbd{line-height:1;margin-left:2px}
+body:not(.mob) .game .me-st{padding:4px 8px 2px;min-height:18px}
+body:not(.mob) .game .acts .row{min-height:0}
+body:not(.mob) .game .acts .row:has(>.ring[hidden]) #bSort,body:not(.mob) .game .acts .ring[hidden]+#bSort{flex:1}
+@media (max-height:820px){body:not(.mob) .game .acts{row-gap:8px;column-gap:8px}}

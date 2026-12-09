@@ -458,7 +458,7 @@ export function view(g, seat, now) {
   const me = g.players.find((p) => p.seat === seat);
   return {
     round: g.round, phase: g.phase, status: g.status, winner: g.winner, turn: g.turn, turnStarted: g.turnStarted, turnTime: g.turnTime, goal: g.goal,
-    paused: g.paused, now, deckCount: g.deck.length, discard: g.discard.slice(-1), discardCount: g.discard.length, drawnTop: g.drawnTop,
+    paused: g.paused, now, deckCount: g.deck.length, discard: g.discard.slice(-1), disUnder: g.discard.length > 1 ? g.discard[g.discard.length - 2] : null, discardCount: g.discard.length, drawnTop: g.drawnTop,
     melds: g.melds, rounds: g.rounds, roundEnd: g.roundEnd, roundStartedAt: g.roundStartedAt, log: g.log.slice(-12),
     turnsInRound: g.turnsInRound, playersCount: g.players.length,
     players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name, handCount: p.hand.length, opened: p.opened, score: p.score, ready: p.ready, bot: !!p.bot, lvl: p.bot ? p.lvl || 2 : null, left: !!p.left, away: !!p.away, idle: p.idle || 0, frame: p.frame || null, fx: p.fx || null, snd: p.snd || null })),
