@@ -1678,3 +1678,11 @@ body:not(.mob) .zh .ring{aspect-ratio:1}
 body:not(.mob) .table:not(:has(.zone.z-top:not([hidden]))){grid-template-columns:minmax(260px,1.2fr) minmax(0,1fr) minmax(260px,1.2fr)}
 /* 2 igralca: ob straneh ni nikogar, sredina dobi skoraj vso širino */
 body:not(.mob) .table:not(:has(.zone.z-left:not([hidden]))):not(:has(.zone.z-right:not([hidden]))){grid-template-columns:minmax(0,.35fr) minmax(0,2.4fr) minmax(0,.35fr)}
+/* ================= v77: manjša plošča z gumbi, več zraka do mize (namizje) ================= */
+body:not(.mob) .game .me{grid-template-columns:1fr 264px;padding-top:30px}
+body:not(.mob) .game .acts{padding:11px;row-gap:8px;column-gap:8px;border-radius:22px}
+body:not(.mob) .game .acts .btn{height:46px;border-radius:14px;font-size:14.5px}
+body:not(.mob) .game .acts .ring{width:46px!important;height:46px!important;font-size:13px}
+body:not(.mob) .game .me-st{padding:2px 6px 0}
+@media (max-height:820px){body:not(.mob) .game .me{padding-top:26px}body:not(.mob) .game .acts{padding:9px;row-gap:7px;column-gap:7px;border-radius:20px}body:not(.mob) .game .acts .btn{height:40px;border-radius:12px;font-size:14px}body:not(.mob) .game .acts .ring{width:40px!important;height:40px!important;font-size:12px}}
+@media (max-height:700px){body:not(.mob) .game .me{padding-top:16px}}
