@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=24';
+import * as E from './engine.js?v=25';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -14,7 +14,7 @@ const red = (s) => s === '♥' || s === '♦';
 const S = { user: null, rooms: [], room: null, players: [], view: null, sel: new Set(), order: [], sort: 'rank', offset: 0, handOrder: [], busy: false, lastLogLen: 0, prevTurn: null, prevRound: 0 };
 
 /* ================= transport ================= */
-let sb = null, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth;
+let sb = null, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth, beacon = () => {};
 if (!MOCK) {
   if (!window.supabase) { document.body.dataset.screen = 'login'; document.querySelector('[data-view="login"]').hidden = false; document.getElementById('lgErr').textContent = 'Prijava se ni naložila. Osveži stran.'; throw new Error('supabase-js manjka'); }
   // Brez navigator.locks: ko je hub odprt v drugem zavihku, zaklep lahko zadrži romi in getSession vrne prazno.
@@ -30,6 +30,8 @@ if (!MOCK) {
     return s ? s.access_token : null;
   }
   async function post(body, tok) { const r = await fetch(SB_URL + '/functions/v1/romi?forceFunctionRegion=eu-west-1', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({ error: 'Strežnik se ne odziva. Poskusi še enkrat.' })); return { r, j }; }
+  // klic, ki preživi zaprtje zavihka (keepalive), brez čakanja na odgovor
+  beacon = (body) => { const tok = memSession && memSession.access_token; if (!tok) return; try { fetch(SB_URL + '/functions/v1/romi?forceFunctionRegion=eu-west-1', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (_) {} };
   api = async (body) => {
     let tok = await token(false);
     if (!tok) { needLogin(); throw new Error('Prijava je potekla, prijavi se znova.'); }
@@ -159,10 +161,24 @@ function cardEl(c, cls = '', as = null) {
 }
 function backEl() { const e = document.createElement('div'); e.className = 'card back'; e.innerHTML = '<i class="q"></i>'; return e; }
 const RVH = (c) => (E.RV(c) === 1 ? 14 : E.RV(c)); // As je najvišji
-function sortHand(h, mode) { const key = mode === 'rank' ? (c) => RVH(c) * 10 + E.SUITS.indexOf(c.s) : (c) => E.SUITS.indexOf(c.s) * 20 + RVH(c); return [...h].sort((a, b) => key(a) - key(b)); }
+/* "kar paše skupaj": najprej cele kombinacije (nizi, seti), potem pari in sosedi, potem jokerji, na koncu ostale po vrednosti */
+function groupSort(h) { const J = h.filter((c) => E.isJ(c)), N = h.filter((c) => !E.isJ(c)); const cand = [];
+  for (const s of E.SUITS) { const xs = N.filter((c) => c.s === s).sort((a, b) => RVH(a) - RVH(b)); let run = []; for (const c of xs) { if (run.length && RVH(c) === RVH(run[run.length - 1]) + 1) run.push(c); else { if (run.length >= 3) cand.push(run); run = [c]; } } if (run.length >= 3) cand.push(run); }
+  for (const r of E.RANKS) { const xs = N.filter((c) => c.r === r); const u = xs.filter((c, i) => xs.findIndex((d) => d.s === c.s) === i); if (u.length >= 3) cand.push(u.slice(0, 4)); }
+  cand.sort((a, b) => b.length - a.length); const used = new Set(), out = [];
+  for (const g of cand) if (g.every((c) => !used.has(c.id))) { g.forEach((c) => used.add(c.id)); out.push(...g); }
+  let rest = N.filter((c) => !used.has(c.id)).sort((a, b) => RVH(a) - RVH(b) || E.SUITS.indexOf(a.s) - E.SUITS.indexOf(b.s)); const pairs = [];
+  // pari: najprej ista vrednost, potem sosedi iste barve, potem razmik ena karta
+  const cp = []; rest.forEach((c, i) => rest.slice(i + 1).forEach((d) => { const sc = d.r === c.r ? 3 : d.s === c.s && Math.abs(RVH(d) - RVH(c)) === 1 ? 2 : d.s === c.s && Math.abs(RVH(d) - RVH(c)) === 2 ? 1 : 0; if (sc) cp.push([sc, c, d]); }));
+  cp.sort((x, y) => y[0] - x[0]); for (const [, c, d] of cp) if (!used.has(c.id) && !used.has(d.id)) { used.add(c.id); used.add(d.id); pairs.push(...(RVH(c) <= RVH(d) ? [c, d] : [d, c])); }
+  rest = rest.filter((c) => !used.has(c.id)); return [...out, ...pairs, ...J, ...rest]; }
+function sortHand(h, mode) { if (mode === 'group') return groupSort(h); const key = mode === 'rank' ? (c) => RVH(c) * 10 + E.SUITS.indexOf(c.s) : (c) => E.SUITS.indexOf(c.s) * 20 + RVH(c); return [...h].sort((a, b) => key(a) - key(b)); }
 /* vrstni red kart v roki: uporabnik ga lahko premika z miško; nove karte gredo na konec */
 function handOrdered(hand) {
-  const ids = hand.map((c) => c.id); S.handOrder = (S.handOrder || []).filter((id) => ids.includes(id));
+  const ids = hand.map((c) => c.id);
+  // samodejno razvrščanje: ko se roka spremeni (vlečeš, položiš), se karte uredijo po izbranem načinu
+  if (S.sortAuto) { const key = [...ids].sort().join(','); if (key !== S.sortKey) { S.sortKey = key; S.handOrder = sortHand(hand, S.sort).map((c) => c.id); } }
+  S.handOrder = (S.handOrder || []).filter((id) => ids.includes(id));
   for (const id of ids) if (!S.handOrder.includes(id)) S.handOrder.push(id);
   return S.handOrder.map((id) => hand.find((c) => c.id === id));
 }
@@ -179,8 +195,10 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
 /* ================= novosti ob posodobitvi =================
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
-const NEWS = { id: '2026-12-d', from: '2026-12-06', chipDays: 7, dotDays: 30, items: [], slides: [
-  { desk: 1, a: 'tbl', k: 'Novo', t: 'Luč sledi potezi', d: 'Topla luč na mizi zdrsne k igralcu, ki je na vrsti, njegovo ime pa zasveti. Roka in gumbi spodaj so dobili novo stekleno podobo.', c: 'rgba(255,214,150,.30)' },
+const NEWS = { id: '2026-12-e', from: '2026-12-09', chipDays: 7, dotDays: 30, items: [], slides: [
+  { a: 'ics', k: 'Novo', t: 'Karte razvrstiš po svoje', d: 'Klikni Razvrsti in izberi: po vrednosti, po barvi ali kar paše skupaj. Če vklopiš Samodejno, se karte uredijo same ob vsaki novi karti.', c: 'rgba(70,190,197,.30)' },
+  { a: 'tbl', k: 'Kampanja', t: 'Kampanjo lahko ustaviš', d: 'V kampanji je zdaj gumb Pavza: čas stoji, boti čakajo. Namig pa potrebuje dva klika, da ga ne porabiš po nesreči.', c: 'rgba(255,214,150,.30)' },
+  { desk: 1, lit: 1, a: 'tbl', k: 'Novo', t: 'Luč sledi potezi', d: 'Topla luč na mizi zdrsne k igralcu, ki je na vrsti, njegovo ime pa zasveti. Roka in gumbi spodaj so dobili novo stekleno podobo.', c: 'rgba(255,214,150,.30)' },
   { desk: 1, tbl: 1, a: 'tbl', k: 'Novo', t: 'Nova igralna miza', d: 'Zelena miza pod lučjo. Ob velikih trenutkih se čez mizo izpiše napis: tvoja poteza, odprtje, joker in zmaga runde.', c: 'rgba(255,214,150,.30)' },
   { snd: 1, k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo. Glasnost nastaviš v Nastavitvah.', c: 'rgba(70,190,197,.30)', a: 'snd' },
   { hub: 1, a: 'tbl', k: 'Novo', t: 'Nova prva stran', d: 'Na računalniku te zdaj pričaka miza v gostilni. Premikaj miško in pogled se zamakne, predmeti na mizi se odzovejo.', c: 'rgba(255,214,150,.30)' },
@@ -192,9 +210,9 @@ function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id 
   try { s = JSON.parse(localStorage.getItem('romi-news-' + uid) || 'null'); } catch (_) {}
   const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_news) || null;
   if (m && m.id === NEWS.id) s = { card: !!(m.card || (s && s.card)), f: { ...(m.f || {}), ...((s && s.f) || {}) } };
-  if (s && s.card && ['2026-12-a', '2026-12-b', '2026-12-c'].includes(s.id)) S.sawHub = true; if (s && s.card && ['2026-12-b', '2026-12-c'].includes(s.id)) S.sawSnd = true; if (s && s.card && s.id === '2026-12-c') S.sawTbl = true;
+  if (s && s.card && ['2026-12-a', '2026-12-b', '2026-12-c', '2026-12-d'].includes(s.id)) S.sawHub = true; if (s && s.card && ['2026-12-b', '2026-12-c', '2026-12-d'].includes(s.id)) S.sawSnd = true; if (s && s.card && ['2026-12-c', '2026-12-d'].includes(s.id)) S.sawTbl = true; if (s && s.card && s.id === '2026-12-d') S.sawLit = true;
   if (!s || s.id && s.id !== NEWS.id) s = { card: false, f: {} }; s.id = NEWS.id; S.news = s; return s; }
-const newsSlides = () => { newsSeen(); return NEWS.slides.filter((x) => (!x.hub || (hubOn() && !S.sawHub)) && (!x.desk || hubOn()) && (!x.snd || !S.sawSnd) && (!x.tbl || !S.sawTbl)); };
+const newsSlides = () => { newsSeen(); return NEWS.slides.filter((x) => (!x.hub || (hubOn() && !S.sawHub)) && (!x.desk || hubOn()) && (!x.snd || !S.sawSnd) && (!x.tbl || !S.sawTbl) && (!x.lit || !S.sawLit)); };
 let nSaveT; function newsSave() { const s = S.news; const uid = S.user ? S.user.id : 'x'; try { localStorage.setItem('romi-news-' + uid, JSON.stringify(s)); } catch (_) {}
   clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, card: s.card, f: s.f } } }).catch(() => {}); }, 800); }
 function newsActive(days) { const now = Date.now(); if (now < nFrom || now > nFrom + days * NDAY) return false; const c = S.user && S.user.created_at ? new Date(S.user.created_at).getTime() : 0; return !(c && c > nFrom); }
@@ -736,6 +754,9 @@ function render(prev) {
   { const pk = myTurn && v.phase === 'play'; if (pk && !S.shinePlay) ['#bLay', '#bDis'].forEach((s) => { const b = $(s); b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine'); }); S.shinePlay = pk; }
   [['s1', myTurn && v.phase === 'draw' ? 'on' : myTurn ? 'done' : ''], ['s2', myTurn && v.phase === 'play' ? 'on' : ''], ['s3', myTurn && v.phase === 'play' && cs.length === 1 ? 'on' : '']].forEach(([id, c]) => ($('#' + id).className = 'step ' + c));
   // pavza, konec, dnevnik
+  // kampanja: pavza je na voljo tudi tu (igraš sam proti botom); zapreš zavihek med pavzo = igra se konča
+  if (v.campaign) { $('#bPause').hidden = false; $('#bResume').hidden = false; }
+  $('#pause').classList.toggle('camp', !!v.campaign);
   $('#pause').hidden = !v.paused; $('#bPause').textContent = v.paused ? 'Nadaljuj' : 'Pavza';
   if (v.status === 'finished') { renderAward(v); }
   $('#finNext').hidden = true; $('#finStars').innerHTML = ''; $('#finBack').textContent = v.campaign ? 'Na zemljevid' : 'Nazaj na sobe';
@@ -788,7 +809,7 @@ function mobMe() { const v = S.view; const on = !!(v && v.turn === v.me.seat && 
   const zs = $('.zones'), me = $('.zone.z-me'); if (!zs || !me || zs.scrollHeight <= zs.clientHeight + 2) return; const a = zs.getBoundingClientRect(), b = me.getBoundingClientRect();
   if (b.bottom > a.bottom || b.top < a.top) zs.scrollTo({ top: zs.scrollTop + (b.bottom > a.bottom ? b.bottom - a.bottom + 8 : b.top - a.top - 8), behavior: RMOT ? 'auto' : 'smooth' }); }
 function fitTable() { const t = $('.game .table'); if (!t) return; if (document.body.classList.contains('mob')) { t.style.removeProperty('--tf'); return; }
-  const over = () => { const tr = t.getBoundingClientRect(); const lim = tr.bottom - (parseFloat(getComputedStyle(t).paddingBottom) || 0) + 1; let mx = 0; $$('.zone:not([hidden]), .zone:not([hidden]) .zh, .zone:not([hidden]) .meld, .center, .center .pile', t).forEach((e) => { const b = e.getBoundingClientRect().bottom; if (b > mx) mx = b; }); return mx - lim; };
+  const over = () => { const tr = t.getBoundingClientRect(); const lim = tr.bottom - (parseFloat(getComputedStyle(t).paddingBottom) || 0) + 1; let mx = 0; $$('.zone:not([hidden]) > *, .zone:not([hidden]) .meld, .center .pile', t).forEach((e) => { const b = e.getBoundingClientRect().bottom; if (b > mx) mx = b; }); return mx - lim; };
   // začne pri trenutni velikosti: najprej poskusi malo večje (če je prostor), potem po potrebi manjše; vse v istem okvirju, brez utripanja
   const set = (x) => t.style.setProperty('--tf', x.toFixed(2)); let f = parseFloat(t.style.getPropertyValue('--tf')) || 1;
   while (f < 1) { const up = Math.min(1, f + .06); set(up); if (over() > 0) { set(f); break; } f = up; }
@@ -848,7 +869,20 @@ async function doDiscard() { const cs = selCards(); if (cs.length !== 1) return 
 $('#pDeck').onclick = () => doDraw('deck'); $('#disStack').onclick = () => doDraw('top'); $('#bAll').onclick = () => doDraw('all');
 $$('#pDis .split button').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); doDraw(b.dataset.from); }));
 $('#bLay').onclick = doLay; $('#bDis').onclick = doDiscard;
-$('#bSort').onclick = () => { S.sort = S.sort === 'rank' ? 'suit' : 'rank'; applySort(S.sort); toast(S.sort === 'rank' ? 'Razvrščeno po vrednosti' : 'Razvrščeno po barvi'); };
+/* razvrščanje: gumb odpre izbiro načina in stikalo za samodejno razvrščanje; R razvrsti enkrat po izbranem načinu */
+const SORT_KEY = 'romi-sort'; const SORT_NAME = { rank: 'po vrednosti', suit: 'po barvi', group: 'kar paše skupaj' };
+try { const o = JSON.parse(localStorage.getItem(SORT_KEY) || 'null'); if (o && SORT_NAME[o.mode]) { S.sort = o.mode; S.sortAuto = !!o.auto; } } catch (_) {}
+function sortSave() { try { localStorage.setItem(SORT_KEY, JSON.stringify({ mode: S.sort, auto: !!S.sortAuto })); } catch (_) {} sortUI(); }
+function sortUI() { const b = $('#bSort'); if (!b) return; b.classList.toggle('auto', !!S.sortAuto); b.setAttribute('aria-expanded', !$('#sortPop').hidden); const sv = b.querySelector('.sv'); if (sv) sv.textContent = S.sortAuto ? 'samodejno' : '';
+  $$('#sortPop [data-sm]').forEach((x) => x.classList.toggle('on', x.dataset.sm === S.sort)); const sw = $('#spAuto'); sw.classList.toggle('on', !!S.sortAuto); sw.setAttribute('aria-checked', !!S.sortAuto); }
+function sortPop(open) { const p = $('#sortPop'); p.hidden = open === undefined ? !p.hidden : !open; sortUI(); }
+$('#bSort').onclick = (e) => { e.stopPropagation(); sortPop(); };
+$$('#sortPop [data-sm]').forEach((x) => (x.onclick = (e) => { e.stopPropagation(); S.sort = x.dataset.sm; S.sortKey = ''; applySort(S.sort); sortSave(); toast('Razvrščeno ' + SORT_NAME[S.sort]); }));
+$('#spAuto').onclick = (e) => { e.stopPropagation(); S.sortAuto = !S.sortAuto; S.sortKey = ''; if (S.sortAuto) applySort(S.sort); sortSave(); toast(S.sortAuto ? 'Karte se razvrščajo samodejno, ' + SORT_NAME[S.sort] : 'Samodejno razvrščanje izklopljeno'); };
+$('#sortPop').onclick = (e) => e.stopPropagation();
+document.addEventListener('click', () => { const p = $('#sortPop'); if (p && !p.hidden) sortPop(false); });
+sortUI();
+addEventListener('pagehide', () => { const v = S.view; if (!MOCK && v && v.campaign && v.paused && v.status === 'playing' && document.body.dataset.screen === 'game') beacon({ action: 'quit', room_id: S.room && S.room.id }); });
 $('#bPause').onclick = () => call({ action: S.view?.paused ? 'resume' : 'pause' }); $('#bResume').onclick = () => call({ action: 'resume' });
 $('#bEnd').onclick = () => { if (confirm('Boš res končal igro za vse?')) call({ action: 'end' }); };
 $('#bLog').onclick = () => showLog(false);
@@ -856,7 +890,7 @@ $('#bQuit').onclick = async () => { if (!confirm('Res greš? Namesto tebe do kon
 $('#logClose').onclick = () => { $('#log').hidden = true; };
 $('#finBack').onclick = () => { const camp = S.view && S.view.campaign; $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; if (camp) { loadWallet(); openCampaign(); } else enterLobby(); };
 $('#finNext').onclick = () => { const n = +$('#finNext').dataset.lv; $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; S.campSel = n; loadWallet(); startCampaign(n); };
-document.addEventListener('keydown', (e) => { if (document.body.dataset.screen !== 'game' || e.target.tagName === 'INPUT') return; if (e.key === 'r' || e.key === 'R') $('#bSort').click(); if (e.key === 'Enter' && !$('#bLay').disabled) doLay(); if ((e.key === 'd' || e.key === 'D') && !$('#bDis').disabled) doDiscard(); if (e.key === 'Escape') { S.sel.clear(); S.order = []; render(); } });
+document.addEventListener('keydown', (e) => { if (document.body.dataset.screen !== 'game' || e.target.tagName === 'INPUT') return; if (e.key === 'r' || e.key === 'R') { S.sortKey = ''; applySort(S.sort); } if (e.key === 'Enter' && !$('#bLay').disabled) doLay(); if ((e.key === 'd' || e.key === 'D') && !$('#bDis').disabled) doDiscard(); if (e.key === 'Escape') { sortPop(false); S.sel.clear(); S.order = []; render(); } });
 
 /* ================= dnevnik ================= */
 function showLog(auto) {
@@ -1127,7 +1161,9 @@ async function startCampaign(n) {
   unsubscribeRoom(); S.room = r.room; S.players = []; S.lastCamp = n; if (!MOCK) subscribeRoom(r.room.id, () => refreshRoom()); startGame();
 }
 $('#campBack').onclick = () => enterLobby();
-$('#bHint').onclick = async () => { const r = await call({ action: 'hint' }); if (!r) return; if (!r.hint) return toast('Ni očitne poteze. Izberi karto, ki jo vržeš.');
+// prvi klik namig samo pripravi (3 s), šele drugi ga porabi: tako ga mimogrede ne klikneš
+let hintArmT; function hintArm(on) { const b = $('#bHint'); clearTimeout(hintArmT); b.classList.toggle('arm', on); const hl = b.querySelector('.hl'); if (hl) hl.textContent = on ? 'Potrdi namig' : 'Namig'; if (on) hintArmT = setTimeout(() => hintArm(false), 3000); }
+$('#bHint').onclick = async () => { if (!$('#bHint').classList.contains('arm')) { hintArm(true); return; } hintArm(false); const r = await call({ action: 'hint' }); if (!r) return; if (!r.hint) return toast('Ni očitne poteze. Izberi karto, ki jo vržeš.');
   S.sel = new Set(r.hint.ids); S.order = [...r.hint.ids]; render(); if (S.wallet) S.wallet.coins -= 20;
   if (r.hint.type === 'add') { const t = $(`.meld[data-mi="${r.hint.meld}"]`); if (t) t.animate([{ boxShadow: '0 0 0 0 rgba(240,195,90,.8)' }, { boxShadow: '0 0 0 16px rgba(240,195,90,0)' }], { duration: 900, iterations: 2 }); toast('Namig: dodaj izbrano karto k označeni kombinaciji', 'ok'); }
   else toast('Namig: označene karte gredo skupaj, klikni Položi', 'ok'); };

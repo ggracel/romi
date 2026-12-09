@@ -1606,3 +1606,54 @@ body:not(.mob) .game .table .zone.z-me .tag{display:none!important}
 .mob .acts .hintb .hl{display:block;font-size:12.5px;font-weight:700}
 .mob .acts .hintb .coin{width:12px;height:12px;font-size:7px;display:inline-grid;vertical-align:-2px;margin-right:2px}
 .hintb .hp{display:inline-flex;align-items:center;gap:6px}.mob .acts .hintb .hp{gap:3px;font-size:11px}
+
+
+/* ================= v72: razvrščanje kot meni, Namig stran od glavnih gumbov ================= */
+.game .me{position:relative}
+#bSort{gap:8px}
+#bSort .sdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);transition:background .25s,box-shadow .25s}
+#bSort.auto .sdot{background:#46BEC5;box-shadow:0 0 0 3px rgba(70,190,197,.22),0 0 10px rgba(70,190,197,.7)}
+#bSort .sv{font:600 10.5px var(--mono);letter-spacing:.08em;color:#46BEC5;text-transform:uppercase}
+#bSort .sv:empty{display:none}
+#bSort .chev{opacity:.7;transition:transform .25s}
+#bSort[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.mob #bSort .sv{display:none}
+.sortpop{position:absolute;right:24px;bottom:calc(100% - 6px);z-index:40;width:300px;padding:14px;border-radius:20px;text-align:left;
+  background:linear-gradient(180deg,rgba(40,48,46,.97),rgba(22,26,25,.98));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px rgba(0,0,0,.55);
+  transform-origin:85% 100%;animation:spIn .28s cubic-bezier(.22,1,.36,1)}
+@keyframes spIn{from{opacity:0;transform:translateY(8px) scale(.96)}}
+.sortpop[hidden]{display:none}
+.sp-h{font:700 15px var(--poppins);margin:0 2px 10px;color:#f4f2f2}
+.sp-l,.sp-k{font:600 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.45);margin:12px 2px 6px}
+.sp-k{margin:12px 2px 0;letter-spacing:.08em;text-transform:none;font-size:11px}
+.sp-k kbd{font:700 10px var(--mono);padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14)}
+.sp-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#f4f2f2;cursor:pointer;text-align:left}
+.sp-sw b{display:block;font:600 14px var(--inter)}.sp-sw small{display:block;font-size:11.5px;color:rgba(255,255,255,.55);margin-top:2px}
+.sp-sw i{position:relative;flex:0 0 auto;width:40px;height:23px;border-radius:99px;background:rgba(255,255,255,.16);transition:background .25s}
+.sp-sw i::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.sp-sw.on i{background:#46BEC5}.sp-sw.on i::after{transform:translateX(17px)}
+.sp-o{display:grid;gap:6px}
+.sp-o button{display:flex;flex-direction:column;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#f4f2f2;cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
+.sp-o button b{font:600 13.5px var(--inter)}.sp-o button small{font-size:11.5px;color:rgba(255,255,255,.5);margin-top:1px}
+.sp-o button:hover{border-color:rgba(255,255,255,.25)}
+.sp-o button.on{border-color:rgba(70,190,197,.7);background:rgba(70,190,197,.12)}.sp-o button.on b{color:#7fdfe4}
+.sp-sw:focus-visible,.sp-o button:focus-visible{outline:2px solid #46BEC5;outline-offset:2px}
+.mob .sortpop{right:12px;left:12px;width:auto;max-width:360px;margin-left:auto;bottom:calc(100% + 6px)}
+.mob.land .sortpop{left:auto;width:300px;bottom:auto;top:52px;position:fixed;right:12px;max-height:calc(100dvh - 60px);overflow:auto}
+@media (prefers-reduced-motion:reduce){.sortpop{animation:none}}
+/* Namig: ločen od Položi in Vrzi (prej si ga mimogrede kliknil), prvi klik ga samo pripravi, drugi ga porabi */
+/* namizje: Namig ne doda vrstice v ploščo (miza ostane večja), stoji levo zgoraj ob plošči, daleč od Položi in Vrzi */
+body:not(.mob) .game .acts .row:has(>#bHint),body:not(.mob) .game .acts:has(#bHint:not([hidden])) .row:has(>#bHint){position:absolute;right:calc(100% + 14px);top:0;width:auto;grid-column:auto}
+body:not(.mob) .game .acts #bHint .hl{white-space:nowrap}
+body:not(.mob) .game .acts:has(#bHint:not([hidden])) .row:has(>#bDis){grid-column:1/-1}
+body:not(.mob) .game .acts:has(#bHint:not([hidden])) #bDis kbd,body:not(.mob) .game .acts:has(#bHint:not([hidden])) #bDis .dsk{display:inline}
+body:not(.mob) .game .acts #bHint{height:38px;padding:0 14px;border-radius:13px;font-size:13px;color:#f6d98b;border-color:rgba(240,195,90,.35);background:linear-gradient(180deg,rgba(240,195,90,.1),rgba(240,195,90,.03))}
+body:not(.mob) .game .acts #bHint::before{display:none}
+.mob .acts .ring{order:-2}.mob .acts #bHint{order:-1}
+.hintb.arm{border-color:#f0c35a!important;background:rgba(240,195,90,.22)!important;color:#fff3c4!important;animation:harm 1s ease-in-out infinite}
+@keyframes harm{50%{box-shadow:0 0 0 4px rgba(240,195,90,.25)}}
+@media (prefers-reduced-motion:reduce){.hintb.arm{animation:none}}
+/* v72: pavza v kampanji */
+.pause .pz-c{display:none}.pause.camp .pz-a{display:none}.pause.camp p.pz-c{display:block}.pause.camp span.pz-c{display:inline}
+.mob .sp-k,body.touch .sp-k{display:none}
+@media (hover:none){.sp-k{display:none}}

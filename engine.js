@@ -224,6 +224,9 @@ export const CAMPAIGN = {
     { n: 40, ch: 4, title: 'Šef: mlinar Florjan', bots: [['Florjan', 4], ['Vinko', 4]], goal: 200, coins: 300, boss: 'šef', unlock: ['back_krka', 'frame_wave'] },
   ],
 };
+// težavnost raste čez kampanjo: 1. poglavje stopnji 1-2 (šef 3), 2. poglavje 2-3, 3. poglavje 3-4, 4. poglavje 4
+const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4] };
+for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[l.ch] || [1, 4]; const top = l.boss ? Math.min(4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
 export const BOT_LEVELS = { 1: 'začetnik', 2: 'rekreativec', 3: 'gostilniški mojster', 4: 'profesionalec' };
 // rezultat nivoja: zmaga = 1 zvezdica, zmaga za 50+ = 2, za 100+ = 3
 export function campaignResult(g) {
@@ -358,7 +361,7 @@ export function act(g, seat, a, now) {
       const onlyJokers = p.hand.every((c) => isJ(c));
       if (isJ(card) && !onlyJokers) err('Jokerja (dvojke) ne smeš vreči.');
       if (p.hand.length === 1 && g.turnsInRound < g.players.length) err('V prvem krogu še ne moreš ven.');
-      remove(card.id); g.discard.push(card.id); g.log.push({ t: now, m: p.name + ' vrže karto.' });
+      remove(card.id); g.discard.push(card.id); g.dis = g.dis || {}; g.dis[seat] = [...(g.dis[seat] || []), card.id].slice(-8); g.log.push({ t: now, m: p.name + ' vrže karto.' });
       if (!p.hand.length) return endRound(g, seat, now);
       return nextTurn(g, now);
     }
@@ -465,28 +468,46 @@ export function view(g, seat, now) {
 }
 
 /* ===== bot: stopnje 1 (začetnik) do 4 (profesionalec); odigra eno potezo, če je minilo vsaj 1,2 s ===== */
+/* ===== bot: stopnje 1 (začetnik) do 4 (profesionalec); odigra eno potezo, če je minilo vsaj 1,2 s =====
+   1: skoraj naključno · 2: vzame odloženo, ki mu paše, dodaja na mizo, zamenja jokerja
+   3: + pobere cel kupček, ko mu to da kombinacije; ne vrže kart, ki jih pobiraš ti ali pašejo na mizo; jokerje hrani za konec
+   4: + šteje videne karte (miza, odložene, tvoji meti) in vrže karte, ki tebi ne koristijo, sam pa hrani tiste, ki imajo še možnosti */
+// koliko kart lahko položi iz te roke (zaporedno iskanje kombinacij)
+function layCount(ids, allowJ, keep) { let h = [...ids], n = 0; for (let k = 0; k < 6; k++) { const L = findLay(h, allowJ, h.length - keep); if (!L) break; n += L.length; const used = L.map((c) => c.id); h = h.filter((x) => !used.includes(x)); } return n; }
+// partnerji karte: ista vrednost druge barve, ista barva +-1 in +-2
+function partners(id) { const c = parse(id); if (isJ(id)) return []; const out = []; for (const s of SUITS) if (s !== c.s) out.push(c.r + s); const v = RVH(c); for (const d of [-2, -1, 1, 2]) { const x = v + d; if (x < 3 || x > 14) continue; out.push(RANKS[(x === 14 ? 1 : x) - 1] + c.s); } return out; }
 export function botStep(g, now) {
   if (g.status !== 'playing' || g.phase === 'roundEnd' || g.paused) return false;
   const p = cur(g); if (!p.bot || now - g.turnStarted < 1200) return false;
   const lvl = p.lvl || 2; const seat = g.turn;
   const keep = () => (g.turnsInRound < g.players.length ? 2 : 1);
+  const fitsTable = (id) => !isJ(id) && g.melds.some((m) => { const o = addOptions(meldOf(m), parse(id)); return o && o.swap === undefined; });
+  const humans = g.players.filter((x) => x.seat !== seat && !x.bot);
+  const took = humans.flatMap((x) => (g.took || {})[x.seat] || []).map(parse);
+  const helpsHuman = (id) => { const c = parse(id); return took.some((t) => t.r === c.r || (t.s === c.s && Math.abs(RVH(t) - RVH(c)) <= 2)); };
   try {
     if (g.phase === 'draw') {
-      const top = g.discard[g.discard.length - 1];
-      let takeTop = false;
-      if (lvl >= 2 && top && !isJ(top)) { const L = findLay([...p.hand, top], lvl < 3, p.hand.length + 1 - keep()); takeTop = !!(L && L.some((c) => c.id === top)); }
-      act(g, seat, { type: 'draw', from: takeTop ? 'top' : 'deck' }, now);
+      const top = g.discard[g.discard.length - 1]; let from = 'deck';
+      if (lvl >= 2 && top && !isJ(top)) { const L = findLay([...p.hand, top], lvl < 3, p.hand.length + 1 - keep()); if (L && L.some((c) => c.id === top)) from = 'top'; }
+      if (lvl >= 3 && from === 'deck' && top && !isJ(top) && p.opened && fitsTable(top)) from = 'top';
+      // cel kupček: samo če iz njega položi vsaj 3 karte več, kot bi jih sicer, in mu ne ostane preveč kart v roki
+      if (lvl >= 3 && g.discard.length >= 2) {
+        const aj = lvl < 3; const base = layCount(p.hand, aj, keep()); const all = layCount([...p.hand, ...g.discard], aj, keep());
+        const gain = all - base, stuck = g.discard.length - gain; const danger = g.players.some((x) => x.seat !== seat && !x.left && x.hand.length <= 2);
+        if (gain >= 3 && stuck <= 2 && !(danger && stuck > 1)) from = 'all';
+      }
+      act(g, seat, { type: 'draw', from }, now);
     }
-    for (let guard = 0; guard < 12; guard++) {
+    for (let guard = 0; guard < 14; guard++) {
       let did = false;
-      // 1) položi kombinacije (mojster jokerje varčuje za konec)
+      // 1) zamenjaj jokerja na mizi (od stopnje 2 naprej): joker gre v roko in pomaga pri polaganju
+      if (p.opened && lvl >= 2) { for (const id of p.hand.filter((c) => !isJ(c))) { for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap !== undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
+      if (did) continue;
+      // 2) položi kombinacije (od stopnje 3 jokerje varčuje za konec)
       let L = findLay(p.hand, lvl < 3, p.hand.length - keep());
       if (!L && lvl >= 3 && p.hand.length <= 5) L = findLay(p.hand, true, p.hand.length - keep());
-      if (L) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); did = true; continue; }
+      if (L) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); continue; }
       if (!p.opened) break;
-      // 2) zamenjaj jokerja na mizi (mojster in profesionalec)
-      if (lvl >= 3) for (const id of p.hand.filter((c) => !isJ(c))) { for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap !== undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; }
-      if (did) continue;
       // 3) dodaj karte k obstoječim kombinacijam
       if (p.hand.length - 1 >= keep()) { const order = [...p.hand].sort((a, b) => (isJ(a) ? 1 : 0) - (isJ(b) ? 1 : 0));
         for (const id of order) { if (isJ(id) && lvl >= 3 && p.hand.length > 3) continue; for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap === undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
@@ -494,18 +515,21 @@ export function botStep(g, now) {
     }
     const cantFinish = p.hand.length === 1 && g.turnsInRound < g.players.length;
     if (cantFinish) { g.log.push({ t: now, m: p.name + ' preskoči potezo (prvi krog).' }); nextTurn(g, now); return true; }
-    // 4) zavrzi: začetnik naključno, ostali najmanj uporabno in najdražjo; profesionalec ne podarja kart
+    // 4) zavrzi
     const nonJ = p.hand.filter((c) => !isJ(c)); let pool = nonJ.length ? nonJ : [...p.hand];
     let pick;
     if (lvl <= 1) pick = pool[Math.floor(Math.random() * pool.length)];
-    else {
-      if (lvl >= 4) {
-        const fitsTable = (id) => g.melds.some((m) => addOptions(meldOf(m), parse(id)));
-        const took = Object.entries(g.took || {}).filter(([st]) => +st !== seat && !g.players[+st].bot).flatMap(([, v]) => v).map(parse);
-        const helpsHuman = (id) => { const c = parse(id); return took.some((t) => t.r === c.r || (t.s === c.s && Math.abs(RVH(t) - RVH(c)) <= 2)); };
-        const safe = pool.filter((id) => !fitsTable(id) && !helpsHuman(id)); if (safe.length) pool = safe;
-      }
+    else if (lvl <= 3) {
+      if (lvl >= 3) { const safe = pool.filter((id) => !fitsTable(id) && !helpsHuman(id)); if (safe.length) pool = safe; }
       pick = [...pool].sort((a, b) => useful(a, p.hand) - useful(b, p.hand) || val(parse(b)) - val(parse(a)))[0];
+    } else {
+      // profesionalec: videne karte (miza, odložene, lastna roka) niso več na voljo; tvoji meti povedo, česa ne zbiraš
+      const seen = new Set([...g.melds.flatMap((m) => m.cards.map((x) => x.c)), ...g.discard, ...p.hand]);
+      const hDis = humans.flatMap((x) => (g.dis || {})[x.seat] || []).map(parse);
+      const score = (id) => { const ps = partners(id); const inHand = ps.filter((x) => p.hand.includes(x)).length; const live = ps.filter((x) => !seen.has(x)).length;
+        const c = parse(id); const coldForHuman = hDis.some((t) => t.r === c.r || (t.s === c.s && Math.abs(RVH(t) - RVH(c)) <= 1));
+        return inHand * 3 + live * .35 + (fitsTable(id) ? 6 : 0) + (helpsHuman(id) ? 5 : 0) - (coldForHuman ? 2 : 0) - val(c) * .25; };
+      pick = [...pool].sort((a, b) => score(a) - score(b))[0];
     }
     act(g, seat, { type: 'discard', id: pick }, now);
   } catch (e) { g.log.push({ t: now, m: p.name + ' odigra samodejno.' }); autoMove(g, now); }
