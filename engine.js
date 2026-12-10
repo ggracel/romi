@@ -301,11 +301,17 @@ const err = (m) => { const e = new Error(m); e.user = true; throw e; };
 // z dvojko (jokerjem) ne moreš zaključiti: zadnja karta v roki ne sme ostati samo joker
 const JEND = 'Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš.';
 const jokerLeft = (hand, used) => { const rest = hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
-// zamenjava dvojke: ko imaš v roki največ eno navadno karto in vsaj eno dvojko, lahko enkrat na potezo dvojko vrneš v kup (kup se premeša) in vlečeš novo karto
+// zamenjava dvojke: v roki same dvojke, ali dvojka in ena karta, ko dvojke ne moreš dodati na mizo; enkrat na potezo dvojka gre v kup (kup se premeša), vlečeš novo karto
 export function canJSwap(g, seat) {
   const p = g.players[seat]; if (!p || g.status !== 'playing' || g.phase !== 'play' || g.turn !== seat || g.paused) return false;
   if (g.jSwapKey === g.round + ':' + g.turnsInRound) return false;
-  return p.hand.some(isJ) && p.hand.filter((c) => !isJ(c)).length <= 1 && (g.deck.length + Math.max(0, g.discard.length - 1)) > 0;
+  const jk = p.hand.filter(isJ), nat = p.hand.filter((c) => !isJ(c));
+  if (!jk.length || nat.length > 1 || !(g.deck.length + Math.max(0, g.discard.length - 1))) return false;
+  if (!nat.length) return true;
+  // dvojka in ena karta: zamenjava samo, če dvojke ne more dodati na mizo (ni odprt, prvi krog ali ni prostora)
+  const keep = g.turnsInRound < g.players.length ? 2 : 1;
+  const canPlace = p.opened && p.hand.length - 1 >= keep && g.melds.some((m) => { const o = addOptions(meldOf(m), parse(jk[0])); return o && o.swap === undefined; });
+  return !canPlace;
 }
 
 export function act(g, seat, a, now) {
