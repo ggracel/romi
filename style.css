@@ -1686,3 +1686,22 @@ body:not(.mob) .game .acts .ring{width:46px!important;height:46px!important;font
 body:not(.mob) .game .me-st{padding:2px 6px 0}
 @media (max-height:820px){body:not(.mob) .game .me{padding-top:26px}body:not(.mob) .game .acts{padding:9px;row-gap:7px;column-gap:7px;border-radius:20px}body:not(.mob) .game .acts .btn{height:40px;border-radius:12px;font-size:14px}body:not(.mob) .game .acts .ring{width:40px!important;height:40px!important;font-size:12px}}
 @media (max-height:700px){body:not(.mob) .game .me{padding-top:16px}}
+
+/* ================= v78: zamenjaj dvojko ================= */
+.jswap{position:absolute;left:50%;top:-86px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border-radius:20px;cursor:pointer;white-space:nowrap;
+  font:inherit;color:#0a2a2c;border:1px solid rgba(190,250,252,.8);background:linear-gradient(180deg,#8fe9ee,#3fb3ba);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(70,190,197,.18),0 14px 34px rgba(70,190,197,.35),0 10px 24px rgba(0,0,0,.45);animation:jsGlow 2.2s ease-in-out infinite}
+.jswap[hidden]{display:none}
+.jswap .js-ic{display:grid;place-items:center;width:38px;height:52px;border-radius:7px;background:linear-gradient(160deg,#f3fbfb,#cfeff1);color:#1f8f96;font:800 24px/1 var(--poppins);box-shadow:0 0 0 1px rgba(10,42,44,.25),0 4px 10px rgba(0,0,0,.25);transform:rotate(-6deg)}
+.jswap .js-t{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
+.jswap b{font:800 17px/1.05 var(--poppins);letter-spacing:.01em}
+.jswap small{font:600 11.5px/1.2 var(--sans,inherit);color:rgba(10,42,44,.72)}
+.jswap:hover{filter:brightness(1.06)}.jswap:active{transform:translateX(-50%) scale(.97)}
+.jswap.pop{animation:jsPop .55s cubic-bezier(.34,1.56,.64,1),jsGlow 2.2s ease-in-out .55s infinite}
+@keyframes jsPop{from{opacity:0;transform:translateX(-50%) translateY(14px) scale(.8)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes jsGlow{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 4px rgba(70,190,197,.18),0 14px 34px rgba(70,190,197,.35),0 10px 24px rgba(0,0,0,.45)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 8px rgba(70,190,197,.12),0 14px 40px rgba(70,190,197,.55),0 10px 24px rgba(0,0,0,.45)}}
+.hand-wrap.js-on .prev{opacity:0!important;pointer-events:none}
+#pDeck .stack.shuffling{visibility:hidden}
+.mob .jswap{top:-54px;padding:8px 14px 8px 10px;gap:10px;border-radius:16px}
+.mob .jswap .js-ic{width:28px;height:38px;font-size:18px}.mob .jswap b{font-size:14.5px}.mob .jswap small{display:none}
+@media (prefers-reduced-motion:reduce){.jswap,.jswap.pop{animation:none}}

@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=28';
+import * as E from './engine.js?v=29';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -623,6 +623,9 @@ function animDraws(prev, v) {
     if (m) { const Z = zoneFor(m[1]); if (!Z || !Z.dst) return; const deck = /s kupa/.test(m[2]); m[3] = m[3] || m[4]; const src = deck ? $('#pDeck .stack') : $('#disStack'); if (!src) return;
       const fr = rectOf(src); const cw = fr.w || 60, ch = fr.h || 86; const tr = rectOf(Z.dst); const to = { x: tr.x + tr.w / 2 - cw * .2, y: tr.y + tr.h / 2 - ch * .2, w: cw * .4, h: ch * .4 };
       const node = m[3] ? cardEl(m[3]) : backEl(); if (node.dataset) delete node.dataset.id; fly(node, { x: fr.x, y: fr.y, w: cw, h: ch }, to, { dur: 520, delay: t, rot: -8 }); gsnd('opp_draw', t); t += 480; return; }
+    const js = l.m.match(/^(.+?) zamenja dvojko in premeša kup\.$/);
+    if (js) { const Z = zoneFor(js[1]); const deck = $('#pDeck .stack'); if (Z && Z.dst && deck) { const dr = rectOf(deck), fr = rectOf(Z.dst); const sm = { x: fr.x + fr.w / 2 - dr.w * .2, y: fr.y + fr.h / 2 - dr.h * .2, w: dr.w * .4, h: dr.h * .4 }; const t0 = t;
+        fly(backEl(), sm, dr, { dur: 460, delay: t0, rot: 10 }); shuffleFx(t0 + 460).then(() => fly(backEl(), dr, sm, { dur: 460, rot: -8 })); t += 1900; } return; }
     if (/ (je položil|je dodal|je s .+ zamenjal|položi|doda|zamenja jokerja)/.test(l.m)) { const pn = (l.m.match(/^(.+?) (?:je )?(?:položil|položi|dodal|doda|zamenja|je s )/) || [])[1]; const pp = pn && v.players.find((x) => x.name === pn); const opening = pp && prev.players[pp.seat] && !prev.players[pp.seat].opened && pp.opened; if (!(opening && OSND.includes(lookOf(v, pp.seat).snd))) gsnd('opp_lay', t); t += 200; return; }
     m = l.m.match(/^(?:Čas je potekel, app je za |Čas je potekel: )?(.+?) (?:je |avtomatsko )?(?:zavrgel|vrže) karto\.$/);
     if (m && j === lastDis && !takenAfter && v.discard && v.discard.length) { const Z = zoneFor(m[1]); const ds = $('#disStack'); if (!Z || !Z.dst || !ds) return;
@@ -732,6 +735,7 @@ function render(prev) {
   h.innerHTML = ''; handOrdered(v.me.hand.map(parse)).forEach((c) => { const e = cardEl(c, S.sel.has(c.id) ? 'sel' : ''); const o = document.createElement('span'); o.className = 'ord'; o.textContent = S.order.indexOf(c.id) + 1; e.appendChild(o); e.onclick = () => toggleSel(c.id); h.appendChild(e); });
   scaleVars($('.center'), S.size.pile); fitHand(); newsDots(); fireAttach($('#game') || document); syncAnims();
   flipHand(before, prev);
+  if (S.jsBusy && S.jsBefore) $$('#hand .card').forEach((e) => { if (!S.jsBefore.has(e.dataset.id)) e.style.visibility = 'hidden'; });
   // predogled
   const pv = $('#prev');
   const lp = val3 ? layPick(cs) : null;
@@ -754,6 +758,7 @@ function render(prev) {
   const onlyJ = v.me.hand.every((c) => isJ(c)); const lastCardBlocked = v.me.hand.length === 1 && v.turnsInRound < v.playersCount;
   const canDis = myTurn && v.phase === 'play' && cs.length === 1 && (!isJ(cs[0]) || onlyJ) && !lastCardBlocked && !jEnd;
   $('#bDis').disabled = !canDis; $('#bDis').title = jEnd ? 'Z dvojko ne moreš zaključiti' : cs.length === 1 && isJ(cs[0]) && !onlyJ ? 'Jokerja ne smeš vreči' : lastCardBlocked && cs.length === 1 ? 'V prvem krogu še ne moreš ven' : '';
+  { const js = !!(myTurn && v.phase === 'play' && v.me.canJSwap && !S.jsBusy); const b = $('#bJSwap'); if (js && b.hidden) { b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } else if (!js) b.hidden = true; $('.hand-wrap').classList.toggle('js-on', js); }
   { const pk = myTurn && v.phase === 'play'; if (pk && !S.shinePlay) ['#bLay', '#bDis'].forEach((s) => { const b = $(s); b.classList.remove('shine'); void b.offsetWidth; b.classList.add('shine'); }); S.shinePlay = pk; }
   [['s1', myTurn && v.phase === 'draw' ? 'on' : myTurn ? 'done' : ''], ['s2', myTurn && v.phase === 'play' ? 'on' : ''], ['s3', myTurn && v.phase === 'play' && cs.length === 1 ? 'on' : '']].forEach(([id, c]) => ($('#' + id).className = 'step ' + c));
   // pavza, konec, dnevnik
@@ -835,6 +840,29 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
   const r = await call({ action: 'draw', from }); if (!r) return;
   await anim;
   $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); } } }); }
+/* mešanje kupa: hrbti kart se razdelijo na dva kupčka in se prepletejo nazaj */
+function shuffleFx(delay = 0) { const st = $('#pDeck .stack'); if (!st) return Promise.resolve(); const r = rectOf(st); if (RMOT) return new Promise((ok) => setTimeout(ok, delay + 300));
+  return new Promise((ok) => setTimeout(() => { const box = document.createElement('div'); box.className = 'shuf-fx'; box.style.cssText = `position:fixed;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;z-index:80;pointer-events:none`;
+    const n = 8; const cs = []; for (let i = 0; i < n; i++) { const c = backEl(); c.style.cssText = `position:absolute;inset:0;width:100%;height:100%;margin:0`; box.appendChild(c); cs.push(c); }
+    document.body.appendChild(box); gsnd('deal'); st.classList.add('shuffling');
+    const anims = cs.map((c, i) => { const side = i % 2 ? 1 : -1; const k = Math.floor(i / 2); return c.animate([
+      { transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${side * r.w * .62}px,${-6 - k * 2}px) rotate(${side * 9}deg)`, offset: .3 },
+      { transform: `translate(${side * r.w * .62}px,${-6 - k * 2}px) rotate(${side * 9}deg)`, offset: .45 }, { transform: `translate(${side * r.w * .08}px,${-k * 3}px) rotate(${side * 2}deg)`, offset: .75 }, { transform: 'translate(0,0) rotate(0)' }],
+      { duration: 760, delay: (i % 2 ? 30 : 0) + Math.floor(i / 2) * 45, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'both' }); });
+    Promise.all(anims.map((x) => x.finished)).then(() => { box.remove(); st.classList.remove('shuffling'); ok(); });
+  }, delay)); }
+async function doJSwap() { const v = S.view; if (!v || !v.me.canJSwap || S.jsBusy) return; S.jsBusy = true;
+  const sel = selCards(); const jid = sel.length === 1 && isJ(sel[0]) ? sel[0].id : v.me.hand.find((c) => isJ(c));
+  const el = $(`#hand .card[data-id="${CSS.escape(jid)}"]`); const from = el ? rectOf(el) : null; const deck = rectOf($('#pDeck .stack')); const before = new Set(v.me.hand.filter((x) => x !== jid)); S.jsBefore = before;
+  v.me.hand = v.me.hand.filter((x) => x !== jid); v.me.canJSwap = false; S.sel.clear(); S.order = []; render();
+  const go = from ? fly(cardEl(jid), from, deck, { dur: 460, rot: 14 }) : Promise.resolve(); gsnd('discard', 300);
+  const req = call({ action: 'swapJ', id: jid });
+  await go; await shuffleFx(0); const r = await req; if (!r) { S.jsBusy = false; S.jsBefore = null; render(); return; }
+  const fresh = $$('#hand .card').find((e) => !before.has(e.dataset.id));
+  if (fresh) { const to = rectOf(fresh); fresh.style.visibility = 'hidden'; gsnd('draw'); await fly(backEl(), deck, to, { dur: 420, rot: -10 }); fresh.style.visibility = ''; fresh.animate([{ transform: 'rotateY(90deg) translateY(-8px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+    if (isJ(fresh.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(fresh), 10); } }
+  S.jsBusy = false; S.jsBefore = null; render(); }
+$('#bJSwap').onclick = (e) => { e.stopPropagation(); doJSwap(); };
 const jLeftH = (used) => { const rest = S.view.me.hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
 async function doLay() { const cs = selCards(); const lp = layPick(cs); if (!lp.op) return toast('Te karte ne gredo skupaj', 'bad'); if (jLeftH(cs.map((c) => c.id))) return toast('Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš', 'bad');
   const v = S.view; const ids = cs.map((c) => c.id); const wasOpen = !!v.me.opened;

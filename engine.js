@@ -301,6 +301,12 @@ const err = (m) => { const e = new Error(m); e.user = true; throw e; };
 // z dvojko (jokerjem) ne moreš zaključiti: zadnja karta v roki ne sme ostati samo joker
 const JEND = 'Z dvojko ne moreš zaključiti. Obdrži karto, ki jo lahko vržeš.';
 const jokerLeft = (hand, used) => { const rest = hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
+// zamenjava dvojke: ko imaš v roki največ eno navadno karto in vsaj eno dvojko, lahko enkrat na potezo dvojko vrneš v kup (kup se premeša) in vlečeš novo karto
+export function canJSwap(g, seat) {
+  const p = g.players[seat]; if (!p || g.status !== 'playing' || g.phase !== 'play' || g.turn !== seat || g.paused) return false;
+  if (g.jSwapKey === g.round + ':' + g.turnsInRound) return false;
+  return p.hand.some(isJ) && p.hand.filter((c) => !isJ(c)).length <= 1 && (g.deck.length + Math.max(0, g.discard.length - 1)) > 0;
+}
 
 export function act(g, seat, a, now) {
   if (g.status !== 'playing') err('Igra je že končana.');
@@ -372,6 +378,14 @@ export function act(g, seat, a, now) {
       remove(card.id); g.discard.push(card.id); g.dis = g.dis || {}; g.dis[seat] = [...(g.dis[seat] || []), card.id].slice(-8); g.log.push({ t: now, m: p.name + ' vrže karto.' });
       if (!p.hand.length) return endRound(g, seat, now);
       return nextTurn(g, now);
+    }
+    case 'swapJ': {
+      if (!canJSwap(g, seat)) err('Dvojko lahko zamenjaš, ko imaš v roki samo dvojke ali dvojko in še eno karto, enkrat na potezo.');
+      const id = a.id && isJ(a.id) && p.hand.includes(a.id) ? a.id : p.hand.find(isJ);
+      remove(id); reshuffleIfEmpty(g); g.deck.push(id);
+      for (let i = g.deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [g.deck[i], g.deck[j]] = [g.deck[j], g.deck[i]]; }
+      const c = g.deck.pop(); p.hand.push(c); g.jSwapKey = g.round + ':' + g.turnsInRound; g.jSwapped = (g.jSwapped || 0) + 1;
+      g.log.push({ t: now, m: p.name + ' zamenja dvojko in premeša kup.' }); return;
     }
     default: err('Neznana akcija.');
   }
@@ -471,7 +485,7 @@ export function view(g, seat, now) {
     players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name, handCount: p.hand.length, opened: p.opened, score: p.score, ready: p.ready, bot: !!p.bot, lvl: p.bot ? p.lvl || 2 : null, left: !!p.left, away: !!p.away, idle: p.idle || 0, frame: p.frame || null, fx: p.fx || null, snd: p.snd || null })),
     playMs: playMs(g, now), playRun: g.status === 'playing' && !g.paused && !g.endedAt,
     abandoned: !!g.abandoned, daily: g.daily || null, campaign: g.campaign || null, noTimer: !!g.noTimer, hint: g.hint || null,
-    me: me ? { seat: me.seat, hand: me.hand, opened: me.opened, ev: me.ev || {}, coins: evCoins(me), award: (g.awards && g.awards[me.seat]) || null } : null,
+    me: me ? { seat: me.seat, hand: me.hand, opened: me.opened, canJSwap: canJSwap(g, me.seat), ev: me.ev || {}, coins: evCoins(me), award: (g.awards && g.awards[me.seat]) || null } : null,
   };
 }
 
@@ -505,6 +519,7 @@ export function botStep(g, now) {
       }
       act(g, seat, { type: 'draw', from }, now);
     }
+    if (lvl >= 2 && canJSwap(g, seat)) act(g, seat, { type: 'swapJ' }, now);
     for (let guard = 0; guard < 14; guard++) {
       let did = false;
       // 1) zamenjaj jokerja na mizi (od stopnje 2 naprej): joker gre v roko in pomaga pri polaganju
