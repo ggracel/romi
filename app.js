@@ -80,7 +80,7 @@ if (!MOCK) {
   const mDay = () => new Date().toISOString().slice(0, 10);
   M.camp = { 1: 3, 2: 2, 3: 1 }; M.taskProg = { play1: 0, lay: 2, swap: 1 }; M.taskClaimed = [];
   M.wallet = { coins: 340, streak: 2, last_daily: '', owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic', frame: 'classic', fx: 'classic', snd: 'classic' }; M.dailyResult = null;
-  const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250, back_ember: 900, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700, frame_neon: 250, frame_gold: 300, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000, fx_sij: 300, fx_odmev: 400, fx_as: 400, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400 };
+  const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250, back_ember: 900, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700, frame_neon: 250, frame_gold: 300, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000, fx_sij: 300, fx_odmev: 400, fx_as: 400, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400 };
   const mockTasks = (g) => { if (!g) return; const p = g.players[0]; const ev = p.ev || {}, sent = p.evSent || {}; for (const k of Object.keys(ev)) M.taskProg[k] = (M.taskProg[k] || 0) + (ev[k] - (sent[k] || 0)); p.evSent = { ...ev }; if (g.status === 'finished' && !g.tasksDone && !g.abandoned) { g.tasksDone = true; M.taskProg.play1 = (M.taskProg.play1 || 0) + 1; } };
   const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prva zmaga na nivoju ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Spet zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(...[].concat(lv.unlock)); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
   const mockAward = (g) => { mockTasks(g); mockCamp(g); if (g && g.status === 'finished' && !g.coinsDone && !g.abandoned && (g.finishedNaturally || g.daily)) { g.coinsDone = true; g.awards = {}; const aw = E.computeAwards(g) || {}; for (const [st, a] of Object.entries(aw)) { g.awards[st] = { ...a, credited: a.total, limited: false }; if (g.players[+st].id === 'me') { M.wallet.coins += a.total; if (g.daily) M.dailyResult = { ...M.dailyResult, score: g.rounds[0][+st], won: a.place === 0 }; } } } };
@@ -198,6 +198,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
 const NEWS = { id: '2026-12-f', from: '2026-12-10', chipDays: 7, dotDays: 30, items: [], slides: [
   { a: 'tbl', k: 'Kampanja', t: 'Ena pot čez vse vasi', d: 'Kampanja je zdaj ena dolga pot od Ambrusa naprej. Pred vsako mizo vidiš nasprotnike, na lestvici pa, do katere mize so prišli drugi in koliko zvezdic imajo.', c: 'rgba(255,214,150,.30)' },
   { a: 'ics', k: 'Novo poglavje', t: 'Muljava: Bar pri Lili', d: 'Deset novih miz in najtežji nasprotniki doslej. Na koncu te čaka šef Downey. Naslednja postaja je Ivančna Gorica.', c: 'rgba(70,190,197,.30)' },
+  { a: 'ics', k: 'Trgovina', t: 'Novi hrbti kart', d: 'V trgovini je pet novih hrbtov, vsi se premikajo. Na zemljevidu kampanje pri vsaki vasi vidiš, kateri hrbet dobiš za šefa in katerega za vse zvezdice.', c: 'rgba(229,184,74,.30)' },
   { desk: 1, lit: 1, a: 'tbl', k: 'Novo', t: 'Luč sledi potezi', d: 'Topla luč na mizi zdrsne k igralcu, ki je na vrsti, njegovo ime pa zasveti. Roka in gumbi spodaj so dobili novo stekleno podobo.', c: 'rgba(255,214,150,.30)' },
   { desk: 1, tbl: 1, a: 'tbl', k: 'Novo', t: 'Nova igralna miza', d: 'Zelena miza pod lučjo. Ob velikih trenutkih se čez mizo izpiše napis: tvoja poteza, odprtje, joker in zmaga runde.', c: 'rgba(255,214,150,.30)' },
   { snd: 1, k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo. Glasnost nastaviš v Nastavitvah.', c: 'rgba(70,190,197,.30)', a: 'snd' },
@@ -1009,8 +1010,15 @@ const SHOP = [
   { id: 'back_markec', kind: 'back', name: 'Markčev hrbet', price: 0, locked: 'Premagaj šefa Markca (Ambrus)' },
   { id: 'back_jozi', kind: 'back', name: 'Jožin hrbet', price: 0, locked: 'Premagaj šefico Joži (Zagradec)' },
   { id: 'back_ember', kind: 'back', name: 'Žerjavica', price: 900 },
+  { id: 'back_topo', kind: 'back', name: 'Topografija', price: 1000 }, { id: 'back_marmor', kind: 'back', name: 'Marmor', price: 1000 },
+  { id: 'back_nebo', kind: 'back', name: 'Nočno nebo', price: 1200 }, { id: 'back_deco', kind: 'back', name: 'Art deco', price: 1200 },
+  { id: 'back_neon', kind: 'back', name: 'Neon', price: 1500 },
   { id: 'back_darinka', kind: 'back', name: 'Darinkin hrbet', price: 0, locked: 'Premagaj šefico Darinko (Marinča vas)' },
   { id: 'back_krka', kind: 'back', name: 'Hrbet Krka', price: 0, locked: 'Premagaj šefa Florjana (Krka)' },
+  { id: 'back_pivo', kind: 'back', name: 'Hrbet Pivo', price: 0, locked: 'Premagaj šefa Downeyja (Muljava)' },
+  { id: 'back_lisjak', kind: 'back', name: 'Hrbet Lisjak', price: 0, locked: 'Zberi vse zvezdice v Zagradcu' },
+  { id: 'back_jama', kind: 'back', name: 'Hrbet Jama', price: 0, locked: 'Zberi vse zvezdice na Krki' },
+  { id: 'back_med', kind: 'back', name: 'Hrbet Med', price: 0, locked: 'Zberi vse zvezdice na Muljavi' },
   { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Velike številke, lažje za branje.' },
   { id: 'felt_classic', kind: 'felt', name: 'Klasična miza', price: 0 }, { id: 'felt_zelena', kind: 'felt', name: 'Zelena čoha', price: 250 },
   { id: 'felt_modra', kind: 'felt', name: 'Polnočno modra', price: 250 }, { id: 'felt_bordo', kind: 'felt', name: 'Bordo', price: 250 },
@@ -1154,7 +1162,9 @@ async function renderToday() {
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
-const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val' };
+const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med' };
+// nagrade kampanje, ki niso zapisane pri nivoju: hrbet šefa Muljave in hrbti za vse zvezdice v vasi (enako na strežniku)
+const CAMP_REW = { boss: { 50: 'back_pivo' }, perfect: { 2: 'back_lisjak', 4: 'back_jama', 5: 'back_med' } };
 const unlList = (u) => [].concat(u || []); const unlText = (u) => unlList(u).map((x) => BOSS_BACK[x] || 'novo nagrado').join(' in ');
 const ACC = { Markec: 'Markca', 'Joži': 'Joži', Darinka: 'Darinko', Florjan: 'Florjana' }; const acc = (n) => ACC[n] || n;
 const chOf = (n) => E.CAMPAIGN.chapters.find((c) => n >= c.from && n <= c.to);
@@ -1163,8 +1173,12 @@ async function loadCamp() { const r = await call({ action: 'campaign_info' }, { 
 const CAMP = { f: null, ready: false, just: 0 };
 function campSend(m) { if (CAMP.f && CAMP.ready) try { CAMP.f.contentWindow.postMessage(m, '*'); } catch (_) {} }
 function campData() { const C = S.camp || { stars: {} }; const nm = myName() || 'Ti'; const uid = S.user && S.user.id;
-  const d = { ch: E.CAMPAIGN.chapters, soon: (E.CAMPAIGN.soon || {}).place || '', stars: C.stars || {}, coins: S.wallet ? S.wallet.coins : 0, me: nm, justWon: CAMP.just || 0,
-    lv: E.CAMPAIGN.levels.map((l) => ({ n: l.n, ch: l.ch, t: l.title, b: l.bots, g: l.goal, c: l.coins, boss: l.boss || null, u: l.unlock ? unlText(l.unlock) : null })),
+  const own = (S.wallet && S.wallet.owned) || [];
+  const rwOf = (c) => { const b = E.CAMPAIGN.levels[c.to - 1]; const bi = [].concat(b.unlock || CAMP_REW.boss[b.n] || []); const out = [];
+    if (bi.length) out.push({ k: 'boss', img: bi[0].split('_')[1], name: unlText(bi), got: bi.every((x) => own.includes(x)) });
+    const pf = CAMP_REW.perfect[c.n]; if (pf) out.push({ k: 'full', img: pf.split('_')[1], name: BOSS_BACK[pf], got: own.includes(pf) }); return out; };
+  const d = { ch: E.CAMPAIGN.chapters.map((c) => ({ ...c, rw: rwOf(c) })), soon: (E.CAMPAIGN.soon || {}).place || '', stars: C.stars || {}, coins: S.wallet ? S.wallet.coins : 0, me: nm, justWon: CAMP.just || 0,
+    lv: E.CAMPAIGN.levels.map((l) => ({ n: l.n, ch: l.ch, t: l.title, b: l.bots, g: l.goal, c: l.coins, boss: l.boss || null, u: l.unlock || CAMP_REW.boss[l.n] ? unlText(l.unlock || CAMP_REW.boss[l.n]) : null })),
     top: (C.top || []).filter((t) => t.user_id !== uid && t.total > 0).map((t) => ({ name: t.name, stars: t.stars || {} })) };
   CAMP.just = 0; campSend({ t: 'data', d }); }
 addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentWindow) return; const m = e.data || {};
@@ -1173,8 +1187,10 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=1' + (MOCK ? '&mock=1' : ''); }
-  await loadCamp(); if (document.body.dataset.screen === 'camp') campData();
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=2' + (MOCK ? '&mock=1' : ''); }
+  await Promise.all([loadCamp(), loadWallet()]);
+  if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
+  if (document.body.dataset.screen === 'camp') campData();
 }
 async function startCampaign(n) {
   const r = await call({ action: 'campaign_start', level: n, noTimer: !(E.CAMPAIGN.levels[n - 1] || {}).boss }); if (!r || !r.room) return;

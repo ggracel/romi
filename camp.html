@@ -220,7 +220,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .stop .pin{position:absolute;left:11px;top:-14px;width:20px;height:20px;border-radius:50% 50% 50% 3px;background:#fff;color:#062a2c;font:800 9.5px var(--pop);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .link{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);flex:none;overflow:hidden}.link i{display:block;height:100%;background:var(--gold);transition:width .9s cubic-bezier(.22,1,.36,1)}
 /* spodnja vrstica */
-.dock{position:fixed;left:30px;right:30px;bottom:26px;z-index:30;display:grid;grid-template-columns:40px minmax(0,1.25fr) minmax(0,1fr) auto 40px;gap:12px;align-items:center;padding:12px 14px;border-radius:24px;background:rgba(20,16,17,.86);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.dock{position:fixed;left:30px;right:30px;bottom:26px;z-index:30;display:grid;grid-template-columns:40px minmax(0,1.15fr) auto minmax(0,.9fr) auto 40px;gap:12px;align-items:center;padding:12px 14px;border-radius:24px;background:rgba(20,16,17,.86);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
 .dock .k{font:600 10px var(--mono);letter-spacing:.16em;color:var(--teal);text-transform:uppercase}
 .dock h2{font:800 21px/1.1 var(--pop);letter-spacing:-.02em;margin:2px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock .psm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -244,6 +244,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .otile q{font-style:italic;color:var(--fg);quotes:"\201E" "\201C"}
 .wrank{margin-top:8px;font-size:13.5px;color:var(--dim);min-height:20px}.wrank b{color:var(--fg)}
 .tip{z-index:50}
+.rw{display:flex;gap:14px;align-items:center}.rw:empty{display:none}
+.rwi{display:flex;gap:9px;align-items:center;min-width:0}.rwi small{display:block;font:700 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+.rwi b{display:block;font:700 12.5px/1.2 var(--pop);white-space:nowrap}.rwi em{font:600 10.5px var(--mono);font-style:normal;color:var(--teal)}
+.rwc{flex:none;width:34px;aspect-ratio:5/7;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.5);transition:transform .3s cubic-bezier(.34,1.56,.64,1);transform-origin:50% 100%;background:#0c0a0a;position:relative;z-index:1}
+.rwc img{width:100%;height:100%;object-fit:cover;display:block}.rwi:hover .rwc{transform:scale(3.4) translateY(-6px);z-index:5}
+.rwi.got .rwc{box-shadow:0 0 0 2px var(--teal),0 4px 10px rgba(0,0,0,.5)}
+.sheet .rw{margin-top:2px;gap:18px;flex-wrap:wrap}.sheet .rwc{width:44px}.sheet .rwi:hover .rwc{transform:scale(2.4) translateY(-4px)}
 @media (max-height:760px) and (min-width:901px){.dock{bottom:20px;padding:10px 12px}.dock h2{font-size:19px;margin-bottom:5px}}
 @media (max-width:1500px) and (min-width:901px){.link{width:16px}.stop{padding-right:8px;gap:7px}.stop b{font-size:12.5px}.stop .dot{width:26px;height:26px;font-size:12px}}
 @media (max-width:1100px) and (min-width:901px){.stop small{display:none}}
@@ -251,7 +258,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @media (max-width:900px){
   .top{flex-wrap:wrap}.logo{margin-right:auto}.route{order:5;width:100%;justify-content:flex-start;padding-top:16px}
   .dock{left:8px;right:8px;bottom:12px;grid-template-columns:1fr 1fr;padding:12px;gap:8px;border-radius:20px}.dock .arr{display:none}.dk1{grid-column:1/-1}.dock h2{font-size:18px}.lbmini span{display:none}.lbmini b{font-size:13.5px}.cta b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fp{width:18px;height:18px;font-size:8px}.mock{display:none}
+  .fp{width:18px;height:18px;font-size:8px}.dock .rw{grid-column:1/-1}.rwi:hover .rwc{transform:scale(2.2) translateY(-4px)}.mock{display:none}
 }
 </style>
 </head>
@@ -272,6 +279,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <div class="dock">
   <button class="arr" id="prev" aria-label="Prejšnja vas">‹</button>
   <div class="dk1" id="dk1"></div>
+  <div class="rw" id="rw"></div>
   <button class="cta" id="cta"></button>
   <button class="lbmini" id="lbmini"></button>
   <button class="arr" id="nextc" aria-label="Naslednja vas">›</button>
@@ -361,8 +369,10 @@ function route(){ const c0=cur(), here=c0<=NL?DATA.lv[c0-1].ch:0;
     return (i?`<span class="link"><i style="width:${stars[DATA.ch[i-1].to]?100:wonOf(i)/10*100}%"></i></span>`:'')+`<button class="stop ${c.n===chSel?'on':''} ${done?'done':c.n===here?'here':''} ${open?'':'lk'}" data-c="${c.n}">${c.n===here?'<span class="pin">'+esc(MEI)+'</span>':''}<span class="dot">${done?'✓':c.n}</span><span><b>${esc(c.place)}</b><small>${open?'★ '+gotOf(c.n)+'/30':'zaprto'}</small></span></button>`; }).join('')+
     `<span class="link"><i style="width:${wonOf(NC)/10*100}%"></i></span><button class="stop soon" disabled><span class="dot">${NC+1}</span><span><b>${esc(DATA.soon||'Kmalu')}</b><small>kmalu</small></span></button>`;
   const on=$('#route .stop.on'); if(on&&mob()) on.scrollIntoView({inline:'center',block:'nearest'}); }
+const rwHTML=(c)=>(c.rw||[]).map(r=>`<div class="rwi ${r.got?'got':''}"><span class="rwc"><img src="backs/${r.img}.webp" alt="" loading="lazy"></span><span><small>${r.k==='boss'?'Za šefa':'Vse zvezdice · '+gotOf(c.n)+'/30'}</small><b>${esc(r.name)}</b>${r.got?'<em>že imaš</em>':''}</span></div>`).join('');
 function dock(){ const c=DATA.ch[chSel-1], lv=lvOf(chSel), open=chOpen(chSel), v=lv.flatMap(l=>l.b.map(b=>b[1])), n=cur(), nl=DATA.lv[n-1], B=board(), me=B.findIndex(r=>r.me);
   $('#dk1').innerHTML=`<div class="k">Poglavje ${c.n} od ${NC} · ${c.place}</div><h2>${c.venue}</h2><div class="prog"><i style="width:${gotOf(chSel)/30*100}%"></i></div><div class="psm">${open?`<span class="star">★</span> ${gotOf(chSel)} od 30 · ${wonOf(chSel)} od 10 miz · do stopnje ${BOT[Math.max(...v)][0]}`:`Odpre se, ko premagaš šefa na mizi ${DATA.ch[chSel-2].to}.`}</div>`;
+  $('#rw').innerHTML=rwHTML(c);
   $('#cta').innerHTML=nl?`<small>${nl.ch===chSel?'Na vrsti':'Nadaljuj v kraju '+DATA.ch[nl.ch-1].place}</small><b>${nl.n}. ${nl.t}</b>`:'<small>Kampanja</small><b>Vse mize so odigrane</b>';
   $('#lbmini').innerHTML=`<small>Lestvica kampanje</small><b>${me+1}. mesto · <span class="star">★</span> ${B[me].t}</b><span>${me?`do ${B[me-1].n} ti manjka ${B[me-1].t-B[me].t+1}`:'vodiš'}</span>`; }
 $('#cta').onclick=()=>{ const n=cur(); if(n>NL) return; focusLevel(n); setTimeout(()=>openSheet(n),DATA.lv[n-1].ch===chSel?0:700); };
@@ -409,6 +419,7 @@ function openSheet(n){ const l=DATA.lv[n-1], c=DATA.ch[l.ch-1], s=stars[n]||0; t
   sheet.innerHTML=`<button class="x" aria-label="Zapri">×</button><div class="k">Miza ${n} · ${esc(c.place)}</div><h3>${esc(l.t)}</h3><div class="ven">${esc(c.venue)}</div>`+
    l.b.map(([nm,v],k)=>`<div class="otile" style="animation-delay:${.08+k*.08}s"><span class="av" style="background:${COL[(n+k)%COL.length]}">${ini(nm)}</span><div><b>${esc(nm)}</b><div class="lv">${BOT[v][0]} ${pip(v)}</div><p><q>${l.boss&&!k?BOSSQ:BOT[v][1]}</q> ${BOT[v][2]}</p></div></div>`).join('')+
    `<div class="sbox"><div class="k2">Zvezdice na tej mizi</div>${[['zmagaš',1],['zmagaš za 50 točk ali več',2],['zmagaš za 100 točk ali več',3]].map(([t,i])=>`<div class="goal ${s>=i?'got':''}"><span>${t}</span><span class="s">${'★'.repeat(i)}</span></div>`).join('')}<div class="goal"><span>Igra do ${l.g} točk · prvič ${l.c} cekinov</span><span>+10 na zvezdico</span></div>${l.u?`<div class="goal"><span>Zmaga odklene</span><span>${esc(l.u)}</span></div>`:''}</div>
+   ${(c.rw||[]).length?`<div class="sbox"><div class="k2">Nagrade v tej vasi</div><div class="rw">${rwHTML(c)}</div></div>`:''}
    <div class="sbox"><div class="k2">Kako so jo odigrali drugi</div><div class="goal ${s?'got':''}"><span><span class="mi" style="background:#46BEC5">${esc(MEI)}</span> Ti</span><span>${s?st3(s):'še nisi igral'}</span></div>${others(n).map(x=>`<div class="goal"><span><span class="mi" style="background:${x.f.c}">${esc(x.f.n[0])}</span> ${esc(x.f.n)}</span><span>${x.s?st3(x.s):x.f.at===n?'igra jo zdaj':'še ni prišel do sem'}</span></div>`).join('')}</div>
    <div class="tog"><span>${l.boss?'Pri tej mizi imaš 90 sekund na potezo.':'Brez štoparice, igraš v svojem ritmu.'}</span></div>
    <button class="hold" id="hold"><i class="fill"></i><span>${s?(s<3?'Drži in poskusi za '+(s+1)+' zvezdice':'Drži za ponovno igro'):'Drži za deljenje'}</span></button><div class="holdnote">Pridrži gumb, da se karte razdelijo.</div>`;

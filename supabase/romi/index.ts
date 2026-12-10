@@ -32,10 +32,23 @@ async function players(roomId) {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // trgovina: cene so samo na strežniku
 const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0, back_jozi: 0, back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250,
-  back_ember: 900, back_darinka: 0, back_krka: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
+  back_ember: 900, back_darinka: 0, back_krka: 0, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, back_pivo: 0, back_lisjak: 0, back_jama: 0, back_med: 0, back_proga: 0, back_vitraz: 0, back_polz: 0, back_krona: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
   frame_classic: 0, frame_neon: 250, frame_gold: 300, frame_wood: 0, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_wave: 0, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000,
   fx_classic: 0, fx_sij: 300, fx_odmev: 400, fx_as: 400,
   snd_classic: 0, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400 };
+// nagrade kampanje: hrbet šefa (kjer ni zapisan pri nivoju) in hrbet za vse zvezdice v vasi
+const CAMP_REW = { boss: { 50: "back_pivo" }, perfect: { 2: "back_lisjak", 4: "back_jama", 5: "back_med" } };
+function campDue(stars) {
+  const out = []; for (const l of E.CAMPAIGN.levels) { if (!(stars[l.n] > 0)) continue; const u = l.unlock || CAMP_REW.boss[l.n]; if (u) out.push(...[].concat(u)); }
+  for (const c of E.CAMPAIGN.chapters) { const it = CAMP_REW.perfect[c.n]; if (it && E.CAMPAIGN.levels.filter((l) => l.ch === c.n).every((l) => stars[l.n] >= 3)) out.push(it); }
+  return out;
+}
+async function campGrant(uid, stars) {
+  const { data: w } = await admin.from("romi_wallet").select("owned").eq("user_id", uid).maybeSingle();
+  const miss = campDue(stars || {}).filter((it) => !(w?.owned || []).includes(it));
+  for (const it of miss) await admin.rpc("romi_grant_item", { p_user: uid, p_item: it });
+  return miss;
+}
 // okvir imena, učinek in zvok ob odpiranju vidijo (slišijo) vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
 async function setLooks(g) {
   const ids = g.players.filter((p) => !p.bot && !p.left && UUID.test(String(p.id))).map((p) => p.id); if (!ids.length) return;
@@ -176,7 +189,8 @@ Deno.serve(async (req) => {
 
     if (action === "campaign_info") {
       const [{ data: mine }, { data: top }] = await Promise.all([admin.from("romi_campaign").select("*").eq("user_id", uid).maybeSingle(), admin.from("romi_campaign").select("name,total,user_id,stars").order("total", { ascending: false }).limit(12)]);
-      return ok({ stars: mine?.stars || {}, total: mine?.total || 0, top: top || [] });
+      const granted = await campGrant(uid, mine?.stars);
+      return ok({ stars: mine?.stars || {}, total: mine?.total || 0, top: top || [], granted });
     }
     if (action === "campaign_start") {
       const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (!lv) throw ue("Tega nivoja ni.");
@@ -359,7 +373,7 @@ Deno.serve(async (req) => {
           if (res.won && prev) parts.push({ label: "Spet zmaga", n: 5 });
           const total = parts.reduce((a, x) => a + x.n, 0);
           const { data: got } = total ? await admin.rpc("romi_award", { p_user: p.id, p_amount: total, p_reason: "campaign", p_meta: { level: lv.n, stars: res.stars }, p_bot: false }) : { data: 0 };
-          let unlock = null; if (res.won && !prev && lv.unlock) { for (const it of [].concat(lv.unlock)) await admin.rpc("romi_grant_item", { p_user: p.id, p_item: it }); unlock = lv.unlock; }
+          let unlock = null; if (res.won) { const { data: cw } = await admin.from("romi_campaign").select("stars").eq("user_id", p.id).maybeSingle(); const miss = await campGrant(p.id, cw?.stars); if (miss.length) unlock = miss; }
           g.awards[res.seat] = { total, parts, credited: got ?? 0, place: res.won ? 0 : 1, campaign: { ...res, prev: prev || 0, unlock } };
         }
       }
