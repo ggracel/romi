@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "campaign_info") {
-      const [{ data: mine }, { data: top }] = await Promise.all([admin.from("romi_campaign").select("*").eq("user_id", uid).maybeSingle(), admin.from("romi_campaign").select("name,total,user_id").order("total", { ascending: false }).limit(10)]);
+      const [{ data: mine }, { data: top }] = await Promise.all([admin.from("romi_campaign").select("*").eq("user_id", uid).maybeSingle(), admin.from("romi_campaign").select("name,total,user_id,stars").order("total", { ascending: false }).limit(12)]);
       return ok({ stars: mine?.stars || {}, total: mine?.total || 0, top: top || [] });
     }
     if (action === "campaign_start") {
