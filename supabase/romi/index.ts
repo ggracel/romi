@@ -101,6 +101,11 @@ async function saveHistory(roomId, roomName, g) {
   if (!ids.length) return;
   const { error } = await admin.from("romi_history").upsert({ room_id: roomId, name: roomName, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, is_natural: !!g.finishedNaturally || !!g.daily, players, rounds: g.rounds || [], outs: g.outs && g.outs.length === (g.rounds || []).length ? g.outs : null, dur_s: Math.round(E.playMs(g, Date.now()) / 1000), user_ids: ids }, { onConflict: "room_id" });
   if (error) console.error("history", error);
+  // zapis potez za analizo igranja (tabela romi_replays, bere jo samo strežnik)
+  if (g.rec && g.rec.length) {
+    const { error: e2 } = await admin.from("romi_replays").upsert({ room_id: roomId, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name.replace(" (avtomatsko)", ""), bot: !!p.bot && !p.left, lvl: p.lvl || null, score: p.score })), rounds: g.rounds || [], outs: g.outs || [], moves: g.rec }, { onConflict: "room_id" });
+    if (e2) console.error("replay", e2); else g.rec = [];
+  }
 }
 function ue(m) { const e = new Error(m); e.user = true; return e; }
 function displayName(user) {

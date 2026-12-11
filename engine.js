@@ -327,7 +327,21 @@ export function canJSwap(g, seat) {
   return !canPlace;
 }
 
+// zapis potez za analizo igranja: stanje pred potezo (roka, kupček) in kaj je igralec naredil; shrani se samo uspela poteza
+function recSnap(g, seat, a) {
+  const p = g.players[seat]; if (!p || g.status !== 'playing' || a.type === 'ready') return null;
+  const e = { r: g.round, n: g.turnsInRound, s: seat, t: a.type, h: [...p.hand], d: g.discard[g.discard.length - 1] || null, dc: g.discard.length, k: g.deck.length, o: g.players.map((x) => x.hand.length) };
+  if (a.from) e.f = a.from; if (a.id) e.c = [a.id]; if (Array.isArray(a.ids)) e.c = [...a.ids]; if (a.pick) e.p = a.pick; if (a.side) e.sd = a.side;
+  if (a.type === 'add' && g.melds[a.meld]) { e.m = a.meld; e.mc = g.melds[a.meld].cards.map((x) => x.c); }
+  if (a.type === 'draw' && a.from === 'all') e.all = [...g.discard];
+  return e;
+}
 export function act(g, seat, a, now) {
+  const e = recSnap(g, seat, a); const out = act0(g, seat, a, now);
+  if (e) { const got = g.players[seat].hand.filter((c) => !e.h.includes(c)); if (got.length) e.g = got; g.rec = g.rec || []; if (g.rec.length < 2500) g.rec.push(e); }
+  return out;
+}
+function act0(g, seat, a, now) {
   if (g.status !== 'playing') err('Igra je že končana.');
   if (a.type === 'ready') return ready(g, seat, now);
   if (g.phase === 'roundEnd') err('Runda je končana, klikni Ready za naslednjo.');
