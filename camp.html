@@ -225,10 +225,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .dock h2{font:800 21px/1.1 var(--pop);letter-spacing:-.02em;margin:2px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dock .psm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cta{margin:0;height:100%;align-content:center}
-.lbmini{display:grid;gap:1px;text-align:left;padding:9px 14px;border-radius:16px;border:1px solid rgba(240,195,90,.4);background:rgba(240,195,90,.08);height:100%;align-content:center;transition:transform .2s}
-.lbmini:hover{transform:translateY(-2px)}
-.lbmini small{font:700 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.lbmini b{font:800 15.5px var(--pop);white-space:nowrap}.lbmini span{font-size:12px;color:var(--dim);white-space:nowrap}
-.lbd{position:fixed;z-index:71;top:0;left:0;bottom:0;width:min(400px,100%);background:#171314;border-right:1px solid var(--line);padding:30px 22px;overflow:auto;transform:translateX(-104%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.lbmini{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;align-items:end;height:84px;min-width:236px;padding:0 4px;border-radius:14px;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.lbmini:hover{transform:translateY(-3px)}.lbmini:hover .pd i{filter:brightness(1.12)}
+.pd{display:grid;justify-items:center;gap:1px;min-width:0}.pd .pav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--pop);color:#1a1314}
+.pd b{font:700 11px/1.15 var(--pop);margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pd em{font:800 11px/1 var(--pop);font-style:normal;color:var(--gold)}
+.pd i{display:grid;place-items:center;width:100%;border-radius:7px 7px 0 0;margin-top:3px;font:800 11px var(--pop);font-style:normal;color:#1a1314}
+.pd.p1{order:2}.pd.p2{order:1}.pd.p3{order:3}.p1 i{height:30px;background:var(--gold)}.p2 i{height:22px;background:#cfd3da}.p3 i{height:15px;background:#d39a6a}
+.pd.me .pav{box-shadow:0 0 0 2px #171314,0 0 0 4px var(--teal)}.pd.me b{color:var(--teal)}
+.lbd{position:fixed;z-index:71;top:0;right:0;bottom:0;width:min(400px,100%);background:#171314;border-left:1px solid var(--line);padding:30px 22px;overflow:auto;transform:translateX(104%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
 .lbd.on{transform:none}
 .lbd h3{font:800 28px var(--pop);letter-spacing:-.02em}.lbd p{color:var(--dim);font-size:13.5px;margin:6px 0 16px}
 .lbd .x{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);font-size:18px}
@@ -257,7 +261,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .demo{white-space:nowrap}
 @media (max-width:900px){
   .top{flex-wrap:wrap}.logo{margin-right:auto}.route{order:5;width:100%;justify-content:flex-start;padding-top:16px}
-  .dock{left:8px;right:8px;bottom:12px;grid-template-columns:1fr 1fr;padding:12px;gap:8px;border-radius:20px}.dock .arr{display:none}.dk1{grid-column:1/-1}.dock h2{font-size:18px}.lbmini span{display:none}.lbmini b{font-size:13.5px}.cta b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dock{left:8px;right:8px;bottom:12px;grid-template-columns:1fr 1fr;padding:12px;gap:8px;border-radius:20px}.dock .arr{display:none}.dk1{grid-column:1/-1}.dock h2{font-size:18px}.lbmini{min-width:0;height:74px}.pd .pav{width:22px;height:22px;font-size:10px}.p1 i{height:22px}.p2 i{height:16px}.p3 i{height:11px}.cta b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fp{width:18px;height:18px;font-size:8px}.dock .rw{grid-column:1/-1}.rwi:hover .rwc{transform:scale(2.2) translateY(-4px)}.mock{display:none}
 }
 </style>
@@ -281,7 +285,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="dk1" id="dk1"></div>
   <div class="rw" id="rw"></div>
   <button class="cta" id="cta"></button>
-  <button class="lbmini" id="lbmini"></button>
+  <button class="lbmini" id="lbmini" aria-label="Lestvica kampanje"></button>
   <button class="arr" id="nextc" aria-label="Naslednja vas">›</button>
 </div>
 <aside class="lbd" id="lbd"><button class="x" id="lbx" aria-label="Zapri">×</button><h3>Lestvica kampanje</h3><p>Šteje vsota zvezdic, največ tri na vsaki mizi. Pri enakem številu je višje tisti z več popolnimi mizami. Klik na igralca te odpelje do mize, kjer je zdaj.</p><div id="lbl"></div></aside>
@@ -374,7 +378,7 @@ function dock(){ const c=DATA.ch[chSel-1], lv=lvOf(chSel), open=chOpen(chSel), v
   $('#dk1').innerHTML=`<div class="k">Poglavje ${c.n} od ${NC} · ${c.place}</div><h2>${c.venue}</h2><div class="prog"><i style="width:${gotOf(chSel)/30*100}%"></i></div><div class="psm">${open?`<span class="star">★</span> ${gotOf(chSel)} od 30 · ${wonOf(chSel)} od 10 miz · do stopnje ${BOT[Math.max(...v)][0]}`:`Odpre se, ko premagaš šefa na mizi ${DATA.ch[chSel-2].to}.`}</div>`;
   $('#rw').innerHTML=rwHTML(c);
   $('#cta').innerHTML=nl?`<small>${nl.ch===chSel?'Na vrsti':'Nadaljuj v kraju '+DATA.ch[nl.ch-1].place}</small><b>${nl.n}. ${nl.t}</b>`:'<small>Kampanja</small><b>Vse mize so odigrane</b>';
-  $('#lbmini').innerHTML=`<small>Lestvica kampanje</small><b>${me+1}. mesto · <span class="star">★</span> ${B[me].t}</b><span>${me?`do ${B[me-1].n} ti manjka ${B[me-1].t-B[me].t+1}`:'vodiš'}</span>`; }
+  $('#lbmini').innerHTML=B.slice(0,3).map((r,i)=>`<span class="pd p${i+1} ${r.me?'me':''}"><span class="pav" style="background:${r.c}">${esc(r.n[0])}</span><b>${r.me?'Ti':esc(r.n)}</b><em>★ ${r.t}</em><i>${i+1}</i></span>`).join(''); }
 $('#cta').onclick=()=>{ const n=cur(); if(n>NL) return; focusLevel(n); setTimeout(()=>openSheet(n),DATA.lv[n-1].ch===chSel?0:700); };
 $('#route').addEventListener('click',e=>{ const t=e.target.closest('.stop'); if(t&&!t.disabled) goCh(+t.dataset.c); });
 
