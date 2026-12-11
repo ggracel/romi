@@ -196,26 +196,30 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-f', from: '2026-12-10', chipDays: 7, dotDays: 30, items: [], slides: [
-  { a: 'tbl', k: 'Kampanja', t: 'Ena pot čez vse vasi', d: 'Kampanja je zdaj ena dolga pot od Ambrusa naprej. Pred vsako mizo vidiš nasprotnike, na lestvici pa, do katere mize so prišli drugi in koliko zvezdic imajo.', c: 'rgba(255,214,150,.30)' },
-  { a: 'ics', k: 'Novo poglavje', t: 'Muljava: Bar pri Lili', d: 'Deset novih miz in najtežji nasprotniki doslej. Na koncu te čaka šef Downey. Naslednja postaja je Ivančna Gorica.', c: 'rgba(70,190,197,.30)' },
-  { a: 'ics', k: 'Trgovina', t: 'Novi hrbti kart', d: 'V trgovini je pet novih hrbtov, vsi se premikajo. Na zemljevidu kampanje pri vsaki vasi vidiš, kateri hrbet dobiš za šefa in katerega za vse zvezdice.', c: 'rgba(229,184,74,.30)' },
-  { desk: 1, lit: 1, a: 'tbl', k: 'Novo', t: 'Luč sledi potezi', d: 'Topla luč na mizi zdrsne k igralcu, ki je na vrsti, njegovo ime pa zasveti. Roka in gumbi spodaj so dobili novo stekleno podobo.', c: 'rgba(255,214,150,.30)' },
-  { desk: 1, tbl: 1, a: 'tbl', k: 'Novo', t: 'Nova igralna miza', d: 'Zelena miza pod lučjo. Ob velikih trenutkih se čez mizo izpiše napis: tvoja poteza, odprtje, joker in zmaga runde.', c: 'rgba(255,214,150,.30)' },
-  { snd: 1, k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo. Glasnost nastaviš v Nastavitvah.', c: 'rgba(70,190,197,.30)', a: 'snd' },
-  { hub: 1, a: 'tbl', k: 'Novo', t: 'Nova prva stran', d: 'Na računalniku te zdaj pričaka miza v gostilni. Premikaj miško in pogled se zamakne, predmeti na mizi se odzovejo.', c: 'rgba(255,214,150,.30)' },
-  { hub: 1, a: 'ics', k: 'Kako deluje', t: 'Vse je na mizi', d: 'Karte so Igraj, medalja je dnevni izziv, zemljevid je kampanja, cekini so trgovina, zvezek je dnevnik. Klikni predmet in odpre se.', c: 'rgba(70,190,197,.30)' },
-  { hub: 1, a: 'pod', k: 'Lestvica', t: 'Najboljši trije na vidiku', d: 'Na stopničkah stojijo prvi trije z okvirji in točkami. Ko greš z miško nanje, vidiš še svoje mesto.', c: 'rgba(229,184,74,.30)' },
+  { id: 'camp', a: 'tbl', k: 'Kampanja', t: 'Ena pot čez vse vasi', d: 'Kampanja je zdaj ena dolga pot od Ambrusa naprej. Pred vsako mizo vidiš nasprotnike, na lestvici pa, do katere mize so prišli drugi in koliko zvezdic imajo.', c: 'rgba(255,214,150,.30)' },
+  { id: 'mul', a: 'ics', k: 'Novo poglavje', t: 'Muljava: Bar pri Lili', d: 'Deset novih miz in najtežji nasprotniki doslej. Na koncu te čaka šef Downey. Naslednja postaja je Ivančna Gorica.', c: 'rgba(70,190,197,.30)' },
+  { id: 'backs', a: 'ics', k: 'Trgovina', t: 'Novi hrbti kart', d: 'V trgovini je pet novih hrbtov, vsi se premikajo. Na zemljevidu kampanje pri vsaki vasi vidiš, kateri hrbet dobiš za šefa in katerega za vse zvezdice.', c: 'rgba(229,184,74,.30)' },
+  { id: 'lit', desk: 1, lit: 1, a: 'tbl', k: 'Novo', t: 'Luč sledi potezi', d: 'Topla luč na mizi zdrsne k igralcu, ki je na vrsti, njegovo ime pa zasveti. Roka in gumbi spodaj so dobili novo stekleno podobo.', c: 'rgba(255,214,150,.30)' },
+  { id: 'tbl', desk: 1, tbl: 1, a: 'tbl', k: 'Novo', t: 'Nova igralna miza', d: 'Zelena miza pod lučjo. Ob velikih trenutkih se čez mizo izpiše napis: tvoja poteza, odprtje, joker in zmaga runde.', c: 'rgba(255,214,150,.30)' },
+  { id: 'snd', snd: 1, k: 'Novo', t: 'Karte zdaj zvenijo', d: 'Vlečenje, polaganje, metanje in mešanje imajo prave zvoke kart. Slišiš tudi, ko igrajo drugi za mizo. Glasnost nastaviš v Nastavitvah.', c: 'rgba(70,190,197,.30)', a: 'snd' },
+  { id: 'hub1', hub: 1, a: 'tbl', k: 'Novo', t: 'Nova prva stran', d: 'Na računalniku te zdaj pričaka miza v gostilni. Premikaj miško in pogled se zamakne, predmeti na mizi se odzovejo.', c: 'rgba(255,214,150,.30)' },
+  { id: 'hub2', hub: 1, a: 'ics', k: 'Kako deluje', t: 'Vse je na mizi', d: 'Karte so Igraj, medalja je dnevni izziv, zemljevid je kampanja, cekini so trgovina, zvezek je dnevnik. Klikni predmet in odpre se.', c: 'rgba(70,190,197,.30)' },
+  { id: 'hub3', hub: 1, a: 'pod', k: 'Lestvica', t: 'Najboljši trije na vidiku', d: 'Na stopničkah stojijo prvi trije z okvirji in točkami. Ko greš z miško nanje, vidiš še svoje mesto.', c: 'rgba(229,184,74,.30)' },
 ] };
 const HOVER = matchMedia('(hover:hover) and (pointer:fine)').matches; const NDAY = 864e5; const nFrom = new Date(NEWS.from + 'T00:00:00').getTime();
+// vsaka stran obvestila ima svoj id; kar je igralec že videl, se mu ne pokaže več (shranjeno v brskalniku in na računu)
+const NEWS_OLD = { '2026-12-a': ['hub1', 'hub2', 'hub3'], '2026-12-b': ['hub1', 'hub2', 'hub3', 'snd'], '2026-12-c': ['hub1', 'hub2', 'hub3', 'snd', 'tbl'], '2026-12-d': ['hub1', 'hub2', 'hub3', 'snd', 'tbl', 'lit'], '2026-12-e': ['hub1', 'hub2', 'hub3', 'snd', 'tbl', 'lit'] };
 function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id : 'x'; let s = null;
   try { s = JSON.parse(localStorage.getItem('romi-news-' + uid) || 'null'); } catch (_) {}
   const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_news) || null;
-  if (m && m.id === NEWS.id) s = { card: !!(m.card || (s && s.card)), f: { ...(m.f || {}), ...((s && s.f) || {}) } };
-  if (s && s.card && ['2026-12-a', '2026-12-b', '2026-12-c', '2026-12-d'].includes(s.id)) S.sawHub = true; if (s && s.card && ['2026-12-b', '2026-12-c', '2026-12-d'].includes(s.id)) S.sawSnd = true; if (s && s.card && ['2026-12-c', '2026-12-d'].includes(s.id)) S.sawTbl = true; if (s && s.card && s.id === '2026-12-d') S.sawLit = true;
-  if (!s || s.id && s.id !== NEWS.id) s = { card: false, f: {} }; s.id = NEWS.id; S.news = s; return s; }
-const newsSlides = () => { newsSeen(); return NEWS.slides.filter((x) => (!x.hub || (hubOn() && !S.sawHub)) && (!x.desk || hubOn()) && (!x.snd || !S.sawSnd) && (!x.tbl || !S.sawTbl) && (!x.lit || !S.sawLit)); };
+  const seen = new Set([...((s && s.seen) || []), ...((m && m.seen) || [])]);
+  for (const o of [s, m]) if (o && o.card && NEWS_OLD[o.id]) NEWS_OLD[o.id].forEach((k) => seen.add(k));
+  if (m && m.id === NEWS.id) s = { id: NEWS.id, f: { ...(m.f || {}), ...((s && s.f) || {}) } };
+  if (!s || s.id !== NEWS.id) s = { f: {} }; s.id = NEWS.id; s.f = s.f || {}; s.seen = [...seen]; delete s.card; S.news = s; return s; }
+const newsSlides = () => { const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && !s.seen.includes(x.id)); };
+function newsSaw(ids) { const s = newsSeen(); let ch = false; for (const k of ids) if (!s.seen.includes(k)) { s.seen.push(k); ch = true; } if (ch) newsSave(); }
 let nSaveT; function newsSave() { const s = S.news; const uid = S.user ? S.user.id : 'x'; try { localStorage.setItem('romi-news-' + uid, JSON.stringify(s)); } catch (_) {}
-  clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, card: s.card, f: s.f } } }).catch(() => {}); }, 800); }
+  clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, f: s.f, seen: s.seen } } }).catch(() => {}); }, 800); }
 function newsActive(days) { const now = Date.now(); if (now < nFrom || now > nFrom + days * NDAY) return false; const c = S.user && S.user.created_at ? new Date(S.user.created_at).getTime() : 0; return !(c && c > nFrom); }
 function newsMark(k) { const s = newsSeen(); if (s.f[k]) return; s.f[k] = 1; newsSave(); newsDots(); }
 function newsTipHide() { const t = $('#newsTip'); if (t) t.remove(); }
@@ -242,7 +246,8 @@ function newsDots() {
 document.addEventListener('pointerdown', (e) => { if (S.nOpen && !e.target.closest('.ndot') && !e.target.closest('#newsTip')) { const k = S.nOpen; S.nOpen = null; newsTipHide(); newsMark(k); } }, true);
 function newsCard(open) {
   $$('#newsCard').forEach((x) => x.remove()); if (document.body.dataset.screen !== 'lobby' || !S.user) return; const s = newsSeen(); const SL = newsSlides();
-  const chip = newsActive(NEWS.chipDays); const first = newsActive(NEWS.dotDays) && !s.card;
+  const chip = newsActive(NEWS.chipDays) && (NEWS.items.length || SL.length) > 0; const first = newsActive(NEWS.dotDays) && SL.length > 0;
+  if (open && !SL.length) return;
   if (!open && !first && !chip) return;
   const c = document.createElement('div'); c.id = 'newsCard';
   if (open || (first && !S.nMin)) { const md = $('#mDaily'); if (md && !md.hidden) { setTimeout(() => newsCard(open), 1200); return; }
@@ -256,10 +261,10 @@ function newsCard(open) {
       [['ruleta', 'N'], ['fire', 'J'], ['aurora', 'M']].map(([f, n], k) => `<span class="nw-pod p${k}">${avHTML(n, COLORS[k + 1], f, 'nwp' + k)}${k === 1 ? '<i class="nw-crown"></i>' : ''}</span>`).join('')];
     Object.assign(ART, { tbl: arts0[0], ics: arts0[1], pod: arts0[2] }); const arts = SL.map((x) => ART[x.a] || '');
     c.innerHTML = `<div class="nw-in"><div class="nw-art">${arts.map((x, k) => `<div class="${{ tbl: 'a0', ics: 'a1', pod: 'a2', snd: 'a3', set: 'a4' }[SL[k].a]}">${x}</div>`).join('')}</div><div class="nw-tx"><span class="nw-k"></span><h3></h3><p></p></div><div class="nw-ft"><button class="nw-skip">Preskoči</button><div class="nw-pg">${SL.map(() => '<i></i>').join('')}</div><button class="btn pri nw-nx">Naprej</button></div></div>`;
-    const done = () => { S.nMin = false; if (!s.card) { s.card = true; newsSave(); } newsCard(false); };
+    const done = () => { S.nMin = false; newsSaw(SL.map((x) => x.id)); newsCard(false); };
     const paint = () => { const m = SL[i]; c.querySelector('.nw-k').textContent = m.k + ' · ' + (i + 1) + '/' + SL.length; c.querySelector('h3').textContent = m.t; c.querySelector('p').textContent = m.d; c.querySelector('.nw-art').style.setProperty('--ac', m.c);
       $$('.nw-art > div', c).forEach((e, k) => e.classList.toggle('on', k === i)); $$('.nw-pg i', c).forEach((e, k) => e.classList.toggle('on', k === i)); c.querySelector('.nw-nx').textContent = i === SL.length - 1 ? 'Gremo' : 'Naprej'; fireAttach(c); syncAnims(); };
-    c.querySelector('.nw-nx').onclick = () => { if (i === SL.length - 1) return done(); i++; paint(); };
+    c.querySelector('.nw-nx').onclick = () => { if (i === SL.length - 1) return done(); newsSaw([SL[i].id]); i++; paint(); };
     c.querySelector('.nw-skip').onclick = done; c.addEventListener('click', (e) => { if (e.target === c) done(); });
     document.body.appendChild(c); paint(); return; }
   else { if (!chip && !first) return; c.className = 'news-chip'; c.innerHTML = `<span>Novo</span><b>${NEWS.items.length || SL.length}</b>`; c.onclick = () => { S.nMin = false; newsCard(true); }; }
