@@ -1781,3 +1781,7 @@ body.back-krona .card.back:not(.pvc)::after,.card.back.v-krona::after{left:28%;t
 @keyframes bkEye{0%,58%,100%{opacity:.12}70%,84%{opacity:1}}
 @keyframes bkRing{0%{transform:scale(.6);opacity:0}15%{opacity:.9}100%{transform:scale(2.1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.card.back::before,.card.back::after{animation:none!important}}
+
+/* ================= v86: dnevni avtomat (iframe čez celo stran) ================= */
+.spinw{position:fixed;inset:0;z-index:80}.spinw iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent}
+.hintb .hp[data-t^="zastonj"]{color:var(--teal);font-weight:700}

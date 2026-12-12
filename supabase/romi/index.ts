@@ -51,9 +51,12 @@ async function campGrant(uid, stars) {
 }
 // okvir imena, učinek in zvok ob odpiranju vidijo (slišijo) vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
 async function setLooks(g) {
+  // šefi kampanje igrajo s svojim hrbtom kart
+  const BB = { Markec: "markec", "Joži": "jozi", Darinka: "darinka", Florjan: "krka", Downey: "pivo" };
+  for (const p of g.players) if (p.bot && BB[p.name]) p.back = BB[p.name];
   const ids = g.players.filter((p) => !p.bot && !p.left && UUID.test(String(p.id))).map((p) => p.id); if (!ids.length) return;
-  const { data } = await admin.from("romi_wallet").select("user_id,frame,fx,snd").in("user_id", ids);
-  for (const w of data || []) { const p = g.players.find((x) => x.id === w.user_id); if (p) { p.frame = w.frame && w.frame !== "classic" ? w.frame : null; p.fx = w.fx && w.fx !== "classic" ? w.fx : null; p.snd = w.snd && w.snd !== "classic" ? w.snd : null; } }
+  const { data } = await admin.from("romi_wallet").select("user_id,frame,fx,snd,back").in("user_id", ids);
+  for (const w of data || []) { const p = g.players.find((x) => x.id === w.user_id); if (p) { p.frame = w.frame && w.frame !== "classic" ? w.frame : null; p.fx = w.fx && w.fx !== "classic" ? w.fx : null; p.snd = w.snd && w.snd !== "classic" ? w.snd : null; p.back = w.back && w.back !== "classic" ? w.back : null; } }
 }
 // dnevne naloge: vsak dan 3 (enake za vse), vsaka +15, vse tri +20
 const TASKS = {
@@ -159,6 +162,11 @@ Deno.serve(async (req) => {
     if (action === "claim_daily") {
       const { data, error } = await admin.rpc("romi_claim_daily", { p_user: uid }); if (error) throw error;
       return ok({ claim: data, wallet: await wallet(uid) });
+    }
+    if (action === "spin_daily") {
+      // dnevni avtomat: dobitek izbere baza (romi_spin_daily), stran ga samo pokaže
+      const { data, error } = await admin.rpc("romi_spin_daily", { p_user: uid }); if (error) throw error;
+      return ok({ spin: data, wallet: await wallet(uid) });
     }
     if (action === "buy") {
       const item = String(body.item || ""); if (!(item in SHOP) || !SHOP[item]) throw ue("Tega v trgovini ni.");
@@ -327,9 +335,9 @@ Deno.serve(async (req) => {
       if (!g.campaign && !g.daily) throw ue("Namig dobiš samo v kampanji in dnevnem izzivu.");
       if (g.turn !== seat || g.phase !== "play") throw ue("Namig dobiš, ko si na vrsti in že vlečeš.");
       const h = E.findHint(g, seat); if (!h) return ok({ hint: null, view: E.view(g, seat, now) });
-      const { data: paid } = await admin.rpc("romi_spend", { p_user: uid, p_amount: 20, p_reason: "hint" });
-      if (!paid) throw ue("Za namig rabiš 20 cekinov.");
-      return ok({ hint: h, view: E.view(g, seat, now) });
+      const { data: paid, error: he } = await admin.rpc("romi_use_hint", { p_user: uid, p_price: 20 }); if (he) throw he;
+      if (!paid || !paid.ok) throw ue("Za namig rabiš 20 cekinov.");
+      return ok({ hint: h, free: !!paid.free, freeLeft: paid.left || 0, view: E.view(g, seat, now) });
     }
     if (action === "save") {
       if (r.admin !== uid) throw ue("Igro lahko shrani samo admin.");
