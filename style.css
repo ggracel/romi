@@ -1830,3 +1830,4 @@ body.t3d:not(.mob) .game .table .zone.z-left,body.t3d:not(.mob) .game .table .zo
 body.t3d:not(.mob) .game .table .zone.z-top{padding-bottom:calc(70px * var(--bs,1))}
 body.t3d:not(.mob) .game .table .zone.z-left .zh,body.t3d:not(.mob) .game .table .zone.z-right .zh{bottom:14px}
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh{zoom:var(--bs,1)}
+body.t3d:not(.mob) .game .table .meld,body.t3d:not(.mob) .game .table .meld>.mbg{-webkit-backdrop-filter:none;backdrop-filter:none}
