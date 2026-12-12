@@ -198,6 +198,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 't3d', desk: 1, a: 'tbl', k: 'Miza', t: 'Miza s pogledom igralca', d: 'Miza je zdaj nagnjena, kot bi sedel za njo. Nasprotniki držijo karte pokonci, vsak s svojim hrbtom. Ko greš z miško čez položeno kombinacijo, se ti pokaže povečana. Pogled od zgoraj vklopiš nazaj v Nastavitvah.', c: 'rgba(255,214,150,.30)' },
   { id: 'spin', a: 'ics', k: 'Vsak dan', t: 'Dnevni avtomat', d: 'Dnevno nagrado je zamenjal avtomat. Enkrat na dan potegneš ročico in nekaj vedno dobiš. Sedmi dan zapored igraš na zlatem avtomatu z višjimi dobitki.', c: 'rgba(229,184,74,.30)' },
   { id: 'obk', a: 'tbl', k: 'Miza', t: 'Tvoj hrbet kart vidijo vsi', d: 'Hrbet, ki ga izbereš v trgovini, zdaj vidijo tudi soigralci. Vsak ima v roki svoje karte, kup na sredini ostane enak za vse.', c: 'rgba(70,190,197,.30)' },
   { id: 'camp', a: 'tbl', k: 'Kampanja', t: 'Ena pot čez vse vasi', d: 'Kampanja je zdaj ena dolga pot od Ambrusa naprej. Pred vsako mizo vidiš nasprotnike, na lestvici pa, do katere mize so prišli drugi in koliko zvezdic imajo.', c: 'rgba(255,214,150,.30)' },
@@ -286,6 +287,14 @@ function renderSize() { ['hand', 'pile', 'meld'].forEach((k) => { $(`#mSize [dat
 function setSize(k, v) { S.size[k] = v; try { localStorage.setItem(SZ_KEY, JSON.stringify(S.size)); } catch (_) {} renderSize(); applySizes(); }
 function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); $('#mSize').hidden = false; }
 document.body.style.setProperty('--zm', S.size.meld / 100);
+const T3D_KEY = 'romi-3d'; S.t3d = true; try { if (localStorage.getItem(T3D_KEY) === '0') S.t3d = false; } catch (_) {}
+(function () { let pk = null; const hide = () => { if (pk) { pk.remove(); pk = null; } };
+  document.addEventListener('mouseover', (e) => { if (pk && !pk._src.isConnected) hide(); if (!T3D() || document.body.classList.contains('dragging')) return; const m = e.target.closest && e.target.closest('.game .table .meld'); if (!m) { hide(); return; } if (pk && pk._src === m) return; hide();
+    const r = m.getBoundingClientRect(); pk = document.createElement('div'); pk.className = 'mpeek'; pk._src = m; const c = m.cloneNode(true); c.removeAttribute('data-mi'); c.classList.remove('drop-over'); pk.appendChild(c); document.body.appendChild(pk);
+    const w = pk.offsetWidth, h = pk.offsetHeight; let x = r.left + r.width / 2 - w / 2, y = r.top - h - 14; if (y < 62) y = r.bottom + 14; pk.style.left = Math.max(10, Math.min(innerWidth - w - 10, x)) + 'px'; pk.style.top = Math.max(62, y) + 'px'; });
+  document.addEventListener('pointerdown', hide, true); window.addEventListener('blur', hide); })();
+$$('.sz-3d [data-3d]').forEach((b) => (b.onclick = () => { S.t3d = b.dataset['3d'] === '1'; try { localStorage.setItem(T3D_KEY, S.t3d ? '1' : '0'); } catch (_) {} apply3d(); }));
+document.body.classList.toggle('t3d', !!S.t3d); $$('.sz-3d [data-3d]').forEach((b) => b.classList.toggle('on', (b.dataset['3d'] === '1') === !!S.t3d));
 $('#bSize').onclick = openSize; $('#btnSize').onclick = openSize; $('#sizeX').onclick = () => ($('#mSize').hidden = true);
 $('#mSize').addEventListener('click', (e) => { if (e.target.id === 'mSize') $('#mSize').hidden = true; });
 $$('#mSize input[type=range]').forEach((r) => (r.oninput = () => setSize(r.dataset.v, +r.value)));
@@ -718,7 +727,7 @@ function render(prev) {
   $$('.zone').forEach((z) => { const seat = map[z.dataset.z]; if (seat === undefined) { z.hidden = true; return; } z.hidden = false; const p = v.players[seat];
     { const on = v.turn === seat && v.phase !== 'roundEnd'; z.classList.toggle('turn', on); z.classList.toggle('tnew', on && S.spotSeat !== seat); }
     z.dataset.seat = seat; const zbk = lookOf(v, seat).back;
-    z.innerHTML = `<span class="tag">na potezi</span><div class="zh">${avHTML(p.name, COLORS[seat], lookOf(v, seat).frame, 'z' + seat)}<div class="nm">${esc(p.name)}${seat === v.me.seat ? ' <span class="small-note">(ti)</span>' : ''}<small>${p.handCount} kart · ${p.score} točk${p.opened ? '' : ' · ni odprt'}${p.away ? ' · ni prisoten' : !p.bot && p.idle >= 2 ? ' · odsoten?' : ''}</small></div>${seat !== v.me.seat ? '<div class="fan">' + Array.from({ length: Math.min(p.handCount, document.body.classList.contains('mob') ? 14 : 7) }, () => '<div class="card back' + (zbk ? ' v-' + zbk : '') + '"></div>').join('') + '<b class="fan-n">' + p.handCount + '</b>' + '</div>' : ''}<div class="ring"><span data-timer>${turnLeft()}</span></div></div><div class="zm"></div>`;
+    z.innerHTML = `<span class="tag">na potezi</span><div class="zh">${avHTML(p.name, COLORS[seat], lookOf(v, seat).frame, 'z' + seat)}<div class="nm">${esc(p.name)}${seat === v.me.seat ? ' <span class="small-note">(ti)</span>' : ''}<small>${p.handCount} kart · ${p.score} točk${p.opened ? '' : ' · ni odprt'}${p.away ? ' · ni prisoten' : !p.bot && p.idle >= 2 ? ' · odsoten?' : ''}</small></div>${seat !== v.me.seat ? '<div class="fan" style="--fn:' + Math.min(p.handCount, document.body.classList.contains('mob') ? 14 : T3D() ? 11 : 7) + '">' + Array.from({ length: Math.min(p.handCount, document.body.classList.contains('mob') ? 14 : T3D() ? 11 : 7) }, (_, fi) => '<div class="card back' + (zbk ? ' v-' + zbk : '') + '" style="--i:' + fi + '"></div>').join('') + '<b class="fan-n">' + p.handCount + '</b>' + '</div>' : ''}<div class="ring"><span data-timer>${turnLeft()}</span></div></div><div class="zm"></div>`;
     const zm = z.querySelector('.zm'); const mine = v.melds.map((m, i) => [m, i]).filter(([m]) => m.owner === seat);
     if (!mine.length) zm.innerHTML = '<div class="none">' + (seat === v.me.seat ? 'Še nisi odprt. Izberi vsaj 3 karte, ki gredo skupaj, in klikni Položi.' : 'Še ni odprt') + '</div>';
     mine.forEach(([m, i]) => { const e = document.createElement('div'); e.className = 'meld'; e.dataset.mi = i; e.dataset.n = m.cards.length; const vv = E.meldKind(meldObj(m)); if (vv && vv.type === 'set' && m.cards.length === 4) e.classList.add('complete'); if (vv && vv.type === 'run' && m.cards.length >= 10) e.classList.add('complete');
@@ -827,7 +836,22 @@ function bLast(seat) { const zm = seatMap(); const zk = Object.keys(zm).find((k)
 function mobMe() { const v = S.view; const on = !!(v && v.turn === v.me.seat && v.phase !== 'roundEnd'); const key = on ? v.round + ':' + v.turnsInRound + ':' + v.me.hand.length : ''; const was = S.mobMeKey; S.mobMeKey = key; if (!on || was === key || !document.body.classList.contains('mob')) return;
   const zs = $('.zones'), me = $('.zone.z-me'); if (!zs || !me || zs.scrollHeight <= zs.clientHeight + 2) return; const a = zs.getBoundingClientRect(), b = me.getBoundingClientRect();
   if (b.bottom > a.bottom || b.top < a.top) zs.scrollTo({ top: zs.scrollTop + (b.bottom > a.bottom ? b.bottom - a.bottom + 8 : b.top - a.top - 8), behavior: RMOT ? 'auto' : 'smooth' }); }
+// ---------- miza s pogledom igralca (3D): samo namizje, izklopi se v Nastavitvah ----------
+const T3D = () => S.t3d && !document.body.classList.contains('mob');
+function apply3d() { document.body.classList.toggle('t3d', !!S.t3d); $$('.sz-3d [data-3d]').forEach((b) => b.classList.toggle('on', (b.dataset['3d'] === '1') === !!S.t3d)); const t = $('.game .table'); if (t && !T3D()) { ['--tw', '--th', '--tb'].forEach((k) => t.style.removeProperty(k)); $$('.zone', t).forEach((z) => z.style.removeProperty('--zf')); } if (S.view && document.body.dataset.screen === 'game') { render(); } }
+// velikost mize: spodnji rob je tik nad roko, zgornji (oddaljeni) rob pusti prostor za imena nasprotnikov
+function fit3d() { const t = $('.game .table'), g = $('.game'), me = $('.game .me'); if (!t || !g || !me) return; t.style.removeProperty('--tf');
+  const gr = g.getBoundingClientRect(), mr = me.getBoundingClientRect(); if (!gr.width || !mr.height) return;
+  const availH = Math.max(150, mr.top - gr.top - 62), tw = Math.round(Math.max(700, Math.min(1720, gr.width - 70)));
+  t.style.setProperty('--tw', tw + 'px'); t.style.setProperty('--tb', Math.round(gr.bottom - mr.top - 34) + 'px');
+  let th = parseFloat(t.style.getPropertyValue('--th')) || availH / .52;
+  for (let k = 0; k < 3; k++) { t.style.setProperty('--th', Math.round(th) + 'px'); const h = t.getBoundingClientRect().height; if (!h || Math.abs(h - availH) < 3) break; th = Math.max(260, Math.min(1100, th * availH / h)); }
+  t.style.setProperty('--bs', Math.max(.9, Math.min(1.4, tw / 1250)).toFixed(2)); t.style.setProperty('--ps', Math.max(.82, Math.min(1.45, th / 560)).toFixed(2));
+  // kombinacije vsakega igralca se pomanjšajo, če ne gredo v njegovo polje (na velikem zaslonu so večje)
+  $$('.zone:not([hidden])', t).forEach((z) => { const zm = z.querySelector('.zm'); if (!zm) return; const room = z.clientHeight - (parseFloat(getComputedStyle(z).paddingBottom) || 0); let f = Math.max(1, Math.min(1.5, tw / 1250));
+    for (let k = 0; k < 16; k++) { z.style.setProperty('--zf', f.toFixed(2)); if (zm.offsetHeight * f <= room + 1 && zm.scrollWidth <= zm.clientWidth + 1) break; f -= .07; if (f < .42) { z.style.setProperty('--zf', '.42'); break; } } }); }
 function fitTable() { const t = $('.game .table'); if (!t) return; if (document.body.classList.contains('mob')) { t.style.removeProperty('--tf'); return; }
+  if (T3D()) return fit3d();
   const over = () => { const tr = t.getBoundingClientRect(); const lim = tr.bottom - (parseFloat(getComputedStyle(t).paddingBottom) || 0) + 1; let mx = 0; $$('.zone:not([hidden]) > *, .zone:not([hidden]) .meld, .center .pile', t).forEach((e) => { const b = e.getBoundingClientRect().bottom; if (b > mx) mx = b; }); return mx - lim; };
   // začne pri trenutni velikosti: najprej poskusi malo večje (če je prostor), potem po potrebi manjše; vse v istem okvirju, brez utripanja
   const set = (x) => t.style.setProperty('--tf', x.toFixed(2)); let f = parseFloat(t.style.getPropertyValue('--tf')) || 1;
@@ -836,6 +860,7 @@ function fitTable() { const t = $('.game .table'); if (!t) return; if (document.
 /* luč na mizi sledi igralcu, ki je na potezi (samo namizje) */
 function bSpot() { const sp = $('#bSpot'); if (!sp) return; const v = S.view; const z = v && v.status === 'playing' && v.phase !== 'roundEnd' && !document.body.classList.contains('mob') ? $('.table .zone.turn') : null; const zh = z && z.querySelector('.zh'); const tb = $('.game .table');
   if (!zh || !tb) { sp.classList.remove('on'); S.spotSeat = null; return; }
+  if (T3D()) { const P = { me: [50, 84], left: [11, 46], top: [50, 12], right: [89, 46] }[z.dataset.z] || [50, 50]; sp.style.setProperty('--sx', P[0] + '%'); sp.style.setProperty('--sy', P[1] + '%'); sp.classList.add('on'); S.spotSeat = v.turn; return; }
   const a = tb.getBoundingClientRect(), r = zh.getBoundingClientRect(), zr = z.getBoundingClientRect(); if (!a.width || !r.width) return;
   const x = Math.round(r.left + r.width / 2 - a.left), y = Math.round(Math.min(r.top + r.height / 2 + 46, zr.bottom) - a.top);
   const first = !sp.classList.contains('on'); sp.classList.toggle('snap', first); sp.style.transform = `translate(${x}px,${y}px)`; if (first) void sp.offsetWidth; sp.classList.add('on'); S.spotSeat = v.turn; }
