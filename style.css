@@ -1824,7 +1824,7 @@ body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh .fan .fan-n{position:absolu
 /* moje polje: ploščica leži levo od mojih kombinacij */
 body.t3d:not(.mob) .game .table .zone.z-me .zh{position:absolute;right:calc(100% + 14px);bottom:6px;flex:none}
 body.t3d:not(.mob) .game .me{grid-row:2}
-body.t3d:not(.mob) .game .table .zone:not(.z-me) .zm>:not(.meld){display:none}
+body.t3d:not(.mob) .game .table .zone:not(.z-me) .zm>:not(.meld):not(.mh){display:none}
 body.t3d:not(.mob) .game .table .zone,body.t3d:not(.mob) .game .table .zone .zm{pointer-events:none}
 body.t3d:not(.mob) .game .table .zone .zm>*,body.t3d:not(.mob) .game .table .zone .zh{pointer-events:auto}
 body.t3d:not(.mob) .game .me{pointer-events:none}body.t3d:not(.mob) .game .me>*{pointer-events:auto}
@@ -1833,10 +1833,22 @@ body.t3d:not(.mob) .game .table .zone.z-top{padding-bottom:calc(70px * var(--bs,
 body.t3d:not(.mob) .game .table .zone.z-left .zh,body.t3d:not(.mob) .game .table .zone.z-right .zh{bottom:14px}
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh{zoom:var(--bs,1)}
 body.t3d:not(.mob) .game .table .meld,body.t3d:not(.mob) .game .table .meld>.mbg{-webkit-backdrop-filter:none;backdrop-filter:none}
-/* kombinacija pod miško se poveča na mestu (brez dodatnega okna); nasprotnikova čez mizo se ob tem obrne proti tebi */
-@media (hover:hover){
-body.t3d:not(.mob) .game .table .zone .meld{transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .18s,background .18s,box-shadow .3s}
-body.t3d:not(.mob) .game .table .zone .meld:hover{transform:scale(1.5)!important;z-index:30}
-body.t3d:not(.mob) .game .table .zone.z-top .meld:hover{transform:rotate(180deg) scale(1.7)!important}
-body.t3d:not(.mob) .game .table .zone.z-left .meld:hover,body.t3d:not(.mob) .game .table .zone.z-right .meld:hover{transform:scale(1.6)!important}
-}
+/* v90: kombinacija pod miško se obrne k meni in poveča stran od igralca (proti sredini mize).
+   Miško zaznava ovoj .mh, ki se nikoli ne premakne, zato ob robu nič ne utripa. */
+body.t3d:not(.mob) .game .table .mh{position:relative;display:flex;flex:none;max-width:100%}
+body.t3d:not(.mob) .game .table .mh>.meld{pointer-events:none;transform-origin:50% 100%;transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .18s,background .18s,box-shadow .3s}
+body.t3d:not(.mob) .game .table .mh>.meld .pad{pointer-events:auto}
+body.t3d:not(.mob) .game .table .mh.hv{z-index:30}
+body.t3d:not(.mob) .game .table .mh.hv>.meld{pointer-events:auto;transform:scale(1.4)!important}
+body.t3d:not(.mob) .game .table .zone.z-top .mh.hv>.meld{transform:scale(1.4) translateY(-50%) rotate(180deg) translateY(50%)!important}
+body.t3d:not(.mob) .game .table .zone.z-left .mh.hv>.meld{transform:scale(1.4) translateY(calc(var(--lift,0px) * -1)) translateY(-50%) rotate(-90deg) translateY(50%)!important}
+body.t3d:not(.mob) .game .table .zone.z-right .mh.hv>.meld{transform:scale(1.4) translateY(calc(var(--lift,0px) * -1)) translateY(-50%) rotate(90deg) translateY(50%)!important}
+body.t3d:not(.mob) .game .table .mh.nt>.meld{transition:none!important}
+
+/* 3D miza: seznam "Dodal drugim" je ena nizka vrsta desno od mojih kombinacij, da jih ne potisne na kup */
+body.t3d:not(.mob) .game .table .zone.z-me .away{position:absolute;left:calc(100% + 12px);bottom:0;margin:0;padding:0;border-left:0;min-width:0;flex-direction:row;flex-wrap:nowrap;align-items:flex-end;gap:6px;pointer-events:auto}
+body.t3d:not(.mob) .game .table .zone.z-me .away .mono{display:none}
+body.t3d:not(.mob) .game .table .zone.z-me .away .aw{flex-direction:column;gap:1px;padding:2px}
+body.t3d:not(.mob) .game .table .zone.z-me .away .aw .card{--cw:30px;--ch:42px}
+body.t3d:not(.mob) .game .table .zone.z-me .away .aw-who{font-size:8px}
+body.t3d:not(.mob) .game .table .zone.z-me .away .aw:nth-child(n+6){display:none}

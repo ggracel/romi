@@ -285,6 +285,10 @@ const SZ_KEY = 'romi-size'; S.size = { hand: 100, pile: 100, meld: 100 };
 try { Object.assign(S.size, JSON.parse(localStorage.getItem(SZ_KEY) || '{}')); } catch (_) {}
 function scaleVars(el, pct) { if (!el) return; el.style.removeProperty('--cw'); el.style.removeProperty('--ch'); if (pct === 100) return; const cs = getComputedStyle(el); const cw = parseFloat(cs.getPropertyValue('--cw')), ch = parseFloat(cs.getPropertyValue('--ch')); if (!cw || !ch) return; el.style.setProperty('--cw', (cw * pct) / 100 + 'px'); el.style.setProperty('--ch', (ch * pct) / 100 + 'px'); }
 function applySizes() { document.body.style.setProperty('--zm', S.size.meld / 100); scaleVars($('.center'), S.size.pile); if (S.view && document.body.dataset.screen === 'game') fitHand(); }
+/* 3D miza: stranska kombinacija se ob miški obrne k meni; dvignemo jo za toliko, da ne zleze proti igralcu */
+function hvLift(w, z) { const m = w.firstElementChild; if (!m) return; const side = z && (z.dataset.z === 'left' || z.dataset.z === 'right'); const cs = getComputedStyle(m); const W = parseFloat(cs.width) || 0, H = parseFloat(cs.height) || 0; w.style.setProperty('--lift', (side ? Math.max(0, (W - H) / 2) : 0) + 'px'); }
+const meldAt = (t) => t && (t.closest('.meld') || (t.closest('.mh') && t.closest('.mh').firstElementChild)) || null;
+document.addEventListener('mousemove', (e) => { if (S.hvMi == null) return; const w = e.target.closest && e.target.closest('.mh'); if (w && +w.dataset.mi === S.hvMi) return; S.hvMi = null; $$('.mh.hv').forEach((x) => x.classList.remove('hv')); }, { passive: true });
 function renderSize() { ['hand', 'pile', 'meld'].forEach((k) => { $(`#mSize [data-v="${k}"]`).value = S.size[k]; $(`#mSize [data-o="${k}"]`).textContent = S.size[k] + ' %'; }); }
 function setSize(k, v) { S.size[k] = v; try { localStorage.setItem(SZ_KEY, JSON.stringify(S.size)); } catch (_) {} renderSize(); applySizes(); }
 function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); $('#mSize').hidden = false; }
@@ -741,7 +745,13 @@ function render(prev) {
       else if (opt && opt.lo && opt.hi) { e.classList.add('two'); const L = document.createElement('button'); L.className = 'pad lo'; L.dataset.side = 'lo'; L.innerHTML = `<i>◀ 2 =</i>${opt.lo.as.r}${opt.lo.as.s}`; L.onclick = (ev) => { ev.stopPropagation(); doAdd(i, 'lo'); }; const R = document.createElement('button'); R.className = 'pad hi'; R.dataset.side = 'hi'; R.innerHTML = `<i>2 = ▶</i>${opt.hi.as.r}${opt.hi.as.s}`; R.onclick = (ev) => { ev.stopPropagation(); doAdd(i, 'hi'); }; e.prepend(L); e.appendChild(R); }
       else if (many) e.onclick = () => doAddMany(i);
       else e.onclick = () => doAdd(i);
-      zm.appendChild(e); });
+      // 3D miza: kombinacija je v ovoju, ki se nikoli ne premakne. Ovoj zaznava miško, zato ob robu nič ne utripa.
+      if (T3D()) { const w = document.createElement('div'); w.className = 'mh'; w.dataset.mi = i; w.appendChild(e); zm.appendChild(w);
+        w.onclick = (ev) => { if (ev.target === w) e.click(); };
+        w.onmouseenter = () => { S.hvMi = i; hvLift(w, z); w.classList.add('hv'); };
+        w.onmouseleave = () => { if (S.hvMi === i) S.hvMi = null; w.classList.remove('hv'); };
+        if (S.hvMi === i) { w.classList.add('hv', 'nt'); requestAnimationFrame(() => { hvLift(w, z); requestAnimationFrame(() => w.classList.remove('nt')); }); } }
+      else zm.appendChild(e); });
     if (seat === v.me.seat) { const away = v.melds.flatMap((m, i) => m.cards.filter((x) => x.by === seat && m.owner !== seat).map((x) => ({ x, m, i })));
       if (away.length) { const side = document.createElement('div'); side.className = 'away'; side.innerHTML = '<span class="mono">Dodal drugim</span>';
         away.forEach(({ x, m, i }) => { const w = document.createElement('div'); w.className = 'aw'; w.innerHTML = `<span class="aw-who" style="color:${COLORS[m.owner]}">${esc(v.players[m.owner].name)}</span>`; w.prepend(cardEl(x.c, 'xs', x.as)); w.onclick = () => { const t = $(`.meld[data-mi="${i}"]`); if (t) t.animate([{ boxShadow: '0 0 0 0 rgba(70,190,197,.7)' }, { boxShadow: '0 0 0 14px rgba(70,190,197,0)' }], { duration: 700 }); }; side.appendChild(w); });
@@ -1029,12 +1039,12 @@ function dealAnim(tries = 0) {
     if (!drag.moved) { if (Math.hypot(dx, dy) < 8) return; drag.moved = true; drag.group = !needDraw() && S.sel.has(drag.id) && S.sel.size > 1 ? S.sel.size : 0; if (!drag.group) { S.sel.clear(); S.order = []; if (!needDraw()) toggleSel(drag.id); else render(); }
       const el = $(`#hand .card[data-id="${CSS.escape(drag.id)}"]`); const r = el.getBoundingClientRect(); drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; drag.ghost = el.cloneNode(true); drag.ghost.classList.add('ghost', 'drag'); drag.ghost.classList.remove('sel'); drag.ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:90;pointer-events:none;transform:rotate(-4deg) scale(1.05)`; if (drag.group) { const gb = document.createElement('b'); gb.className = 'gcount'; gb.textContent = drag.group; drag.ghost.appendChild(gb); } document.body.appendChild(drag.ghost); el.style.visibility = 'hidden'; document.body.classList.add('dragging'); $('#pDis').classList.toggle('dz', !$('#bDis').disabled); }
     drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
-    $$('.drop-over').forEach((x) => x.classList.remove('drop-over')); const t = document.elementFromPoint(e.clientX, e.clientY); const tgt = t && (t.closest('.pad') || t.closest('.meld.can') || t.closest('#pDis') || (t.closest('#hand .card') && t.closest('#hand .card').dataset.id !== drag.id ? t.closest('#hand .card') : null)); const tg = tgt || (nearDis(e.clientX, e.clientY) ? $('#pDis') : null); if (tg) tg.classList.add('drop-over'); });
+    $$('.drop-over').forEach((x) => x.classList.remove('drop-over')); const t = document.elementFromPoint(e.clientX, e.clientY); const tgt = t && (t.closest('.pad') || (meldAt(t) && meldAt(t).classList.contains('can') ? meldAt(t) : null) || t.closest('#pDis') || (t.closest('#hand .card') && t.closest('#hand .card').dataset.id !== drag.id ? t.closest('#hand .card') : null)); const tg = tgt || (nearDis(e.clientX, e.clientY) ? $('#pDis') : null); if (tg) tg.classList.add('drop-over'); });
   document.addEventListener('pointerup', (e) => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return;
     d.ghost.remove(); const nd = nearDis(e.clientX, e.clientY); endDrag();
     const el = $(`#hand .card[data-id="${CSS.escape(d.id)}"]`); if (el) el.style.visibility = '';
     const t = document.elementFromPoint(e.clientX, e.clientY); if (!t) return;
-    const pad = t.closest('.pad'); const meld = t.closest('.meld'); const dis = t.closest('#pDis') || (nd && !t.closest('.meld') && !t.closest('#hand'));
+    const pad = t.closest('.pad'); const meld = meldAt(t); const dis = t.closest('#pDis') || (nd && !meld && !t.closest('#hand'));
     const hc = t.closest('#hand .card');
     if (pad && meld) doAdd(+meld.dataset.mi, pad.dataset.side); else if (meld && meld.classList.contains('swapable')) doAdd(+meld.dataset.mi, 'swap'); else if (meld && meld.classList.contains('many')) doAddMany(+meld.dataset.mi); else if (meld && meld.classList.contains('can')) doAdd(+meld.dataset.mi); else if (dis && !$('#bDis').disabled) doDiscard();
     else if (hc && hc.dataset.id !== d.id) { const r = hc.getBoundingClientRect(); const after = e.clientX > r.left + r.width / 2; const o = S.handOrder.filter((x) => x !== d.id); let idx = o.indexOf(hc.dataset.id) + (after ? 1 : 0); o.splice(idx, 0, d.id); S.handOrder = o; S.sel.clear(); S.order = []; render(); }
