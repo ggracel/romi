@@ -839,15 +839,17 @@ function apply3d() { document.body.classList.toggle('t3d', !!S.t3d); { const tt 
 // velikost mize: spodnji rob je tik nad roko, zgornji (oddaljeni) rob pusti prostor za imena nasprotnikov
 function fit3d() { const t = $('.game .table'), g = $('.game'), me = $('.game .me'); if (!t || !g || !me) return; t.style.removeProperty('--tf');
   const gr = g.getBoundingClientRect(), mr = me.getBoundingClientRect(); if (!gr.width || !mr.height) return;
-  const A = 54 * Math.PI / 180, cs = Math.cos(A), sn = Math.sin(A); const yb = mr.top - gr.top + 34, topLim = 96, oy = -.06 * gr.height, want = Math.max(150, yb - topLim);
+  const A = 54 * Math.PI / 180, cs = Math.cos(A), sn = Math.sin(A); const ac = $('.game .acts'), hw = $('.game .hand-wrap'); const rim = (() => { const m = /(\d+)px\s+(?:rgb|#)/.exec((getComputedStyle(t).boxShadow.match(/0px 0px 0px \d+px/g) || []).map((x) => x.split(' ')[3]).sort((p, q) => parseFloat(q) - parseFloat(p))[0] + ' rgb'); return m ? +m[1] : 20; })();
+  // spodnji rob mize (z lesenim robom vred) ostane nad ploščo z gumbi in nad roko
+  const lim = Math.min(ac ? ac.getBoundingClientRect().top : 1e9, hw ? hw.getBoundingClientRect().top : 1e9); const yb = Math.min(mr.top - gr.top + 34, lim - gr.top - rim - 26), topLim = 96, oy = -.06 * gr.height, want = Math.max(150, yb - topLim);
   const proj = (th, P) => yb - (oy + (yb - th * cs - oy) * P / (P + th * sn));
   const solve = (tw) => { const P = Math.max(1300, tw * 1.15); let lo = 240, hi = tw * .5; if (proj(hi, P) <= want) return [hi, P]; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (proj(m, P) < want) lo = m; else hi = m; } return [lo, P]; };
   let tw = Math.max(700, Math.min(2100, gr.width - 150)); let [th, P] = solve(tw); if (th < tw * .36) { tw = Math.max(700, th / .36); [th, P] = solve(tw); }
   tw = Math.round(tw); th = Math.round(th); g.style.setProperty('--pp', Math.round(P) + 'px');
   t.style.setProperty('--tw', tw + 'px'); t.style.setProperty('--th', th + 'px'); t.style.setProperty('--tb', Math.round(gr.height - yb) + 'px'); t.style.setProperty('--tsc0', Math.min(1, (yb - 70) / th).toFixed(3));
-  t.style.setProperty('--bs', Math.max(.9, Math.min(1.9, tw / 1250)).toFixed(2)); t.style.setProperty('--ps', Math.max(.82, Math.min(2.1, th / 520)).toFixed(2));
+  t.style.setProperty('--bs', Math.max(.9, Math.min(1.5, tw / 1250)).toFixed(2)); t.style.setProperty('--ps', Math.max(.6, Math.min(1.4, th / 520)).toFixed(2));
   // kombinacije vsakega igralca se pomanjšajo, če ne gredo v njegovo polje (na velikem zaslonu so večje)
-  $$('.zone:not([hidden])', t).forEach((z) => { const zm = z.querySelector('.zm'); if (!zm) return; const room = z.clientHeight - (parseFloat(getComputedStyle(z).paddingBottom) || 0); let f = Math.max(1, Math.min(2, tw / 1250));
+  $$('.zone:not([hidden])', t).forEach((z) => { const zm = z.querySelector('.zm'); if (!zm) return; const room = z.clientHeight - (parseFloat(getComputedStyle(z).paddingBottom) || 0); let f = Math.max(1, Math.min(1.5, tw / 1250));
     for (let k = 0; k < 24; k++) { z.style.setProperty('--zf', f.toFixed(2)); if (zm.offsetHeight * f <= room + 1 && zm.scrollWidth <= zm.clientWidth + 1) break; f -= .07; if (f < .42) { z.style.setProperty('--zf', '.42'); break; } } }); }
 // začetek runde: miza od zgoraj, karte se razdelijo, potem se kamera spusti za igralčev hrbet
 function top3(on, anim) { const t = $('.game .table'); if (!t) return; t.classList.toggle('noanim', !anim); t.classList.toggle('top3', !!on); if (!anim) { void t.offsetWidth; requestAnimationFrame(() => t.classList.remove('noanim')); } }
