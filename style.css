@@ -1791,8 +1791,14 @@ body.back-krona .card.back:not(.pvc)::after,.card.back.v-krona::after{left:28%;t
 @property --sy{syntax:'<percentage>';inherits:true;initial-value:84%}
 .sz-desk{display:none}body:not(.mob) .sz-desk{display:block}body:not(.mob) .sz-pre.sz-desk{display:flex}
 .sz-3d button.on{border-color:var(--teal);color:var(--teal)}
-body.t3d:not(.mob) .game{perspective:1500px;perspective-origin:50% -6%}
-body.t3d:not(.mob) .game .table{position:absolute;left:50%;bottom:var(--tb,280px);width:var(--tw,1100px);height:var(--th,560px);margin:0 0 0 calc(var(--tw,1100px) / -2);display:block;padding:0;overflow:visible;border-radius:130px;transform-origin:50% 100%;transform:rotateX(54deg);transform-style:preserve-3d}
+@property --ta{syntax:'<angle>';inherits:true;initial-value:54deg}
+@property --tsc{syntax:'<number>';inherits:true;initial-value:1}
+body.t3d:not(.mob) .game{perspective:var(--pp,1500px);perspective-origin:50% -6%}
+body.t3d:not(.mob) .game .table{position:absolute;left:50%;bottom:var(--tb,280px);width:var(--tw,1100px);height:var(--th,560px);margin:0 0 0 calc(var(--tw,1100px) / -2);display:block;padding:0;overflow:visible;border-radius:130px;transform-origin:50% 100%;--ta:54deg;--tsc:1;transform:scale(var(--tsc)) rotateX(var(--ta));transform-style:preserve-3d;transition:--ta 1.3s cubic-bezier(.65,0,.2,1),--tsc 1.3s cubic-bezier(.65,0,.2,1)}
+body.t3d:not(.mob) .game .table.top3{--ta:0deg;--tsc:var(--tsc0,.7)}
+body.t3d:not(.mob) .game .table.noanim{transition:none}
+body.t3d:not(.mob) .game .table.dealing .zone:not(.z-me) .fan .card:not(.in){opacity:0}
+body.t3d:not(.mob) .game .table.dealing .zone:not(.z-me) .fan .fan-n{opacity:0}
 body.t3d:not(.mob) .game .table::before{border-radius:120px}
 body.t3d:not(.mob) .game .table>.bspot{left:0;top:0;width:100%;height:100%;margin:0;border-radius:inherit;transform:none!important;background:radial-gradient(30% 46% at var(--sx) var(--sy),rgba(255,214,150,.26),transparent 72%);transition:opacity .5s,--sx .9s cubic-bezier(.22,1,.36,1),--sy .9s cubic-bezier(.22,1,.36,1)}
 body.t3d:not(.mob) .game .table>.bwm{top:50%}
@@ -1807,9 +1813,9 @@ body.t3d:not(.mob) .game .table .zone.z-left,body.t3d:not(.mob) .game .table .zo
 body.t3d:not(.mob) .game .table .zone .zm{flex:none;align-self:center;width:calc(100% / var(--zf,1));max-width:none;flex-wrap:wrap-reverse;justify-content:center;align-content:flex-start;gap:12px 10px;transform:scale(var(--zf,1));transform-origin:50% 100%}
 /* nasprotniki: ploščica z imenom in pahljača kart stojita pokonci */
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh{position:absolute;left:50%;bottom:24px;margin:0;width:max-content;padding:4px 12px 4px 4px;gap:8px;border-radius:99px;background:rgba(20,16,17,.92);border:1px solid var(--line);z-index:5;transform-style:preserve-3d;transition:border-color .3s,box-shadow .3s;animation:none!important}
-body.t3d:not(.mob) .game .table .zone.z-top .zh{transform:translateX(-50%) rotateZ(180deg) rotateX(-54deg) translateY(-50%)}
-body.t3d:not(.mob) .game .table .zone.z-left .zh{transform:translateX(-50%) rotateZ(-90deg) rotateX(-54deg) translateY(-50%)}
-body.t3d:not(.mob) .game .table .zone.z-right .zh{transform:translateX(-50%) rotateZ(90deg) rotateX(-54deg) translateY(-50%)}
+body.t3d:not(.mob) .game .table .zone.z-top .zh{transform:translateX(-50%) rotateZ(180deg) rotateX(calc(var(--ta) * -1)) translateY(-50%)}
+body.t3d:not(.mob) .game .table .zone.z-left .zh{transform:translateX(-50%) rotateZ(-90deg) rotateX(calc(var(--ta) * -1)) translateY(-50%)}
+body.t3d:not(.mob) .game .table .zone.z-right .zh{transform:translateX(-50%) rotateZ(90deg) rotateX(calc(var(--ta) * -1)) translateY(-50%)}
 body.t3d:not(.mob) .game .table .zone.turn:not(.z-me) .zh{border-color:var(--gold,#f0c35a);box-shadow:0 0 0 3px rgba(240,195,90,.22),0 0 26px rgba(240,195,90,.4)}
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh .nm{font-size:13px;white-space:nowrap}body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh .nm small{font-size:10px}
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh .fan{position:absolute;left:50%;bottom:calc(100% + 8px);display:block;width:220px;margin-left:-110px;height:70px}
@@ -1817,10 +1823,6 @@ body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh .fan .card{position:absolut
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh .fan .fan-n{position:absolute;left:calc(110px + var(--fn,1) * 6.5px + 30px);right:auto;top:auto;bottom:24px;transform:none}
 /* moje polje: ploščica leži levo od mojih kombinacij */
 body.t3d:not(.mob) .game .table .zone.z-me .zh{position:absolute;right:calc(100% + 14px);bottom:6px;flex:none}
-/* povečava kombinacije pod miško (ravna, obrnjena proti igralcu) */
-.mpeek{position:fixed;z-index:64;pointer-events:none;padding:10px;border-radius:18px;background:rgba(16,13,14,.94);border:1px solid var(--teal);box-shadow:0 18px 50px rgba(0,0,0,.6);animation:mpk .14s ease-out}
-.mpeek .meld{zoom:1.55;transform:none!important;margin:0;background:none;border-color:transparent;backdrop-filter:none}
-@keyframes mpk{from{opacity:0;transform:translateY(6px) scale(.96)}}
 body.t3d:not(.mob) .game .me{grid-row:2}
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zm>:not(.meld){display:none}
 body.t3d:not(.mob) .game .table .zone,body.t3d:not(.mob) .game .table .zone .zm{pointer-events:none}
@@ -1831,3 +1833,10 @@ body.t3d:not(.mob) .game .table .zone.z-top{padding-bottom:calc(70px * var(--bs,
 body.t3d:not(.mob) .game .table .zone.z-left .zh,body.t3d:not(.mob) .game .table .zone.z-right .zh{bottom:14px}
 body.t3d:not(.mob) .game .table .zone:not(.z-me) .zh{zoom:var(--bs,1)}
 body.t3d:not(.mob) .game .table .meld,body.t3d:not(.mob) .game .table .meld>.mbg{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* kombinacija pod miško se poveča na mestu (brez dodatnega okna); nasprotnikova čez mizo se ob tem obrne proti tebi */
+@media (hover:hover){
+body.t3d:not(.mob) .game .table .zone .meld{transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .18s,background .18s,box-shadow .3s}
+body.t3d:not(.mob) .game .table .zone .meld:hover{transform:scale(1.5)!important;z-index:30}
+body.t3d:not(.mob) .game .table .zone.z-top .meld:hover{transform:rotate(180deg) scale(1.7)!important}
+body.t3d:not(.mob) .game .table .zone.z-left .meld:hover,body.t3d:not(.mob) .game .table .zone.z-right .meld:hover{transform:scale(1.6)!important}
+}

@@ -214,16 +214,18 @@ const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, it
 const HOVER = matchMedia('(hover:hover) and (pointer:fine)').matches; const NDAY = 864e5; const nFrom = new Date(NEWS.from + 'T00:00:00').getTime();
 // vsaka stran obvestila ima svoj id; kar je igralec že videl, se mu ne pokaže več (shranjeno v brskalniku in na računu)
 const NEWS_OLD = { '2026-12-a': ['hub1', 'hub2', 'hub3'], '2026-12-b': ['hub1', 'hub2', 'hub3', 'snd'], '2026-12-c': ['hub1', 'hub2', 'hub3', 'snd', 'tbl'], '2026-12-d': ['hub1', 'hub2', 'hub3', 'snd', 'tbl', 'lit'], '2026-12-e': ['hub1', 'hub2', 'hub3', 'snd', 'tbl', 'lit'] };
-function newsSeen() { if (S.news) return S.news; const uid = S.user ? S.user.id : 'x'; let s = null;
-  try { s = JSON.parse(localStorage.getItem('romi-news-' + uid) || 'null'); } catch (_) {}
+// videno: unija treh virov (naprava, uporabnik na tej napravi, račun), nikoli se ne briše; nov paket pokaže samo strani, ki jih v tem seznamu še ni
+const NEWS_DEV = 'romi-news-seen';
+function newsSeen() { if (S.news && S.news._u === (S.user ? S.user.id : null)) return S.news; const uid = S.user ? S.user.id : null; let s = null, dev = [];
+  try { dev = JSON.parse(localStorage.getItem(NEWS_DEV) || '[]') || []; } catch (_) {}
+  if (uid) { try { s = JSON.parse(localStorage.getItem('romi-news-' + uid) || 'null'); } catch (_) {} }
   const m = (S.user && S.user.user_metadata && S.user.user_metadata.romi_news) || null;
-  const seen = new Set([...((s && s.seen) || []), ...((m && m.seen) || [])]);
-  for (const o of [s, m]) if (o && o.card && NEWS_OLD[o.id]) NEWS_OLD[o.id].forEach((k) => seen.add(k));
-  if (m && m.id === NEWS.id) s = { id: NEWS.id, f: { ...(m.f || {}), ...((s && s.f) || {}) } };
-  if (!s || s.id !== NEWS.id) s = { f: {} }; s.id = NEWS.id; s.f = s.f || {}; s.seen = [...seen]; delete s.card; S.news = s; return s; }
-const newsSlides = () => { const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && !s.seen.includes(x.id)); };
+  const seen = new Set([...dev, ...((s && s.seen) || []), ...((m && m.seen) || [])]);
+  for (const o of [s, m]) if (o && NEWS_OLD[o.id]) NEWS_OLD[o.id].forEach((k) => seen.add(k));
+  const out = { id: NEWS.id, f: { ...((m && m.f) || {}), ...((s && s.f) || {}) }, seen: [...seen], _u: uid }; if (uid) S.news = out; return out; }
+const newsSlides = () => { if (!S.user) return []; const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && !s.seen.includes(x.id)); };
 function newsSaw(ids) { const s = newsSeen(); let ch = false; for (const k of ids) if (!s.seen.includes(k)) { s.seen.push(k); ch = true; } if (ch) newsSave(); }
-let nSaveT; function newsSave() { const s = S.news; const uid = S.user ? S.user.id : 'x'; try { localStorage.setItem('romi-news-' + uid, JSON.stringify(s)); } catch (_) {}
+let nSaveT; function newsSave() { const s = S.news || newsSeen(); const uid = S.user ? S.user.id : null; try { localStorage.setItem(NEWS_DEV, JSON.stringify(s.seen)); if (uid) localStorage.setItem('romi-news-' + uid, JSON.stringify({ id: s.id, f: s.f, seen: s.seen })); } catch (_) {}
   clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, f: s.f, seen: s.seen } } }).catch(() => {}); }, 800); }
 function newsActive(days) { const now = Date.now(); if (now < nFrom || now > nFrom + days * NDAY) return false; const c = S.user && S.user.created_at ? new Date(S.user.created_at).getTime() : 0; return !(c && c > nFrom); }
 function newsMark(k) { const s = newsSeen(); if (s.f[k]) return; s.f[k] = 1; newsSave(); newsDots(); }
@@ -288,11 +290,6 @@ function setSize(k, v) { S.size[k] = v; try { localStorage.setItem(SZ_KEY, JSON.
 function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); $('#mSize').hidden = false; }
 document.body.style.setProperty('--zm', S.size.meld / 100);
 const T3D_KEY = 'romi-3d'; S.t3d = true; try { if (localStorage.getItem(T3D_KEY) === '0') S.t3d = false; } catch (_) {}
-(function () { let pk = null; const hide = () => { if (pk) { pk.remove(); pk = null; } };
-  document.addEventListener('mouseover', (e) => { if (pk && !pk._src.isConnected) hide(); if (!T3D() || document.body.classList.contains('dragging')) return; const m = e.target.closest && e.target.closest('.game .table .meld'); if (!m) { hide(); return; } if (pk && pk._src === m) return; hide();
-    const r = m.getBoundingClientRect(); pk = document.createElement('div'); pk.className = 'mpeek'; pk._src = m; const c = m.cloneNode(true); c.removeAttribute('data-mi'); c.classList.remove('drop-over'); pk.appendChild(c); document.body.appendChild(pk);
-    const w = pk.offsetWidth, h = pk.offsetHeight; let x = r.left + r.width / 2 - w / 2, y = r.top - h - 14; if (y < 62) y = r.bottom + 14; pk.style.left = Math.max(10, Math.min(innerWidth - w - 10, x)) + 'px'; pk.style.top = Math.max(62, y) + 'px'; });
-  document.addEventListener('pointerdown', hide, true); window.addEventListener('blur', hide); })();
 $$('.sz-3d [data-3d]').forEach((b) => (b.onclick = () => { S.t3d = b.dataset['3d'] === '1'; try { localStorage.setItem(T3D_KEY, S.t3d ? '1' : '0'); } catch (_) {} apply3d(); }));
 document.body.classList.toggle('t3d', !!S.t3d); $$('.sz-3d [data-3d]').forEach((b) => b.classList.toggle('on', (b.dataset['3d'] === '1') === !!S.t3d));
 $('#bSize').onclick = openSize; $('#btnSize').onclick = openSize; $('#sizeX').onclick = () => ($('#mSize').hidden = true);
@@ -813,7 +810,7 @@ function render(prev) {
   // obvestila ob spremembi poteze / runde
   if (prev && prev.turn !== v.turn && myTurn) { bCall('Tvoja poteza', 't', v.phase === 'draw' ? 'Najprej vleci' : ''); turnAlert(); }
   if (!myTurn) titleBack();
-  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => bCall('Začneš ti', 't', 'Najprej vleci'), 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); setTimeout(() => dealAnim(), 250); return; }
+  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => bCall('Začneš ti', 't', 'Najprej vleci'), T3D() ? 4300 : 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); if (T3D()) { top3(true, false); const tt = $('.game .table'); if (tt) tt.classList.add('dealing'); $$('#hand .card').forEach((e) => (e.style.visibility = 'hidden')); } setTimeout(() => dealAnim(), 250); return; }
   if (prev && prev.log.length && v.log.length && v.log[v.log.length - 1].m !== prev.log[prev.log.length - 1].m) { const last = v.log[v.log.length - 1].m; if (!last.startsWith(myName())) toast(last); }
 }
 /* miza B: veliki napisi čez mizo, iskrice, val ob pristanku karte (samo transform/opacity) */
@@ -838,18 +835,22 @@ function mobMe() { const v = S.view; const on = !!(v && v.turn === v.me.seat && 
   if (b.bottom > a.bottom || b.top < a.top) zs.scrollTo({ top: zs.scrollTop + (b.bottom > a.bottom ? b.bottom - a.bottom + 8 : b.top - a.top - 8), behavior: RMOT ? 'auto' : 'smooth' }); }
 // ---------- miza s pogledom igralca (3D): samo namizje, izklopi se v Nastavitvah ----------
 const T3D = () => S.t3d && !document.body.classList.contains('mob');
-function apply3d() { document.body.classList.toggle('t3d', !!S.t3d); $$('.sz-3d [data-3d]').forEach((b) => b.classList.toggle('on', (b.dataset['3d'] === '1') === !!S.t3d)); const t = $('.game .table'); if (t && !T3D()) { ['--tw', '--th', '--tb'].forEach((k) => t.style.removeProperty(k)); $$('.zone', t).forEach((z) => z.style.removeProperty('--zf')); } if (S.view && document.body.dataset.screen === 'game') { render(); } }
+function apply3d() { document.body.classList.toggle('t3d', !!S.t3d); { const tt = $('.game .table'); if (tt) tt.classList.remove('top3', 'dealing', 'noanim'); const gg = $('.game'); if (gg && !S.t3d) gg.style.removeProperty('--pp'); } $$('.sz-3d [data-3d]').forEach((b) => b.classList.toggle('on', (b.dataset['3d'] === '1') === !!S.t3d)); const t = $('.game .table'); if (t && !T3D()) { ['--tw', '--th', '--tb'].forEach((k) => t.style.removeProperty(k)); $$('.zone', t).forEach((z) => z.style.removeProperty('--zf')); } if (S.view && document.body.dataset.screen === 'game') { render(); } }
 // velikost mize: spodnji rob je tik nad roko, zgornji (oddaljeni) rob pusti prostor za imena nasprotnikov
 function fit3d() { const t = $('.game .table'), g = $('.game'), me = $('.game .me'); if (!t || !g || !me) return; t.style.removeProperty('--tf');
   const gr = g.getBoundingClientRect(), mr = me.getBoundingClientRect(); if (!gr.width || !mr.height) return;
-  const availH = Math.max(150, mr.top - gr.top - 62), tw = Math.round(Math.max(700, Math.min(1720, gr.width - 70)));
-  t.style.setProperty('--tw', tw + 'px'); t.style.setProperty('--tb', Math.round(gr.bottom - mr.top - 34) + 'px');
-  let th = parseFloat(t.style.getPropertyValue('--th')) || availH / .52;
-  for (let k = 0; k < 3; k++) { t.style.setProperty('--th', Math.round(th) + 'px'); const h = t.getBoundingClientRect().height; if (!h || Math.abs(h - availH) < 3) break; th = Math.max(260, Math.min(1100, th * availH / h)); }
-  t.style.setProperty('--bs', Math.max(.9, Math.min(1.4, tw / 1250)).toFixed(2)); t.style.setProperty('--ps', Math.max(.82, Math.min(1.45, th / 560)).toFixed(2));
+  const A = 54 * Math.PI / 180, cs = Math.cos(A), sn = Math.sin(A); const yb = mr.top - gr.top + 34, topLim = 96, oy = -.06 * gr.height, want = Math.max(150, yb - topLim);
+  const proj = (th, P) => yb - (oy + (yb - th * cs - oy) * P / (P + th * sn));
+  const solve = (tw) => { const P = Math.max(1300, tw * 1.15); let lo = 240, hi = tw * .5; if (proj(hi, P) <= want) return [hi, P]; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (proj(m, P) < want) lo = m; else hi = m; } return [lo, P]; };
+  let tw = Math.max(700, Math.min(2100, gr.width - 150)); let [th, P] = solve(tw); if (th < tw * .36) { tw = Math.max(700, th / .36); [th, P] = solve(tw); }
+  tw = Math.round(tw); th = Math.round(th); g.style.setProperty('--pp', Math.round(P) + 'px');
+  t.style.setProperty('--tw', tw + 'px'); t.style.setProperty('--th', th + 'px'); t.style.setProperty('--tb', Math.round(gr.height - yb) + 'px'); t.style.setProperty('--tsc0', Math.min(1, (yb - 70) / th).toFixed(3));
+  t.style.setProperty('--bs', Math.max(.9, Math.min(1.9, tw / 1250)).toFixed(2)); t.style.setProperty('--ps', Math.max(.82, Math.min(2.1, th / 520)).toFixed(2));
   // kombinacije vsakega igralca se pomanjšajo, če ne gredo v njegovo polje (na velikem zaslonu so večje)
-  $$('.zone:not([hidden])', t).forEach((z) => { const zm = z.querySelector('.zm'); if (!zm) return; const room = z.clientHeight - (parseFloat(getComputedStyle(z).paddingBottom) || 0); let f = Math.max(1, Math.min(1.5, tw / 1250));
-    for (let k = 0; k < 16; k++) { z.style.setProperty('--zf', f.toFixed(2)); if (zm.offsetHeight * f <= room + 1 && zm.scrollWidth <= zm.clientWidth + 1) break; f -= .07; if (f < .42) { z.style.setProperty('--zf', '.42'); break; } } }); }
+  $$('.zone:not([hidden])', t).forEach((z) => { const zm = z.querySelector('.zm'); if (!zm) return; const room = z.clientHeight - (parseFloat(getComputedStyle(z).paddingBottom) || 0); let f = Math.max(1, Math.min(2, tw / 1250));
+    for (let k = 0; k < 24; k++) { z.style.setProperty('--zf', f.toFixed(2)); if (zm.offsetHeight * f <= room + 1 && zm.scrollWidth <= zm.clientWidth + 1) break; f -= .07; if (f < .42) { z.style.setProperty('--zf', '.42'); break; } } }); }
+// začetek runde: miza od zgoraj, karte se razdelijo, potem se kamera spusti za igralčev hrbet
+function top3(on, anim) { const t = $('.game .table'); if (!t) return; t.classList.toggle('noanim', !anim); t.classList.toggle('top3', !!on); if (!anim) { void t.offsetWidth; requestAnimationFrame(() => t.classList.remove('noanim')); } }
 function fitTable() { const t = $('.game .table'); if (!t) return; if (document.body.classList.contains('mob')) { t.style.removeProperty('--tf'); return; }
   if (T3D()) return fit3d();
   const over = () => { const tr = t.getBoundingClientRect(); const lim = tr.bottom - (parseFloat(getComputedStyle(t).paddingBottom) || 0) + 1; let mx = 0; $$('.zone:not([hidden]) > *, .zone:not([hidden]) .meld, .center .pile', t).forEach((e) => { const b = e.getBoundingClientRect().bottom; if (b > mx) mx = b; }); return mx - lim; };
@@ -1001,14 +1002,21 @@ function fly(node, from, to, { dur = 520, delay = 0, rot = 0 } = {}) {
     g.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(${rot}deg) scale(${(1 + sx) / 2},${(1 + sy) / 2})`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(${sx},${sy})` }], { duration: dur, delay, easing: EASE, fill: 'forwards' }).onfinish = () => { g.remove(); if (fid) { S.flying.delete(fid); $$(`.meld .card[data-id="${CSS.escape(fid)}"], #hand .card[data-id="${CSS.escape(fid)}"]`).forEach((e) => (e.style.visibility = '')); } res(); }; });
 }
 function flipHand(before) { $$('#hand .card').forEach((e) => { const o = before.get(e.dataset.id); if (!o) return; const n = e.getBoundingClientRect(); const dx = o.left - n.left, dy = o.top - n.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return; e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,0)' }], { duration: 380, easing: EASE }); }); }
-function dealAnim() {
-  const deck = $('#pDeck .stack'); if (!deck || document.body.dataset.screen !== 'game') return; const dr = rectOf(deck); gsnd('deal');
-  const mine = $$('#hand .card'); mine.forEach((e) => (e.style.visibility = 'hidden'));
-  const zones = $$('.zone:not([hidden])').filter((z) => z.dataset.z !== 'me'); let k = 0;
-  for (let i = 0; i < 6; i++) { [null, ...zones].forEach((z) => { const delay = k++ * 55;
-    if (!z) { const e = mine[i]; if (!e) return; fly(backEl(myBack()), dr, rectOf(e), { delay, dur: 420, rot: -12 }).then(() => { e.style.visibility = ''; e.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 180 }); }); }
-    else { const av = z.querySelector('.av'); if (!av) return; const zr = rectOf(av); fly(backEl(S.view && z.dataset.seat != null && S.view.players[+z.dataset.seat] ? lookOf(S.view, +z.dataset.seat).back : null), dr, { x: zr.x + 40 + i * 4, y: zr.y - 8, w: dr.w * .4, h: dr.h * .4 }, { delay, dur: 420, rot: -12 }); } }); }
-  setTimeout(() => mine.forEach((e) => (e.style.visibility = '')), k * 55 + 600);
+function dealAnim(tries = 0) {
+  const deck = $('#pDeck .stack'); const tb = $('.game .table'); const intro = T3D() && tb && tb.classList.contains('top3');
+  // igra se včasih še odpira: počakaj, da je miza na zaslonu, da se deljenje res vidi
+  if (!deck || document.body.dataset.screen !== 'game' || !rectOf(deck).w) { if (tries < 14) return void setTimeout(() => dealAnim(tries + 1), 180); if (tb) { tb.classList.remove('dealing'); top3(false, true); } return; }
+  const go = () => { const dr = rectOf(deck); gsnd('deal');
+    const mine = $$('#hand .card'); mine.forEach((e) => (e.style.visibility = 'hidden'));
+    const zones = $$('.zone:not([hidden])').filter((z) => z.dataset.z !== 'me'); let k = 0;
+    for (let i = 0; i < 7; i++) { [null, ...zones].forEach((z) => { const delay = k++ * 55;
+      if (!z) { const e = mine[i]; if (!e) return; fly(backEl(myBack()), dr, rectOf(e), { delay, dur: 420, rot: -12 }).then(() => { e.style.visibility = ''; e.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 180 }); }); }
+      else { const fc = intro ? z.querySelectorAll('.fan .card')[i] : null; const av = fc || z.querySelector('.av'); if (!av) return; const zr = rectOf(av); const bk = backEl(S.view && z.dataset.seat != null && S.view.players[+z.dataset.seat] ? lookOf(S.view, +z.dataset.seat).back : null);
+        if (fc) fly(bk, dr, zr, { delay, dur: 420, rot: -12 }).then(() => fc.classList.add('in'));
+        else if (i < 6) fly(bk, dr, { x: zr.x + 40 + i * 4, y: zr.y - 8, w: dr.w * .4, h: dr.h * .4 }, { delay, dur: 420, rot: -12 }); } }); }
+    const end = k * 55 + 600; setTimeout(() => mine.forEach((e) => (e.style.visibility = '')), end);
+    if (intro) setTimeout(() => { tb.classList.remove('dealing'); $$('.fan .card.in', tb).forEach((c) => c.classList.remove('in')); top3(false, true); }, end + 350); };
+  if (intro) setTimeout(go, 550); else go();
 }
 /* drag & drop iz roke */
 (function () { let drag = null;
