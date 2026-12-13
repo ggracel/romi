@@ -68,8 +68,9 @@ if (!MOCK) {
   /* ---- lokalni testni način (?mock=1): igra teče v brskalniku, 3 soigralci igrajo sami ---- */
   const M = { rooms: [{ id: 'r1', name: 'Testna soba', admin: 'me', turn_time: 60, goal: 500, status: 'waiting' }], players: [{ room_id: 'r1', user_id: 'me', name: 'Gašper', seat: 0 }, { room_id: 'r1', user_id: 'b1', name: 'Jaka', seat: 1 }, { room_id: 'r1', user_id: 'b2', name: 'Nejc', seat: 2 }, { room_id: 'r1', user_id: 'b3', name: 'Maja', seat: 3 }], game: null, cbs: new Set() };
   const notify = () => M.cbs.forEach((cb) => setTimeout(cb, 30));
-  const botPlay = () => { const g = M.game; if (!g || g.status !== 'playing' || g.phase === 'roundEnd' || g.paused) return; const p = g.players[g.turn]; if (p.id === 'me') return;
-    setTimeout(() => { const g2 = M.game; if (!g2 || g2.paused || g2.players[g2.turn].id !== p.id || g2.phase === 'roundEnd') return; const now = Date.now();
+  const SRV = /[?&]srv=1/.test(location.search);
+  const botPlay = () => { if (SRV) return; const g = M.game; if (!g || g.status !== 'playing' || g.phase === 'roundEnd' || g.paused) return; const p = g.players[g.turn]; if (p.id === 'me') return;
+    setTimeout(function step() { if (Date.now() < (S.animUntil || 0) + BOT_GAP) return void setTimeout(step, 120); const g2 = M.game; if (!g2 || g2.paused || g2.players[g2.turn].id !== p.id || g2.phase === 'roundEnd') return; const now = Date.now();
       try { if (g2.phase === 'draw') E.act(g2, g2.turn, { type: 'draw', from: Math.random() < .3 && g2.discard.length ? 'top' : 'deck' }, now);
         const hand = p.hand.map(parse); let laid = false;
         for (let a = 0; a < hand.length && !laid; a++) for (let b = a + 1; b < hand.length && !laid; b++) for (let c = b + 1; c < hand.length && !laid; c++) { const cs = [hand[a], hand[b], hand[c]]; if (validate(cs) && p.hand.length > 3) { E.act(g2, g2.turn, { type: 'lay', ids: cs.map((x) => x.id) }, now); laid = true; } }
@@ -116,7 +117,7 @@ if (!MOCK) {
     if (body.action === 'quit') { E.quit(g, 0, now); M.players = M.players.filter((p) => p.user_id !== 'me'); notify(); return { quit: true }; }
     if (body.action === 'hint') { const fh = M.wallet.free_hints || 0; if (!fh && M.wallet.coins < 20) throw new Error('Za namig rabiš 20 cekinov.'); const h = E.findHint(g, 0); if (h) { if (fh) M.wallet.free_hints = fh - 1; else M.wallet.coins -= 20; } return { hint: h, free: !!(h && fh), freeLeft: M.wallet.free_hints || 0, view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
     if (body.action === 'pause') { g.paused = true; g.pausedAt = now; } else if (body.action === 'resume') { g.turnStarted += now - g.pausedAt; g.pausedMs = (g.pausedMs || 0) + (now - g.pausedAt); g.paused = false; botPlay(); }
-    else if (body.action === 'view' || body.action === 'tick') { if (E.checkTimeout(g, now)) { botPlay(); notify(); } mockAward(g); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
+    else if (body.action === 'view' || body.action === 'tick') { if (SRV) { g.players.forEach((p) => { if (p.id !== 'me' && !p.bot) { p.bot = true; p.lvl = 3; } }); if (E.checkTimeout(g, now) || E.botStep(g, now)) setTimeout(notify, 500 + Math.random() * 900); } else if (E.checkTimeout(g, now)) { botPlay(); notify(); } mockAward(g); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
     else { if (E.checkTimeout(g, now)) { botPlay(); throw new Error('Čas je potekel, poteza se je odigrala sama.'); } E.act(g, 0, { type: body.action, ...body }, now); if (body.action === 'discard') botPlay(); if (g.phase === 'roundEnd') botsReady(); }
     mockAward(g); notify(); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; };
   auth = { async session() { return { id: 'me', email: 'gasper@foqs.si', user_metadata: { name: 'Gašper' } }; }, async login() { return this.session(); }, async signup(name) { const u = await this.session(); u.user_metadata.name = name; return u; }, async recover() {}, async recovery() { return /type=recovery/.test(location.hash) ? { ok: true } : /error=/.test(location.hash) ? { err: 'Povezava ni več veljavna. Klikni Pozabljeno geslo in zahtevaj novo.' } : null; }, async setPassword() { return this.session(); }, async logout() {} };
@@ -144,7 +145,7 @@ function play(body) {
   S.pending++; const my = ++S.seq;
   const run = async () => { try { const r = await api({ room_id: S.room?.id, ...body }); if (r.view && S.pending === 1 && my > S.applied) { S.applied = my; applyView(r.view); } return r; }
     catch (e) { toast(e.message, 'bad'); S.needSync = true; return null; }
-    finally { S.pending--; if (!S.pending && S.needSync) { S.needSync = false; call({ action: 'view' }, { quiet: true }); } } };
+    finally { S.pending--; if (!S.pending && S.needSync) { S.needSync = false; viewSoon(); } } };
   const p = S.q.then(run); S.q = p; return p;
 }
 
@@ -385,7 +386,7 @@ async function wake() { try { if ('wakeLock' in navigator && !wakeL && document.
 function unwake() { try { if (wakeL) wakeL.release(); } catch (_) {} wakeL = null; }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !S.user) return; const sc = document.body.dataset.screen;
-  if (sc === 'game' && S.room) { call({ action: 'view' }, { quiet: true }); wake(); } else if (sc === 'lobby') loadRooms(); else if (sc === 'create' && S.room) refreshRoom();
+  if (sc === 'game' && S.room) { viewSoon(); wake(); } else if (sc === 'lobby') loadRooms(); else if (sc === 'create' && S.room) refreshRoom();
 });
 
 /* ================= prijava ================= */
@@ -596,7 +597,7 @@ $('#bSave').onclick = async () => {
 
 function renderRoom() {
   if (!S.room) return;
-  if (S.room.status === 'playing') { if (document.body.dataset.screen !== 'game') startGame(); else call({ action: 'view' }, { quiet: true }); return; }
+  if (S.room.status === 'playing') { if (document.body.dataset.screen !== 'game') startGame(); else viewSoon(); return; }
   if (S.room.status === 'finished') { return; }
   const isAdmin = S.room.admin === S.user.id;
   $('#wiName').textContent = S.room.name; $('#wiSet').textContent = S.room.turn_time + ' s na potezo · do 500 točk';
@@ -619,8 +620,13 @@ async function startGame() {
   const isAdmin = S.room.admin === S.user.id && !S.room.private; $('#bPause').hidden = !isAdmin; $('#bEnd').hidden = !isAdmin; $('#bSave').hidden = !isAdmin; $('#bResume').hidden = !isAdmin; $('#bShop').hidden = !!S.room.private;
   await call({ action: 'view' }, { quiet: true });
   clearInterval(timerIv); timerIv = setInterval(tickTimer, 500); wake();
-  clearInterval(pollIv); pollIv = setInterval(() => { if (document.body.dataset.screen === 'game' && !S.busy) call({ action: 'view' }, { quiet: true }); }, 8000);
+  clearInterval(pollIv); pollIv = setInterval(() => { if (document.body.dataset.screen === 'game' && !S.busy) viewSoon(); }, 8000);
 }
+/* Strežnik ob vsakem branju stanja odigra bota, če je ta na vrsti že dovolj dolgo. Zato z branjem počakamo,
+   da se prejšnja poteza nariše do konca in mine še kratek premor. Tako boti igrajo eden za drugim, ne eden čez drugega. */
+const BOT_GAP = 600; let viewT = null;
+function botHold() { const v = S.view; if (!v || v.paused || v.phase === 'roundEnd') return 0; const p = v.players[v.turn]; if (!p || !p.bot) return 0; const now = Date.now(); return Math.max(0, (S.animUntil || 0) + BOT_GAP - now, v.turnStarted + 2000 - (now - S.offset)); }
+function viewSoon() { const w = document.body.dataset.screen === 'game' ? botHold() : 0; if (w <= 0) return call({ action: 'view' }, { quiet: true }); if (viewT) return Promise.resolve(); return new Promise((res) => { viewT = setTimeout(() => { viewT = null; if (document.body.dataset.screen === 'game' && S.room && !S.busy) call({ action: 'view' }, { quiet: true }).finally(res); else res(); }, Math.min(w, 6000) + 30); }); }
 function applyView(v) {
   const prev = S.view; S.view = v; S.offset = Date.now() - v.now;
   // izbor očisti, če kart ni več v roki
@@ -642,20 +648,21 @@ function animDraws(prev, v) {
     let m = l.m.match(/^(.+?) (?:je )?(potegnil s kupa|vleče s kupa|vzel (\S+) z odloženih|vzame (\S+) z odloženih|vzel cel kupček|pobere cel kupček)/);
     if (m) { const Z = zoneFor(m[1]); if (!Z || !Z.dst) return; const deck = /s kupa/.test(m[2]); m[3] = m[3] || m[4]; const src = deck ? $('#pDeck .stack') : $('#disStack'); if (!src) return;
       const fr = rectOf(src); const cw = fr.w || 60, ch = fr.h || 86; const tr = rectOf(Z.dst); const to = { x: tr.x + tr.w / 2 - cw * .2, y: tr.y + tr.h / 2 - ch * .2, w: cw * .4, h: ch * .4 };
-      const node = m[3] ? cardEl(m[3]) : backEl(Z.p && S.view ? lookOf(S.view, Z.p.seat).back : null); if (node.dataset) delete node.dataset.id; fly(node, { x: fr.x, y: fr.y, w: cw, h: ch }, to, { dur: 520, delay: t, rot: -8 }); gsnd('opp_draw', t); t += 480; return; }
+      const node = m[3] ? cardEl(m[3]) : backEl(Z.p && S.view ? lookOf(S.view, Z.p.seat).back : null); if (node.dataset) delete node.dataset.id; fly(node, { x: fr.x, y: fr.y, w: cw, h: ch }, to, { dur: 520, delay: t, rot: -8, fade: 'out' }); gsnd('opp_draw', t); t += 560; return; }
     const js = l.m.match(/^(.+?) zamenja dvojko in premeša kup\.$/);
     if (js) { const Z = zoneFor(js[1]); const deck = $('#pDeck .stack'); if (Z && Z.dst && deck) { const dr = rectOf(deck), fr = rectOf(Z.dst); const sm = { x: fr.x + fr.w / 2 - dr.w * .2, y: fr.y + fr.h / 2 - dr.h * .2, w: dr.w * .4, h: dr.h * .4 }; const t0 = t;
-        fly(backEl(), sm, dr, { dur: 460, delay: t0, rot: 10 }); shuffleFx(t0 + 460).then(() => fly(backEl(), dr, sm, { dur: 460, rot: -8 })); t += 1900; } return; }
-    if (/ (je položil|je dodal|je s .+ zamenjal|položi|doda|zamenja jokerja)/.test(l.m)) { const pn = (l.m.match(/^(.+?) (?:je )?(?:položil|položi|dodal|doda|zamenja|je s )/) || [])[1]; const pp = pn && v.players.find((x) => x.name === pn); const opening = pp && prev.players[pp.seat] && !prev.players[pp.seat].opened && pp.opened; if (!(opening && OSND.includes(lookOf(v, pp.seat).snd))) gsnd('opp_lay', t); t += 200; return; }
+        fly(backEl(), sm, dr, { dur: 460, delay: t0, rot: 10, fade: 'in' }); shuffleFx(t0 + 460).then(() => fly(backEl(), dr, sm, { dur: 460, rot: -8, fade: 'out' })); t += 1900; } return; }
+    if (/ (je položil|je dodal|je s .+ zamenjal|položi|doda|zamenja jokerja)/.test(l.m)) { const pn = (l.m.match(/^(.+?) (?:je )?(?:položil|položi|dodal|doda|zamenja|je s )/) || [])[1]; const pp = pn && v.players.find((x) => x.name === pn); const opening = pp && prev.players[pp.seat] && !prev.players[pp.seat].opened && pp.opened; if (!(opening && OSND.includes(lookOf(v, pp.seat).snd))) gsnd('opp_lay', t); t += 320; return; }
     m = l.m.match(/^(?:Čas je potekel, app je za |Čas je potekel: )?(.+?) (?:je |avtomatsko )?(?:zavrgel|vrže) karto\.$/);
     if (m && j === lastDis && !takenAfter && v.discard && v.discard.length) { const Z = zoneFor(m[1]); const ds = $('#disStack'); if (!Z || !Z.dst || !ds) return;
       const top = ds.lastElementChild; const to = rectOf(top || ds); const tr = rectOf(Z.dst); const cw = to.w || 60, ch = to.h || 86;
       const from = { x: tr.x + tr.w / 2 - cw * .3, y: tr.y + tr.h / 2 - ch * .3, w: cw * .6, h: ch * .6 };
       if (top) top.style.visibility = 'hidden';
       const node = cardEl(v.discard[v.discard.length - 1]); if (node.dataset) delete node.dataset.id; const p = Z.p; const d0 = t + 120;
-      gsnd('opp_dis', d0 + 520); bRipple(to, d0 + 600); fly(node, from, { x: to.x, y: to.y, w: cw, h: ch }, { dur: 620, delay: d0, rot: 10 }).then(() => { const tp = $('#disStack') && $('#disStack').lastElementChild; if (tp) tp.style.visibility = ''; showDisBy(p); });
+      gsnd('opp_dis', d0 + 520); bRipple(to, d0 + 600); fly(node, from, { x: to.x, y: to.y, w: cw, h: ch }, { dur: 620, delay: d0, rot: 10, fade: 'in' }).then(() => { const tp = $('#disStack') && $('#disStack').lastElementChild; if (tp) tp.style.visibility = ''; showDisBy(p); });
       t += 760; }
   });
+  if (t > 0) S.animUntil = Math.max(S.animUntil || 0, Date.now() + t);
 }
 function showDisBy(p) {
   const pile = $('#pDis'); if (!pile) return; $$('#pDis .dis-by').forEach((x) => x.remove());
@@ -691,7 +698,7 @@ function tickTimer() {
   const b = document.body.classList; b.toggle('hurry', live && mine && left <= 30); b.toggle('hurry2', live && mine && left <= 10);
   const tk = v.round + ':' + v.turnStarted; if (live && mine && left <= 30 && left > 25 && S.hurryWarned !== tk) { S.hurryWarned = tk; toast('Še ' + left + ' sekund za potezo!', 'bad'); }
   if (live && mine && left <= 10 && left > 5 && S.sndWarned !== tk) { S.sndWarned = tk; turnAlert(); }
-  const curP = v.players[v.turn]; if (curP && curP.bot && !v.paused && !S.busy && !S.ticked && Date.now() - S.offset - v.turnStarted > 2600) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 350)); return; }
+  const curP = v.players[v.turn]; if (curP && curP.bot && !v.paused && !S.busy && !S.ticked && Date.now() - S.offset - v.turnStarted > 2600 && Date.now() > (S.animUntil || 0) + BOT_GAP) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 350)); return; }
   if (left <= 0 && !v.paused && !S.busy && !S.ticked) { S.ticked = true; call({ action: 'tick' }, { quiet: true }).finally(() => setTimeout(() => (S.ticked = false), 2000)); }
 }
 /* ena navadna karta + jokerji: igralec izbere, ali so to enake karte ali niz (in kateri); zadnja izbira ostane privzeta */
@@ -1006,10 +1013,12 @@ $$('#log [data-t]').forEach((b) => (b.onclick = () => { $$('#log [data-t]').forE
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
 S.flying = new Set();
-function fly(node, from, to, { dur = 520, delay = 0, rot = 0 } = {}) {
+function fly(node, from, to, { dur = 520, delay = 0, rot = 0, fade = '' } = {}) {
   const fid = node && node.dataset ? node.dataset.id : null; if (fid) S.flying.add(fid);
-  if (delay > 0) return new Promise((res) => setTimeout(() => fly(node, from, to, { dur, delay: 0, rot }).then(res), delay));
+  if (delay > 0) return new Promise((res) => setTimeout(() => fly(node, from, to, { dur, delay: 0, rot, fade }).then(res), delay));
   return new Promise((res) => { const g = node.cloneNode(true); g.classList.add('ghost'); g.style.cssText += `;position:fixed;left:${from.x}px;top:${from.y}px;width:${from.w}px;height:${from.h}px;--cw:${from.w}px;--ch:${from.h}px;margin:0;z-index:80;pointer-events:none;transform:none;transform-origin:0 0;visibility:visible`; document.body.appendChild(g);
+    if (document.body.classList.contains('mob')) fade = '';
+    if (fade === 'out') g.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0, offset: .8 }, { opacity: 0 }], { duration: dur, easing: 'linear', fill: 'forwards' }); else if (fade === 'in') g.animate([{ opacity: 0 }, { opacity: 0, offset: .08 }, { opacity: 1, offset: .4 }, { opacity: 1 }], { duration: dur, easing: 'linear', fill: 'forwards' });
     const dx = to.x - from.x, dy = to.y - from.y, sx = to.w / from.w, sy = to.h / from.h;
     g.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(${rot}deg) scale(${(1 + sx) / 2},${(1 + sy) / 2})`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(${sx},${sy})` }], { duration: dur, delay, easing: EASE, fill: 'forwards' }).onfinish = () => { g.remove(); if (fid) { S.flying.delete(fid); $$(`.meld .card[data-id="${CSS.escape(fid)}"], #hand .card[data-id="${CSS.escape(fid)}"]`).forEach((e) => (e.style.visibility = '')); } res(); }; });
 }
