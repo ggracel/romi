@@ -542,23 +542,42 @@ $('#btnLeave').onclick = async () => { await call({ action: 'leave' }); unsubscr
 $('#bStart').onclick = async () => { const r = await call({ action: 'start' }); if (r?.view) startGame(); else if (S.room && S.room.stake > 0) { stkKey = ''; stakeFetch(true); } };
 
 /* ================= vložek in kasa ================= */
-const STK_CH = [10, 25, 50, 100], STK_COL = { 10: '#d9d4cc', 25: '#46BEC5', 50: '#f0c35a', 100: '#e2685f' }, STK_MAX = 500;
+/*STK-JS-START*/
+const STK_CH = [10, 25, 50, 100], STK_MAX = 500;
 const stkSplit = (n) => { const out = []; for (const v of [100, 50, 25, 10]) while (n >= v) { out.push(v); n -= v; } return out; };
 const plIg = (n) => n + (n === 2 ? ' igralca' : ' igralci');
+// sukno z zloženimi žetoni; ro = samo za branje (brez pladnja)
+function stkFelt(el, { value, chips, players, ro, none }) {
+  if (none) return `<div class="stk-felt"><div class="stk-none">${none}</div></div>`;
+  const groups = {}; chips.forEach((v) => (groups[v] = (groups[v] || 0) + 1)); const last = el._last; const cap = 8;
+  const piles = Object.keys(groups).sort((x, y) => y - x).map((v) => { const n = Math.min(groups[v], cap); return `<div class="stk-col" data-v="${v}" style="height:${17 + (n - 1) * 6}px">${Array.from({ length: n }, (_, i) => `<i class="stk-disc${+v === last && i === n - 1 ? ' nw' : ''}" style="bottom:${i * 6}px"></i>`).join('')}${groups[v] > cap ? `<span class="stk-more" style="bottom:${(n - 1) * 6 + 2}px">×${groups[v]}</span>` : ''}<small>${v}</small></div>`; }).join('');
+  return `<div class="stk-felt"><div class="stk-plq"><span class="stk-plq-l">Vložek na igralca</span><b class="stk-n${value ? '' : ' zero'}">${value}</b><small class="stk-s">${value ? (players > 1 ? `kasa <b>${value * players}</b> · ${plIg(players)}` : 'zmagovalec pobere vse') : 'Brez vložka. Igra se kot zdaj.'}</small></div>` +
+    `<div class="stk-pile">${piles || (ro ? '' : '<em>Tapni žeton in ga položi na sukno.</em>')}</div>` +
+    (ro ? '' : `<div class="stk-tools"><button type="button" data-a="undo" title="Vzemi zadnji žeton nazaj"${chips.length ? '' : ' disabled'}>↶</button><button type="button" data-a="clr" title="Počisti"${chips.length ? '' : ' disabled'}>✕</button></div>`) + '</div>';
+}
 // el._chips je seznam žetonov v vrstnem redu, kot jih je igralec dodal; onChange dobi novo vsoto
 function stakePicker(el, { value = 0, max = 0, capNote = '', players = 0, onChange }) {
   if (!el._chips || el._chips.reduce((x, y) => x + y, 0) !== value) el._chips = stkSplit(value);
-  const chips = el._chips; const total = value;
-  const groups = {}; chips.forEach((v) => (groups[v] = (groups[v] || 0) + 1)); const last = el._last; el._last = null;
+  const chips = el._chips; const total = value; const prev = el._shown == null ? total : el._shown; const fly = el._fly; el._fly = null;
   el.className = 'stk';
-  el.innerHTML = `<div class="stk-top"><div><b class="stk-n">${total}</b><small class="stk-s">${total ? 'cekinov na igralca' + (players > 1 ? ' · kasa ' + total * players : '') : 'Brez vložka. Igra se kot zdaj.'}</small></div><div class="stk-b"><button type="button" data-a="undo"${chips.length ? '' : ' disabled'}>Vzemi nazaj</button><button type="button" data-a="clr"${chips.length ? '' : ' disabled'}>Počisti</button></div></div>` +
-    `<div class="stk-row">${Object.keys(groups).sort((x, y) => y - x).map((v) => `<div class="stk-col" style="height:${10 + Math.min(groups[v], 9) * 5}px">${Array.from({ length: Math.min(groups[v], 9) }, (_, i) => `<i class="${+v === last && i === Math.min(groups[v], 9) - 1 ? 'nw' : ''}" style="bottom:${i * 5}px;background:${STK_COL[v]}"></i>`).join('')}</div>`).join('') || '<em>Tapni žeton, da dodaš vložek.</em>'}</div>` +
-    `<div class="stk-ch">${STK_CH.map((v) => `<button type="button" class="stk-chip" data-v="${v}"${total + v > max ? ' disabled' : ''}>${v}</button>`).join('')}</div>` + (capNote ? `<div class="stk-cap">${esc(capNote)}</div>` : '');
-  const set = (n, lastV) => { el._last = lastV || null; onChange(n); const b = el.querySelector('.stk-n'); if (b) { b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 130); } };
-  el.querySelectorAll('.stk-chip').forEach((b) => (b.onclick = () => { const v = +b.dataset.v; if (total + v > max) return; chips.push(v); gsnd('coins'); set(total + v, v); }));
+  el.innerHTML = stkFelt(el, { value: total, chips, players }) +
+    `<div class="stk-rack">${STK_CH.map((v) => `<div class="stk-slot"><button type="button" class="stk-chip" data-v="${v}"${total + v > max ? ' disabled' : ''} aria-label="Dodaj ${v} cekinov"><span>${v}</span></button></div>`).join('')}</div>` + (capNote ? `<div class="stk-cap">${esc(capNote)}</div>` : '');
+  el._last = null; el._shown = total;
+  // številka priteče do nove vrednosti
+  const nb = el.querySelector('.stk-n'); if (nb && prev !== total) { nb.classList.add('bump'); const t0 = performance.now(); const step = (t) => { const p = Math.min(1, (t - t0) / 260); nb.textContent = Math.round(prev + (total - prev) * (1 - Math.pow(1 - p, 3))); if (p < 1 && nb.isConnected) requestAnimationFrame(step); }; nb.textContent = prev; requestAnimationFrame(step); }
+  // žeton poleti s pladnja na sukno
+  const nw = el.querySelector('.stk-disc.nw');
+  if (fly && nw && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const to = nw.getBoundingClientRect(); nw.style.setProperty('--dl', '210ms'); const f = document.createElement('span'); f.className = 'fchip'; f.dataset.v = fly.v; const s = 30; f.style.left = (fly.r.left + fly.r.width / 2 - s / 2) + 'px'; f.style.top = (fly.r.top + fly.r.height / 2 - s / 2) + 'px'; document.body.appendChild(f);
+    const dx = to.left + to.width / 2 - (fly.r.left + fly.r.width / 2), dy = to.top + to.height / 2 - (fly.r.top + fly.r.height / 2);
+    f.animate([{ transform: 'translate(0,0) scale(1.5)', opacity: 1 }, { transform: `translate(${dx * .55}px,${dy * .55 - 26}px) scale(1.3) rotate(140deg)`, opacity: 1, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(1.1,.45) rotate(220deg)`, opacity: .9 }], { duration: 250, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' }).onfinish = () => f.remove(); }
+  const set = (n, lastV, fl) => { el._last = lastV || null; el._fly = fl || null; onChange(n); };
+  el.querySelectorAll('.stk-chip').forEach((b) => (b.onclick = () => { const v = +b.dataset.v; if (total + v > max) return; chips.push(v); gsnd('coins'); set(total + v, v, { v, r: b.getBoundingClientRect() }); }));
   el.querySelector('[data-a="undo"]').onclick = () => { if (!chips.length) return; const v = chips.pop(); set(total - v); };
   el.querySelector('[data-a="clr"]').onclick = () => { el._chips = []; set(0); };
 }
+// samo za branje: sukno z zneskom ali z enim stavkom
+function stakeShow(el, { value = 0, players = 0, none = '' }) { el._chips = null; el._shown = null; el._last = null; el.className = 'stk ro'; el.innerHTML = stkFelt(el, { value, chips: stkSplit(value), players, ro: true, none }); }
+/*STK-JS-END*/
 S.crStake = 0;
 function renderCrStake() { const el = $('#crStake'); if (!el) return; const mine = S.wallet ? S.wallet.coins : 0; const max = Math.min(STK_MAX, mine); if (S.crStake > max) S.crStake = 0;
   stakePicker(el, { value: S.crStake, max, capNote: 'Največ ' + max + ' cekinov' + (mine < STK_MAX ? ', ker jih imaš toliko.' : '.') + ' Vložek lahko v čakalnici še spremeniš.', onChange: (n) => { S.crStake = n; renderCrStake(); } }); }
@@ -569,8 +588,8 @@ async function stakeFetch(force) { if (!S.room || S.room.status !== 'waiting') r
   const r = await call({ action: 'stake_info' }, { quiet: true }); if (!r || !r.info || !S.room) return; S.stakeInfo = { ...r.info, room: S.room.id }; if (document.body.dataset.screen === 'create') renderRoom(); }
 function renderWiStake() { const el = $('#wiStake'); if (!el || !S.room) return; const isAdmin = S.room.admin === S.user.id; const st = S.room.stake || 0; const hum = S.players.filter((p) => !p.is_bot).length; const hasBot = S.players.some((p) => p.is_bot);
   const inf = S.stakeInfo && S.stakeInfo.room === S.room.id ? S.stakeInfo : null;
-  if (!isAdmin) { el._chips = null; el.className = 'stk ro'; el.innerHTML = st ? `<div class="stk-ro"><span class="coin">Q</span><b>${st}</b> na igralca · kasa ${st * hum}</div>` : '<div class="stk-ro">Brez vložka.</div>'; return; }
-  if (hasBot) { el._chips = null; el.className = 'stk ro'; el.innerHTML = '<div class="stk-ro">V sobi z botom vložek ni mogoč.</div>'; return; }
+  if (hasBot) return stakeShow(el, { none: 'V sobi z botom vložek ni mogoč.' });
+  if (!isAdmin) return stakeShow(el, st ? { value: st, players: hum } : { none: 'Brez vložka. Igra se kot zdaj.' });
   const max = inf ? inf.max : Math.min(STK_MAX, S.wallet ? S.wallet.coins : 0);
   stakePicker(el, { value: st, max, players: hum, capNote: 'Največ ' + max + ' cekinov' + (max < STK_MAX ? ', ker ima nekdo v sobi toliko.' : '.') + ' Cekini se vzamejo šele, ko začneš igro.',
     onChange: (n) => { stkLocal = n; S.room = { ...S.room, stake: n }; renderRoom(); clearTimeout(stkT); stkT = setTimeout(async () => { if (!S.room) { stkLocal = null; return; } const rid = S.room.id;
@@ -586,8 +605,8 @@ function potUI(v, prev) { const tag = $('#potTag'); if (!tag) return; const has 
 }
 // ob začetku igre žetoni vseh igralcev poletijo v kaso
 function potIntro(v) { const tag = $('#potTag'); if (!tag || tag.hidden || document.body.dataset.screen !== 'game') return; const to = rectOf(tag); const srcs = [...$$('.game .table .zone:not([hidden]) .zh')].map(rectOf).filter((r) => r.w); let n = 0; gsnd('coins', 250);
-  srcs.forEach((r, k) => { for (let i = 0; i < 4; i++) { const e = document.createElement('div'); e.className = 'coin-fly'; e.innerHTML = '<span class="coin">Q</span>'; const x0 = r.x + r.w / 2 - 11, y0 = r.y + r.h / 2 - 11; e.style.left = x0 + 'px'; e.style.top = y0 + 'px'; document.body.appendChild(e); n++;
-      e.animate([{ transform: 'translate(0,0) scale(1)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(to.x + to.w / 2 - 11 - x0) * .5}px,${(to.y - y0) * .5 - 46}px) scale(1.15)`, opacity: 1, offset: .55 }, { transform: `translate(${to.x + 14 - x0}px,${to.y + to.h / 2 - 11 - y0}px) scale(.7)`, opacity: .9 }], { duration: 720, delay: k * 130 + i * 70, easing: EASE, fill: 'forwards' }).onfinish = () => { e.remove(); if (--n === 0) { tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop'); } }; } }); }
+  srcs.forEach((r, k) => { for (let i = 0; i < 4; i++) { const e = document.createElement('span'); e.className = 'fchip'; e.dataset.v = [50, 100, 25, 50][i]; e.style.width = '24px'; const x0 = r.x + r.w / 2 - 12, y0 = r.y + r.h / 2 - 12; e.style.left = x0 + 'px'; e.style.top = y0 + 'px'; document.body.appendChild(e); n++;
+      e.animate([{ transform: 'translate(0,0) scale(1)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(to.x + to.w / 2 - 11 - x0) * .5}px,${(to.y - y0) * .5 - 46}px) scale(1.2) rotate(200deg)`, opacity: 1, offset: .55 }, { transform: `translate(${to.x + 16 - x0}px,${to.y + to.h / 2 - 12 - y0}px) scale(.8,.4) rotate(360deg)`, opacity: .9 }], { duration: 720, delay: k * 130 + i * 70, easing: EASE, fill: 'forwards' }).onfinish = () => { e.remove(); if (--n === 0) { tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop'); } }; } }); }
 function renderFinPot(v) { const el = $('#finPot'); if (!el) return; const key = (S.room && S.room.id) + '|' + (v.potWin ? 'w' : v.potBack ? 'b' : '');
   if (v.potWin && v.potWin.total) { if (el.dataset.k === key) return; el.dataset.k = key; const w = v.players[v.potWin.seat]; const me = v.potWin.seat === v.me.seat; const np = v.stake ? Math.round(v.pot / v.stake) : 0;
     el.innerHTML = `<div class="fp ${me ? 'win-me' : ''}"><span class="coin">Q</span><div><b>${me ? 'Kasa je tvoja' : esc(w.name.replace(' (avtomatsko)', '')) + ' pobere kaso'}</b><small>vložek ${v.stake} · ${plIg(np)}</small></div><b class="fp-n">+0</b></div>`;
