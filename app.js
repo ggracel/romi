@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=33';
+import * as E from './engine.js?v=34';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -84,7 +84,11 @@ if (!MOCK) {
   const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250, back_ember: 900, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700, frame_neon: 250, frame_gold: 300, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000, fx_sij: 300, fx_odmev: 400, fx_as: 400, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400 };
   const mockTasks = (g) => { if (!g) return; const p = g.players[0]; const ev = p.ev || {}, sent = p.evSent || {}; for (const k of Object.keys(ev)) M.taskProg[k] = (M.taskProg[k] || 0) + (ev[k] - (sent[k] || 0)); p.evSent = { ...ev }; if (g.status === 'finished' && !g.tasksDone && !g.abandoned) { g.tasksDone = true; M.taskProg.play1 = (M.taskProg.play1 || 0) + 1; } };
   const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prva zmaga na nivoju ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Spet zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(...[].concat(lv.unlock)); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
-  const mockAward = (g) => { mockTasks(g); mockCamp(g); if (g && g.status === 'finished' && !g.coinsDone && !g.abandoned && (g.finishedNaturally || g.daily)) { g.coinsDone = true; g.awards = {}; const aw = E.computeAwards(g) || {}; for (const [st, a] of Object.entries(aw)) { g.awards[st] = { ...a, credited: a.total, limited: false }; if (g.players[+st].id === 'me') { M.wallet.coins += a.total; if (g.daily) M.dailyResult = { ...M.dailyResult, score: g.rounds[0][+st], won: a.place === 0 }; } } } };
+  M.coins = { b1: 732, b2: 210, b3: 130 };
+  const mockPot = (g) => { if (!g || !g.pot || g.potDone || g.status !== 'finished') return; g.potDone = true; const n = Math.round(g.pot / g.stake);
+    if (g.abandoned || !g.finishedNaturally) { g.potBack = { each: g.stake, n }; M.wallet.coins += g.stake; g.players.forEach((p) => { if (p.id !== 'me' && M.coins[p.id] != null) M.coins[p.id] += g.stake; }); }
+    else { const w = g.players[g.winner]; g.potWin = { seat: w.seat, total: g.pot }; if (w.id === 'me') M.wallet.coins += g.pot; else if (M.coins[w.id] != null) M.coins[w.id] += g.pot; } };
+  const mockAward = (g) => { mockPot(g); mockTasks(g); mockCamp(g); if (g && g.status === 'finished' && !g.coinsDone && !g.abandoned && (g.finishedNaturally || g.daily)) { g.coinsDone = true; g.awards = {}; const aw = E.computeAwards(g) || {}; for (const [st, a] of Object.entries(aw)) { g.awards[st] = { ...a, credited: a.total, limited: false }; if (g.players[+st].id === 'me') { M.wallet.coins += a.total; if (g.daily) M.dailyResult = { ...M.dailyResult, score: g.rounds[0][+st], won: a.place === 0 }; } } } };
   api = async (body) => { const now = Date.now(); await new Promise((r) => setTimeout(r, 80));
     if (body.action === 'wallet') { const w = M.wallet; const pr = M.taskProg; const tasks = [['play1', 'Odigraj eno igro do konca', 1, 'play1'], ['lay3', 'Položi 3 kombinacije', 3, 'lay'], ['swap', 'Zamenjaj jokerja na mizi', 1, 'swap']].map(([key, label, target, ek]) => ({ key, label, target, progress: Math.min(target, pr[ek] || 0), claimed: M.taskClaimed.includes(ek), reward: 15 }));
       return { wallet: { ...w }, today: mDay(), dailyAvail: w.last_daily !== mDay(), nextDaily: { streak: w.streak >= 7 ? 1 : w.streak + 1, amount: 0 }, dailyResult: M.dailyResult, tasks, tasksBonus: { amount: 20, claimed: M.taskClaimed.includes('all') } }; }
@@ -101,12 +105,18 @@ if (!MOCK) {
     if (body.action === 'daily_start') { if (M.dailyResult) throw new Error('Današnji izziv je že odigran. Nov te čaka jutri.'); const ps = [{ user_id: 'me', name: 'Gašper', seat: 0 }, { user_id: 'b1', name: 'Ana', seat: 1, is_bot: true }, { user_id: 'b2', name: 'Bor', seat: 2, is_bot: true }];
       M.game = E.newGame(ps, 120, 9999); M.game.seed = E.seedOf('romi-' + mDay()); M.game.maxRounds = 1; M.game.daily = mDay(); M.game.starter = 0; M.game.players.forEach((p, i) => (p.bot = i > 0)); E.startRound(M.game, now);
       M.dailyRoom = { id: 'd1', name: 'Dnevni izziv', admin: 'me', turn_time: 120, goal: 9999, status: 'playing', private: true }; M.dailyResult = { score: null }; botPlay(); return { room: M.dailyRoom, view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
-    if (body.action === 'create') { M.rooms[0] = { ...M.rooms[0], name: body.name, turn_time: body.turn_time, status: 'waiting' }; M.game = null; notify(); return { room: M.rooms[0] }; }
+    const mCoin = (id) => (id === 'me' ? M.wallet.coins : (M.coins[id] ?? 0)); const mHum = () => M.players.filter((p) => !p.is_bot);
+    const mInfo = (st) => { const bots = M.players.some((p) => p.is_bot); return { stake: st, bots, max: bots ? 0 : Math.max(0, Math.min(500, ...mHum().map((p) => mCoin(p.user_id)))), short: st > 0 ? mHum().filter((p) => mCoin(p.user_id) < st).map((p) => p.user_id) : [] }; };
+    if (body.action === 'create') { M.rooms[0] = { ...M.rooms[0], name: body.name, turn_time: body.turn_time, status: 'waiting', stake: Math.max(0, Math.min(500, M.wallet.coins, Math.floor(+body.stake || 0))) }; M.game = null; notify(); return { room: M.rooms[0] }; }
+    if (body.action === 'stake_info') return { info: mInfo(M.rooms[0].stake || 0) };
+    if (body.action === 'set_stake') { const w = Math.max(0, Math.min(500, Math.floor(+body.stake || 0))); const inf = mInfo(w); if (w > 0 && inf.bots) throw new Error('V sobi z botom vložek ni mogoč.'); if (w > inf.max) throw new Error('Največji možen vložek je ' + inf.max + ' cekinov, ker ima nekdo v sobi samo toliko.'); M.rooms[0].stake = w; notify(); return { room: M.rooms[0], info: { ...inf, short: [] } }; }
+    if (body.action === 'add_bot') { const names = ['Bot Ana', 'Bot Bor']; const off = M.rooms[0].stake > 0; M.rooms[0].stake = 0; M.players.push({ room_id: 'r1', user_id: 'x' + M.players.length, name: names[0], seat: M.players.length, is_bot: true }); notify(); return { room: M.rooms[0], players: M.players, stakeOff: off }; }
     if (body.action === 'join') return { room: M.rooms[0] };
     if (body.action === 'leave') { if (M.rooms[0].status === 'saved') { M.players = M.players.filter((p) => p.user_id !== 'me'); notify(); } return {}; }
     if (body.action === 'kick') { M.players = M.players.filter((p) => p.user_id !== body.user_id); notify(); return {}; }
-    if (body.action === 'start') { M.game = E.newGame(M.players, M.rooms[0].turn_time, 500); M.game.starter = 0; [['fire', 'sij'], ['ruleta', 'as'], ['aurora', 'odmev']].forEach(([f, x], i) => { const p = M.game.players[i + 1]; if (p) { p.back = ['pivo', 'neon', 'nebo'][i]; p.frame = f; p.fx = x; p.snd = ['prdec', 'pop', 'svist'][i]; } }); E.startRound(M.game, now); M.rooms[0].status = 'playing'; notify(); botPlay(); return { view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
-    if (body.action === 'end') { M.game.status = 'finished'; M.rooms[0].status = 'finished'; notify(); return {}; }
+    if (body.action === 'start') { const st0 = M.rooms[0].stake || 0; if (st0 > 0) { const inf = mInfo(st0); if (inf.short.length) throw new Error(M.players.filter((p) => inf.short.includes(p.user_id)).map((p) => p.name).join(', ') + ' nima dovolj cekinov za vložek ' + st0 + '.'); }
+      M.game = E.newGame(M.players, M.rooms[0].turn_time, 500); M.game.starter = 0; if (st0 > 0) { mHum().forEach((p) => { if (p.user_id === 'me') M.wallet.coins -= st0; else M.coins[p.user_id] -= st0; }); M.game.stake = st0; M.game.pot = st0 * mHum().length; } [['fire', 'sij'], ['ruleta', 'as'], ['aurora', 'odmev']].forEach(([f, x], i) => { const p = M.game.players[i + 1]; if (p) { p.back = ['pivo', 'neon', 'nebo'][i]; p.frame = f; p.fx = x; p.snd = ['prdec', 'pop', 'svist'][i]; } }); E.startRound(M.game, now); M.rooms[0].status = 'playing'; notify(); botPlay(); return { view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
+    if (body.action === 'end') { M.game.status = 'finished'; M.rooms[0].status = 'finished'; mockAward(M.game); notify(); return {}; }
     const mSum = (g) => ({ round: g.round, goal: g.goal, turn: g.players[g.turn].name, players: g.players.map((p) => ({ id: p.id, name: p.name, score: p.score, bot: !!p.bot && !p.left, away: !!p.away })) });
     if (body.action === 'save') { const g = M.game, r = M.rooms[0]; if (M.savedOther && !body.confirm) return { needConfirm: true, other: 'Stara igra' }; M.savedOther = false; g.paused = true; g.pausedAt = now; g.savedUntil = g.savedUntil || now + 864e5; r.status = 'saved'; r.saved_ids = g.players.filter((p) => !p.bot).map((p) => p.id); r.saved_until = new Date(g.savedUntil).toISOString(); M.players = M.players.filter((p) => p.is_bot); notify(); return { saved: true, until: g.savedUntil }; }
     if (body.action === 'saved_list') { const r = M.rooms[0]; const meIn = M.players.some((p) => p.user_id === 'me'); return { saved: M.game && r.saved_ids && (r.status === 'saved' || (r.status === 'playing' && !meIn)) ? [{ room: { ...r }, sum: mSum(M.game) }] : [] }; }
@@ -199,6 +209,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'kasa', a: 'tbl', k: 'Novo', t: 'Vložek in kasa', d: 'Ko ustvariš sobo, lahko določiš vložek cekinov. Vsi dajo enako, cekini se vzamejo šele ob začetku igre, zmagovalec pobere celo kaso. Kdor igro zapusti, pusti vložek za mizo.', c: 'rgba(240,195,90,.30)' },
   { id: 't3d', desk: 1, a: 'tbl', k: 'Miza', t: 'Miza s pogledom igralca', d: 'Miza je zdaj nagnjena, kot bi sedel za njo. Nasprotniki držijo karte pokonci, vsak s svojim hrbtom. Ko greš z miško čez položeno kombinacijo, se ti pokaže povečana. Pogled od zgoraj vklopiš nazaj v Nastavitvah.', c: 'rgba(255,214,150,.30)' },
   { id: 'spin', a: 'ics', k: 'Vsak dan', t: 'Dnevni avtomat', d: 'Dnevno nagrado je zamenjal avtomat. Enkrat na dan potegneš ročico in nekaj vedno dobiš. Sedmi dan zapored igraš na zlatem avtomatu z višjimi dobitki.', c: 'rgba(229,184,74,.30)' },
   { id: 'obk', a: 'tbl', k: 'Miza', t: 'Tvoj hrbet kart vidijo vsi', d: 'Hrbet, ki ga izbereš v trgovini, zdaj vidijo tudi soigralci. Vsak ima v roki svoje karte, kup na sredini ostane enak za vse.', c: 'rgba(70,190,197,.30)' },
@@ -514,21 +525,75 @@ function renderRooms0() {
   const cards = S.rooms.map((r) => { const ps = S.allPlayers.filter((p) => p.room_id === r.id).sort((a, b) => a.seat - b.seat); const mine = ps.some((p) => p.user_id === uid); const adminName = ps.find((p) => p.user_id === r.admin)?.name || '?';
     const st = r.status === 'playing' ? '<i></i>Igra teče' : `<i class="w"></i>Čaka igralce · ${ps.length}/4`;
     const btn = mine ? '<button class="btn pri join">Vrni se v sobo</button>' : r.status === 'playing' ? '<button class="btn join" disabled>Že igrajo</button>' : ps.length >= 4 ? '<button class="btn join" disabled>Soba je polna</button>' : '<button class="btn join">Pridruži se</button>';
-    return `<div class="room ${mine ? 'mine' : ''}" data-id="${r.id}"><div class="st">${st}</div><h3>${esc(r.name)}</h3><div class="avs">${ps.map((p, i) => avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'rm' + r.id + i)).join('')}${Array.from({ length: 4 - ps.length }, () => '<div class="av empty">+</div>').join('')}</div><div class="mono">Admin: ${esc(adminName)} · ${r.turn_time} s na potezo</div>${btn}</div>`; });
+    return `<div class="room ${mine ? 'mine' : ''}" data-id="${r.id}"><div class="st">${st}</div><h3>${esc(r.name)}</h3>${r.stake > 0 ? `<div class="rstake"><span class="coin">Q</span>Vložek ${r.stake}</div>` : ''}<div class="avs">${ps.map((p, i) => avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'rm' + r.id + i)).join('')}${Array.from({ length: 4 - ps.length }, () => '<div class="av empty">+</div>').join('')}</div><div class="mono">Admin: ${esc(adminName)} · ${r.turn_time} s na potezo</div>${btn}</div>`; });
   const left = (t) => { const ms = new Date(t).getTime() - Date.now(); if (ms <= 0) return 'čas je potekel'; const h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4); return 'še ' + (h ? h + ' h ' : '') + m + ' min'; };
   const saved = (S.saved || []).map(({ room: r, sum }) => { const playing = r.status === 'playing';
-    return `<div class="room saved" data-saved="${r.id}"><div class="st"><i></i>${playing ? 'Igra teče brez tebe' : 'Shranjena igra'} · runda ${sum.round}</div><h3>${esc(r.name)}</h3><div class="dl">⏱ ${left(r.saved_until)}</div><div class="sv-sc">${sum.players.map((p) => `<div>${esc(p.name)}<b>${p.score}</b></div>`).join('')}</div><button class="btn pri join">${playing ? 'Vrni se v igro' : 'Vrni se v sobo'}</button></div>`; });
+    return `<div class="room saved" data-saved="${r.id}"><div class="st"><i></i>${playing ? 'Igra teče brez tebe' : 'Shranjena igra'} · runda ${sum.round}</div><h3>${esc(r.name)}</h3>${sum.pot ? `<div class="rstake"><span class="coin">Q</span>Kasa ${sum.pot}</div>` : ''}<div class="dl">⏱ ${left(r.saved_until)}</div><div class="sv-sc">${sum.players.map((p) => `<div>${esc(p.name)}<b>${p.score}</b></div>`).join('')}</div><button class="btn pri join">${playing ? 'Vrni se v igro' : 'Vrni se v sobo'}</button></div>`; });
   el.innerHTML = saved.join('') + cards.join('') + '<div class="room new" id="roomNew"><div><div class="plus">+</div><b>Nova soba</b><span style="font-size:13px">Ti si admin in ti začneš igro.</span></div></div>';
-  $$('#rooms .room[data-id]').forEach((c) => (c.onclick = async () => { const r = S.rooms.find((x) => x.id === c.dataset.id); if (!r) return; const mine = S.allPlayers.some((p) => p.room_id === r.id && p.user_id === uid); if (!mine && r.status !== 'waiting') return toast('Igra v tej sobi že teče'); if (!mine) { const res = await call({ action: 'join', room_id: r.id }); if (!res) return; } enterRoom(r); }));
+  $$('#rooms .room[data-id]').forEach((c) => (c.onclick = async () => { const r = S.rooms.find((x) => x.id === c.dataset.id); if (!r) return; const mine = S.allPlayers.some((p) => p.room_id === r.id && p.user_id === uid); if (!mine && r.status !== 'waiting') return toast('Igra v tej sobi že teče'); if (!mine) { const res = await call({ action: 'join', room_id: r.id }); if (!res) return; if (r.stake > 0 && S.wallet && S.wallet.coins < r.stake) toast('Vložek v tej sobi je ' + r.stake + ' cekinov, ti jih imaš ' + S.wallet.coins + '.', 'bad'); } enterRoom(r); }));
   $$('#rooms .room[data-saved]').forEach((c) => (c.onclick = () => rejoinSaved(c.dataset.saved)));
-  $('#roomNew').onclick = () => { S.room = null; $('#crForm').hidden = false; $('#crInfo').hidden = true; $('#crName').value = ''; $('#rp').innerHTML = ''; $('#rpN').textContent = '0/4'; $('#bStart').disabled = true; $('#crSub').textContent = ''; show('create'); };
+  $('#roomNew').onclick = () => { S.room = null; $('#crForm').hidden = false; $('#crInfo').hidden = true; $('#crName').value = ''; $('#rp').innerHTML = ''; $('#rpN').textContent = '0/4'; $('#bStart').disabled = true; $('#crSub').textContent = ''; S.crStake = 0; renderCrStake(); show('create'); };
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 $('#crTime').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#crTime button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
-$('#btnCreate').onclick = async () => { const name = $('#crName').value.trim() || 'Nova soba'; const t = +$('#crTime [aria-pressed="true"]').dataset.t; const r = await call({ action: 'create', name, turn_time: t }); if (r?.room) { S.room = r.room; S.players = r.players || []; $('#crForm').hidden = true; $('#crInfo').hidden = false; renderRoom(); subscribeRoom(r.room.id, () => refreshRoom()); } };
+$('#btnCreate').onclick = async () => { const name = $('#crName').value.trim() || 'Nova soba'; const t = +$('#crTime [aria-pressed="true"]').dataset.t; const r = await call({ action: 'create', name, turn_time: t, stake: S.crStake || 0 }); if (r?.room) { S.room = r.room; S.players = r.players || []; S.crStake = 0; S.stakeInfo = null; stkKey = ''; $('#crForm').hidden = true; $('#crInfo').hidden = false; renderRoom(); stakeFetch(); subscribeRoom(r.room.id, () => refreshRoom()); } };
 $('#btnBack').onclick = () => { unsubscribeRoom(); S.room = null; enterLobby(); };
 $('#btnLeave').onclick = async () => { await call({ action: 'leave' }); unsubscribeRoom(); S.room = null; enterLobby(); };
-$('#bStart').onclick = async () => { const r = await call({ action: 'start' }); if (r?.view) startGame(); };
+$('#bStart').onclick = async () => { const r = await call({ action: 'start' }); if (r?.view) startGame(); else if (S.room && S.room.stake > 0) { stkKey = ''; stakeFetch(true); } };
+
+/* ================= vložek in kasa ================= */
+const STK_CH = [10, 25, 50, 100], STK_COL = { 10: '#d9d4cc', 25: '#46BEC5', 50: '#f0c35a', 100: '#e2685f' }, STK_MAX = 500;
+const stkSplit = (n) => { const out = []; for (const v of [100, 50, 25, 10]) while (n >= v) { out.push(v); n -= v; } return out; };
+const plIg = (n) => n + (n === 2 ? ' igralca' : ' igralci');
+// el._chips je seznam žetonov v vrstnem redu, kot jih je igralec dodal; onChange dobi novo vsoto
+function stakePicker(el, { value = 0, max = 0, capNote = '', players = 0, onChange }) {
+  if (!el._chips || el._chips.reduce((x, y) => x + y, 0) !== value) el._chips = stkSplit(value);
+  const chips = el._chips; const total = value;
+  const groups = {}; chips.forEach((v) => (groups[v] = (groups[v] || 0) + 1)); const last = el._last; el._last = null;
+  el.className = 'stk';
+  el.innerHTML = `<div class="stk-top"><div><b class="stk-n">${total}</b><small class="stk-s">${total ? 'cekinov na igralca' + (players > 1 ? ' · kasa ' + total * players : '') : 'Brez vložka. Igra se kot zdaj.'}</small></div><div class="stk-b"><button type="button" data-a="undo"${chips.length ? '' : ' disabled'}>Vzemi nazaj</button><button type="button" data-a="clr"${chips.length ? '' : ' disabled'}>Počisti</button></div></div>` +
+    `<div class="stk-row">${Object.keys(groups).sort((x, y) => y - x).map((v) => `<div class="stk-col" style="height:${10 + Math.min(groups[v], 9) * 5}px">${Array.from({ length: Math.min(groups[v], 9) }, (_, i) => `<i class="${+v === last && i === Math.min(groups[v], 9) - 1 ? 'nw' : ''}" style="bottom:${i * 5}px;background:${STK_COL[v]}"></i>`).join('')}</div>`).join('') || '<em>Tapni žeton, da dodaš vložek.</em>'}</div>` +
+    `<div class="stk-ch">${STK_CH.map((v) => `<button type="button" class="stk-chip" data-v="${v}"${total + v > max ? ' disabled' : ''}>${v}</button>`).join('')}</div>` + (capNote ? `<div class="stk-cap">${esc(capNote)}</div>` : '');
+  const set = (n, lastV) => { el._last = lastV || null; onChange(n); const b = el.querySelector('.stk-n'); if (b) { b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 130); } };
+  el.querySelectorAll('.stk-chip').forEach((b) => (b.onclick = () => { const v = +b.dataset.v; if (total + v > max) return; chips.push(v); gsnd('coins'); set(total + v, v); }));
+  el.querySelector('[data-a="undo"]').onclick = () => { if (!chips.length) return; const v = chips.pop(); set(total - v); };
+  el.querySelector('[data-a="clr"]').onclick = () => { el._chips = []; set(0); };
+}
+S.crStake = 0;
+function renderCrStake() { const el = $('#crStake'); if (!el) return; const mine = S.wallet ? S.wallet.coins : 0; const max = Math.min(STK_MAX, mine); if (S.crStake > max) S.crStake = 0;
+  stakePicker(el, { value: S.crStake, max, capNote: 'Največ ' + max + ' cekinov' + (mine < STK_MAX ? ', ker jih imaš toliko.' : '.') + ' Vložek lahko v čakalnici še spremeniš.', onChange: (n) => { S.crStake = n; renderCrStake(); } }); }
+// stanje vložka v čakalnici pove strežnik (kdo ima dovolj, koliko je največ); stanj drugih igralcev stran ne vidi
+let stkKey = '', stkT = null, stkLocal = null;
+async function stakeFetch(force) { if (!S.room || S.room.status !== 'waiting') return; const isAdmin = S.room.admin === S.user.id; if (!isAdmin && !(S.room.stake > 0)) { S.stakeInfo = null; return; }
+  const key = S.room.id + '|' + (S.room.stake || 0) + '|' + S.players.map((p) => p.user_id + (p.is_bot ? 'b' : '')).join(','); if (!force && key === stkKey) return; stkKey = key;
+  const r = await call({ action: 'stake_info' }, { quiet: true }); if (!r || !r.info || !S.room) return; S.stakeInfo = { ...r.info, room: S.room.id }; if (document.body.dataset.screen === 'create') renderRoom(); }
+function renderWiStake() { const el = $('#wiStake'); if (!el || !S.room) return; const isAdmin = S.room.admin === S.user.id; const st = S.room.stake || 0; const hum = S.players.filter((p) => !p.is_bot).length; const hasBot = S.players.some((p) => p.is_bot);
+  const inf = S.stakeInfo && S.stakeInfo.room === S.room.id ? S.stakeInfo : null;
+  if (!isAdmin) { el._chips = null; el.className = 'stk ro'; el.innerHTML = st ? `<div class="stk-ro"><span class="coin">Q</span><b>${st}</b> na igralca · kasa ${st * hum}</div>` : '<div class="stk-ro">Brez vložka.</div>'; return; }
+  if (hasBot) { el._chips = null; el.className = 'stk ro'; el.innerHTML = '<div class="stk-ro">V sobi z botom vložek ni mogoč.</div>'; return; }
+  const max = inf ? inf.max : Math.min(STK_MAX, S.wallet ? S.wallet.coins : 0);
+  stakePicker(el, { value: st, max, players: hum, capNote: 'Največ ' + max + ' cekinov' + (max < STK_MAX ? ', ker ima nekdo v sobi toliko.' : '.') + ' Cekini se vzamejo šele, ko začneš igro.',
+    onChange: (n) => { stkLocal = n; S.room = { ...S.room, stake: n }; renderRoom(); clearTimeout(stkT); stkT = setTimeout(async () => { if (!S.room) { stkLocal = null; return; } const rid = S.room.id;
+      try { const r = await api({ room_id: rid, action: 'set_stake', stake: n }); if (stkLocal === n) stkLocal = null; if (S.room && S.room.id === rid && r.info) { S.stakeInfo = { ...r.info, room: rid }; stkKey = ''; renderRoom(); } }
+      catch (e) { stkLocal = null; toast(e.message || 'Vložka ni bilo mogoče shraniti', 'bad'); stkKey = ''; await refreshRoom(); stakeFetch(true); } }, 450); } }); }
+// kasa na mizi
+function walletSync() { call({ action: 'wallet' }, { quiet: true }).then((r) => { if (r && r.wallet) { S.wallet = r.wallet; if (S.walletInfo) S.walletInfo.wallet = r.wallet; setCoins(r.wallet.coins); } }); }
+function potUI(v, prev) { const tag = $('#potTag'); if (!tag) return; const has = v.pot > 0; tag.hidden = !has; if (!has) return; $('#potN').textContent = v.pot; tag.classList.toggle('done', !!(v.potWin || v.potBack));
+  const rid = S.room && S.room.id;
+  if (S.potIntro !== rid) { S.potIntro = rid; const fresh = v.round === 1 && v.roundStartedAt && (Date.now() - S.offset - v.roundStartedAt) < 15000; if (fresh) { setTimeout(walletSync, 900); if (!document.body.classList.contains('mob')) setTimeout(() => potIntro(v), T3D() ? 4700 : 1700); } }
+  if (prev && !prev.potWin && v.potWin && v.status !== 'finished') { const me = v.potWin.seat === v.me.seat; toast(me ? 'Ostal si zadnji za mizo. Kasa je tvoja: +' + v.potWin.total + ' cekinov' : v.players[v.potWin.seat].name + ' pobere kaso', me ? 'ok' : ''); if (me) { gsnd('coins'); walletSync(); } }
+  if (prev && prev.status !== 'finished' && v.status === 'finished') setTimeout(walletSync, 600);
+}
+// ob začetku igre žetoni vseh igralcev poletijo v kaso
+function potIntro(v) { const tag = $('#potTag'); if (!tag || tag.hidden || document.body.dataset.screen !== 'game') return; const to = rectOf(tag); const srcs = [...$$('.game .table .zone:not([hidden]) .zh')].map(rectOf).filter((r) => r.w); let n = 0; gsnd('coins', 250);
+  srcs.forEach((r, k) => { for (let i = 0; i < 4; i++) { const e = document.createElement('div'); e.className = 'coin-fly'; e.innerHTML = '<span class="coin">Q</span>'; const x0 = r.x + r.w / 2 - 11, y0 = r.y + r.h / 2 - 11; e.style.left = x0 + 'px'; e.style.top = y0 + 'px'; document.body.appendChild(e); n++;
+      e.animate([{ transform: 'translate(0,0) scale(1)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${(to.x + to.w / 2 - 11 - x0) * .5}px,${(to.y - y0) * .5 - 46}px) scale(1.15)`, opacity: 1, offset: .55 }, { transform: `translate(${to.x + 14 - x0}px,${to.y + to.h / 2 - 11 - y0}px) scale(.7)`, opacity: .9 }], { duration: 720, delay: k * 130 + i * 70, easing: EASE, fill: 'forwards' }).onfinish = () => { e.remove(); if (--n === 0) { tag.classList.remove('pop'); void tag.offsetWidth; tag.classList.add('pop'); } }; } }); }
+function renderFinPot(v) { const el = $('#finPot'); if (!el) return; const key = (S.room && S.room.id) + '|' + (v.potWin ? 'w' : v.potBack ? 'b' : '');
+  if (v.potWin && v.potWin.total) { if (el.dataset.k === key) return; el.dataset.k = key; const w = v.players[v.potWin.seat]; const me = v.potWin.seat === v.me.seat; const np = v.stake ? Math.round(v.pot / v.stake) : 0;
+    el.innerHTML = `<div class="fp ${me ? 'win-me' : ''}"><span class="coin">Q</span><div><b>${me ? 'Kasa je tvoja' : esc(w.name.replace(' (avtomatsko)', '')) + ' pobere kaso'}</b><small>vložek ${v.stake} · ${plIg(np)}</small></div><b class="fp-n">+0</b></div>`;
+    const b = el.querySelector('.fp-n'); const t0 = performance.now(); const tick = (t) => { const p = Math.min(1, (t - t0) / 900); b.textContent = '+' + Math.round(v.potWin.total * (1 - Math.pow(1 - p, 3))); if (p < 1 && b.isConnected) requestAnimationFrame(tick); }; requestAnimationFrame(tick); if (me) gsnd('coins', 200); }
+  else if (v.potBack) { if (el.dataset.k === key) return; el.dataset.k = key; el.innerHTML = `<div class="fp back"><span class="coin">Q</span><div><b>Vložki so vrnjeni</b><small>igra se ni odigrala do konca</small></div><b class="fp-n">+${v.potBack.each}</b></div>`; }
+  else { el.dataset.k = ''; el.innerHTML = ''; } }
 
 /* ================= čakalnica ================= */
 async function enterRoom(r) {
@@ -539,15 +604,15 @@ async function enterRoom(r) {
 }
 async function refreshRoom() {
   if (!S.room) return;
-  if (MOCK) { const m = window.__mockRooms(); if (S.room.private) return; S.room = { ...m.rooms[0] }; S.players = m.players; if (savedRoute()) return; }
+  if (MOCK) { const m = window.__mockRooms(); if (S.room.private) return; S.room = { ...m.rooms[0] }; S.players = m.players; if (savedRoute()) return; if (stkLocal != null) S.room.stake = stkLocal; }
   else {
     const [{ data: r }, { data: ps }] = await Promise.all([sb.from('romi_rooms').select('*').eq('id', S.room.id).maybeSingle(), sb.from('romi_players').select('*').eq('room_id', S.room.id).order('seat')]);
     if (!r) { toast('Soba je bila zaprta'); unsubscribeRoom(); S.room = null; return enterLobby(); }
-    S.room = r; S.players = ps || [];
+    S.room = r; S.players = ps || []; if (stkLocal != null) S.room.stake = stkLocal;
     if (savedRoute()) return;
     if (!S.players.some((p) => p.user_id === S.user.id)) { toast('Admin te je odstranil iz sobe'); unsubscribeRoom(); S.room = null; return enterLobby(); }
   }
-  renderRoom();
+  renderRoom(); stakeFetch();
 }
 /* ================= shranjena igra ================= */
 // vrne true, če je zaslon preusmerila zaradi shranjene igre
@@ -603,12 +668,14 @@ function renderRoom() {
   $('#wiName').textContent = S.room.name; $('#wiSet').textContent = S.room.turn_time + ' s na potezo · do 500 točk';
   $('#crSub').textContent = isAdmin ? '' : 'Čakalnica · igro zažene admin.';
   $('#wiNote').textContent = isAdmin ? 'Prijatelji vidijo sobo na seznamu in se kar pridružijo. Ko ste vsi notri, klikni Začni igro.' : 'Počakaj, da admin začne igro. Stran se osveži sama.';
-  $('#rp').innerHTML = S.players.map((p, i) => `<div class="rpl">${avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'rp' + i)}<div class="nm">${esc(p.name)}${p.user_id === S.room.admin ? ' <small>admin</small>' : ''}${p.is_bot ? ' <span class="small-note">bot</span>' : ''}${p.user_id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}</div>${isAdmin && p.user_id !== S.user.id ? `<button class="x" data-k="${p.user_id}" title="Odstrani">×</button>` : ''}</div>`).join('') + Array.from({ length: 4 - S.players.length }, () => '<div class="rpl empty"><div class="av empty">+</div><div class="nm">Prosto mesto</div></div>').join('');
+  const stIn = S.stakeInfo && S.stakeInfo.room === S.room.id ? S.stakeInfo : null; const stShort = (S.room.stake > 0 && stIn && stIn.stake === S.room.stake ? stIn.short : []) || [];
+  renderWiStake();
+  $('#rp').innerHTML = S.players.map((p, i) => `<div class="rpl">${avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'rp' + i)}<div class="nm">${esc(p.name)}${p.user_id === S.room.admin ? ' <small>admin</small>' : ''}${p.is_bot ? ' <span class="small-note">bot</span>' : ''}${p.user_id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}${stShort.includes(p.user_id) ? ' <span class="lowc">premalo cekinov</span>' : ''}</div>${isAdmin && p.user_id !== S.user.id ? `<button class="x" data-k="${p.user_id}" title="Odstrani">×</button>` : ''}</div>`).join('') + Array.from({ length: 4 - S.players.length }, () => '<div class="rpl empty"><div class="av empty">+</div><div class="nm">Prosto mesto</div></div>').join('');
   $$('#rp .x').forEach((b) => (b.onclick = () => call({ action: 'kick', user_id: b.dataset.k })));
   fireAttach($('#rp')); syncAnims(); ensureLooks(S.players.filter((p) => !p.is_bot).map((p) => p.user_id)).then((ch) => { if (ch && document.body.dataset.screen === 'create') renderRoom(); });
-  if (isAdmin && S.players.length < 4) { const bb = document.createElement('button'); bb.className = 'btn'; bb.style.cssText = 'width:100%;justify-content:center;margin-top:4px;font-size:12.5px'; bb.textContent = '+ Dodaj testnega bota'; bb.onclick = () => call({ action: 'add_bot' }); $('#rp').appendChild(bb); }
+  if (isAdmin && S.players.length < 4) { const bb = document.createElement('button'); bb.className = 'btn'; bb.style.cssText = 'width:100%;justify-content:center;margin-top:4px;font-size:12.5px'; bb.textContent = '+ Dodaj testnega bota'; bb.onclick = () => { if (S.room.stake > 0 && !confirm('Z botom v sobi vložek ni mogoč. Dodam bota in umaknem vložek?')) return; call({ action: 'add_bot' }); }; $('#rp').appendChild(bb); }
   $('#rpN').textContent = S.players.length + '/4'; $('#rpLive').innerHTML = '<span class="spin"></span> v živo';
-  const b = $('#bStart'); b.hidden = !isAdmin; b.disabled = S.players.length < 2; b.textContent = S.players.length < 2 ? 'Rabiš vsaj 2 igralca' : 'Začni igro (' + S.players.length + ' igralci)';
+  const b = $('#bStart'); b.hidden = !isAdmin; { const stOn = S.room.stake > 0 && !S.players.some((p) => p.is_bot); b.disabled = S.players.length < 2 || stShort.length > 0; b.textContent = S.players.length < 2 ? 'Rabiš vsaj 2 igralca' : stShort.length ? 'Nekdo nima dovolj cekinov za vložek' : 'Začni igro (' + plIg(S.players.length) + ')' + (stOn ? ' · kasa ' + S.room.stake * S.players.length : ''); }
   $('#btnLeave').textContent = isAdmin ? 'Zapri sobo' : 'Zapusti sobo';
 }
 
@@ -800,7 +867,8 @@ function render(prev) {
   if (v.campaign) { $('#bPause').hidden = false; $('#bResume').hidden = false; }
   $('#pause').classList.toggle('camp', !!v.campaign);
   $('#pause').hidden = !v.paused; $('#bPause').textContent = v.paused ? 'Nadaljuj' : 'Pavza';
-  if (v.status === 'finished') { renderAward(v); }
+  potUI(v, prev);
+  if (v.status === 'finished') { renderAward(v); renderFinPot(v); }
   $('#finNext').hidden = true; $('#finStars').innerHTML = ''; $('#finBack').textContent = v.campaign ? 'Na zemljevid' : 'Nazaj na sobe';
   if (v.status === 'finished' && v.campaign) { const a = v.me.award; const c = a && a.campaign; const lv = E.CAMPAIGN.levels[v.campaign - 1]; const w = v.players[v.winner];
     $('#finT').textContent = v.abandoned ? 'Igra se je zaprla' : c && c.won ? 'Nivo ' + v.campaign + ' premagan!' : 'Tokrat ni šlo';
@@ -972,9 +1040,9 @@ document.addEventListener('click', () => { const p = $('#sortPop'); if (p && !p.
 sortUI();
 addEventListener('pagehide', () => { const v = S.view; if (!MOCK && v && v.campaign && v.paused && v.status === 'playing' && document.body.dataset.screen === 'game') beacon({ action: 'quit', room_id: S.room && S.room.id }); });
 $('#bPause').onclick = () => call({ action: S.view?.paused ? 'resume' : 'pause' }); $('#bResume').onclick = () => call({ action: 'resume' });
-$('#bEnd').onclick = () => { if (confirm('Boš res končal igro za vse?')) call({ action: 'end' }); };
+$('#bEnd').onclick = () => { const v = S.view; const held = v && v.pot > 0 && !v.potWin && !v.potBack; if (confirm('Boš res končal igro za vse?' + (held ? ' Vložki se vrnejo vsem, ki so še za mizo.' : ''))) call({ action: 'end' }); };
 $('#bLog').onclick = () => showLog(false);
-$('#bQuit').onclick = async () => { if (!confirm('Res greš? Namesto tebe do konca igra računalnik, točke pa ne štejejo na lestvico.')) return; const r = await call({ action: 'quit' }); if (!r) return; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; $('#fin').hidden = true; $('#log').hidden = true; toast('Nasvidenje! Igra gre naprej brez tebe.'); enterLobby(); };
+$('#bQuit').onclick = async () => { const v0 = S.view; const held = v0 && v0.pot > 0 && !v0.potWin && !v0.potBack; if (!confirm('Res greš? Namesto tebe do konca igra računalnik, točke pa ne štejejo na lestvico.' + (held ? ' Tvoj vložek ' + v0.stake + ' cekinov ostane v kasi.' : ''))) return; const r = await call({ action: 'quit' }); if (!r) return; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; $('#fin').hidden = true; $('#log').hidden = true; toast('Nasvidenje! Igra gre naprej brez tebe.'); enterLobby(); };
 $('#logClose').onclick = () => { $('#log').hidden = true; };
 $('#finBack').onclick = () => { const camp = S.view && S.view.campaign; { const aw = S.view && S.view.me && S.view.me.award; if (camp && aw && aw.campaign && aw.campaign.won) CAMP.just = camp; } $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; if (camp) { loadWallet(); openCampaign(); } else enterLobby(); };
 $('#finNext').onclick = () => { const n = +$('#finNext').dataset.lv; $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; S.campSel = n; loadWallet(); startCampaign(n); };
@@ -1165,7 +1233,7 @@ async function loadWallet() {
   const r = await call({ action: 'wallet' }, { quiet: true }); if (!r || !r.wallet) return;
   // niz dnevnih nagrad: če včeraj nisi pobral, se začne spet pri 1. dnevu (enako kot na strežniku)
   if (r.dailyAvail && r.today) { const y = new Date(r.today + 'T12:00:00Z'); y.setUTCDate(y.getUTCDate() - 1); const yd = y.toISOString().slice(0, 10); if (String(r.wallet.last_daily || '').slice(0, 10) !== yd) { r.nextDaily = { streak: 1, amount: DAILY_REW[0] }; r.wallet = { ...r.wallet, streak: 0 }; } }
-  S.wallet = r.wallet; S.walletInfo = r; setCoins(r.wallet.coins); applyLook(r.wallet); renderToday();
+  S.wallet = r.wallet; S.walletInfo = r; setCoins(r.wallet.coins); applyLook(r.wallet); renderToday(); if (document.body.dataset.screen === 'create' && !S.room) renderCrStake();
   if (r.dailyAvail && !S.dailyShown && document.body.dataset.screen === 'lobby') { S.dailyShown = true; showDailyReward(r.nextDaily); }
 }
 // ---------- dnevni avtomat (spin.html v iframe-u čez celo stran) ----------

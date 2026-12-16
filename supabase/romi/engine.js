@@ -512,6 +512,7 @@ export function view(g, seat, now) {
   const me = g.players.find((p) => p.seat === seat);
   return {
     round: g.round, phase: g.phase, status: g.status, winner: g.winner, turn: g.turn, turnStarted: g.turnStarted, turnTime: g.turnTime, goal: g.goal,
+    stake: g.stake || 0, pot: g.pot || 0, potWin: g.potWin || null, potBack: g.potBack || null,
     paused: g.paused, now, deckCount: g.deck.length, discard: g.discard.slice(-1), disUnder: g.discard.length > 1 ? g.discard[g.discard.length - 2] : null, discardCount: g.discard.length, drawnTop: g.drawnTop,
     melds: g.melds, rounds: g.rounds, roundEnd: g.roundEnd, roundStartedAt: g.roundStartedAt, log: g.log.slice(-12),
     turnsInRound: g.turnsInRound, playersCount: g.players.length,
