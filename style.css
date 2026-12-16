@@ -1925,6 +1925,11 @@ body.t3d:not(.mob) .game .table .zone.z-me .away .aw:nth-child(n+6){display:none
 .pot-tag.done{opacity:.4;filter:grayscale(.5)}.pot-tag.done::after{display:none}
 .pot-tag.pop{animation:potPop .55s cubic-bezier(.2,.8,.2,1)}
 @keyframes potPop{0%{transform:translateX(-50%) scale(1)}40%{transform:translateX(-50%) scale(1.2)}100%{transform:translateX(-50%) scale(1)}}
+/* računalnik: kasa stoji levo od kupa, v višini kart, da ne seže na kombinacije pod kupom */
+body:not(.mob) .pot-tag{left:auto;right:calc(100% + 22px);top:50%;transform:translateY(-50%);flex-direction:column;gap:5px;padding:10px 12px 9px;text-align:center}
+body:not(.mob) .pot-tag .pt-tx{align-items:center}
+body:not(.mob) .pot-tag.pop{animation:potPopS .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes potPopS{0%{transform:translateY(-50%) scale(1)}40%{transform:translateY(-50%) scale(1.2)}100%{transform:translateY(-50%) scale(1)}}
 /*POT-CSS-END*/
 body.mob .pot-tag{top:auto;bottom:calc(100% + 4px);padding:3px 9px 3px 5px;gap:6px;border-radius:9px}body.mob .pt-st{width:18px;height:17px}body.mob .pt-st i{width:18px;height:8px}body.mob .pt-st i:nth-child(2){bottom:4px}body.mob .pt-st i:nth-child(3){bottom:7px}body.mob .pt-tx b{font-size:13px;margin-top:2px}body.mob .pt-tx small{font-size:7px}
 .center{position:relative}
