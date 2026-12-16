@@ -1856,7 +1856,7 @@ body.t3d:not(.mob) .game .table .zone.z-me .away .aw:nth-child(n+6){display:none
 /* ================= v93: vložek in kasa ================= */
 /*STK-CSS-START*/
 .lbl-n{font:500 11px var(--poppins);letter-spacing:0;text-transform:none;color:var(--mute);margin-left:6px}
-.stk{--g1:#f0c35a;--g2:#8a6418;position:relative;border-radius:18px;padding:0;background:none;border:0}
+.stk{--g1:#f0c35a;--g2:#8a6418;position:relative;border-radius:18px;padding:0;background:none;border:0;container-type:inline-size}
 /* sukno: tukaj leži vložek */
 .stk-felt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;min-height:132px;padding:16px 16px 14px;border-radius:18px 18px 0 0;overflow:hidden;
   background:radial-gradient(120% 90% at 50% 0%,#237a60 0%,#17584a 45%,#0d3a31 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 0 0 5px #3a2a1a,inset 0 0 0 6px rgba(240,195,90,.45),inset 0 18px 40px rgba(0,0,0,.35)}
@@ -1865,12 +1865,12 @@ body.t3d:not(.mob) .game .table .zone.z-me .away .aw:nth-child(n+6){display:none
 @keyframes stkSheen{0%,62%{left:-40%}100%{left:130%}}
 .stk-plq{position:relative;z-index:1;min-width:0}
 .stk-plq-l{display:block;font:600 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.55)}
-.stk-n{display:block;margin-top:4px;font:800 46px/1 var(--poppins);letter-spacing:-.01em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff2c4 0%,#f0c35a 48%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45));transform-origin:0 100%}
+.stk-n{display:block;width:max-content;margin-top:4px;font:800 46px/1 var(--poppins);letter-spacing:-.01em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff2c4 0%,#f0c35a 48%,#b8862a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45));transform-origin:0 100%}
 .stk-n.bump{animation:stkBump .28s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes stkBump{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
 .stk-n.zero{background:none;color:rgba(255,255,255,.28);filter:none}
 .stk-s{display:block;margin-top:6px;font-size:12px;color:rgba(255,255,255,.72)}
-.stk-s b{color:#f6d98b;font-weight:700}
+.stk-s{white-space:nowrap}.stk-s b{color:#f6d98b;font-weight:700}
 .stk-pile{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:flex-end;gap:7px;min-height:92px;padding:0 2px 13px}
 .stk-pile em{align-self:center;font-style:normal;font-size:11.5px;color:rgba(255,255,255,.42);max-width:120px;text-align:right;line-height:1.35}
 .stk-col{position:relative;width:44px;flex:none}
@@ -1886,6 +1886,8 @@ body.t3d:not(.mob) .game .table .zone.z-me .away .aw:nth-child(n+6){display:none
 .stk-tools button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.75);font-size:14px;line-height:1;transition:background .15s,transform .12s}
 .stk-tools button:hover{background:rgba(0,0,0,.55);color:#fff}.stk-tools button:active{transform:scale(.9)}
 .stk-tools button[disabled]{opacity:.28;pointer-events:none}
+/* ozko sukno (telefon, ozek stolpec): številka zgoraj, kupčki v svoji vrsti spodaj, da se nič ne stisne */
+@container (max-width:430px){.stk-felt{grid-template-columns:minmax(0,1fr);gap:4px}.stk-pile{min-height:58px;justify-content:flex-start;gap:9px}.stk-pile em{max-width:none;text-align:left}.stk-plq{padding-right:74px}.stk.ro .stk-plq{padding-right:0}}
 /* pladenj z žetoni */
 .stk-rack{display:flex;justify-content:space-between;gap:8px;padding:12px 14px 14px;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#2b2122,#191314);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(0,0,0,.5)}
 .stk-slot{flex:1;display:grid;place-items:center;max-width:76px;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6) 70%,rgba(0,0,0,.15));box-shadow:inset 0 3px 7px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05)}
