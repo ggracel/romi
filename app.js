@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=35';
+import * as E from './engine.js?v=36';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -853,6 +853,27 @@ function layPick(cs) { const ops = E.layOptions(cs); if (ops.length < 2) return 
   if (!op) op = ops.find((o) => o.def) || null;
   if (!op) { const runs = ops.filter((o) => o.v.type === 'run'); op = S.layPref === 'run' && runs.length ? runs[runs.length - 1] : ops[0]; }
   return { ops, op, sig }; }
+/*PICK-JS-START*/
+// izbira mesta za dvojko (samo računalnik): plošča z vsemi možnostmi kot pravimi kartami nad roko
+function pickPanel(pv, lp) {
+  const i = lp.ops.indexOf(lp.op), key = lp.sig + '|' + lp.ops.length;
+  if (pv.classList.contains('pick2') && pv.dataset.k === key) { pv.querySelectorAll('.pk-o').forEach((b, k) => b.classList.toggle('on', k === i)); return; }
+  pv.dataset.k = key; pv.className = 'prev on pick2';
+  const best = Math.max(...lp.ops.map(optPts)); const nBest = lp.ops.filter((o) => optPts(o) === best).length;
+  const jw = (o) => o.arr.filter((x) => x.as).map((x) => x.as.r + (x.as.s && x.as.s !== '?' ? x.as.s : '')).join(', ');
+  pv.style.setProperty('--n', Math.min(lp.ops.length, 4));
+  pv.innerHTML = `<div class="pk-h"><b><span class="pk-j">2</span>Kam gre dvojka?</b><span>${lp.ops.length} možnosti · klikni eno, potem Položi</span></div><div class="pk-os">${lp.ops.map((o, k) => `<button class="pk-o${k === i ? ' on' : ''}" data-k="${o.key}" style="--i:${k}">${nBest === 1 && optPts(o) === best ? '<span class="pk-best">največ točk</span>' : ''}<span class="pk-ck">✓</span><span class="pk-mini">${o.arr.map((x) => cardEl(x.c, x.as ? 'pk-as' : '', x.as).outerHTML).join('')}</span><span class="pk-t">${optName(o)}</span><span class="pk-p">dvojka = ${jw(o)} · ${optPts(o)} točk</span></button>`).join('')}</div>`;
+  pv.querySelectorAll('.pk-o').forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); S.pick = b.dataset.k; S.pickSig = lp.sig; if (lp.ops.some((o) => o.key === 'set')) { S.layPref = b.dataset.k === 'set' ? 'set' : 'run'; try { localStorage.setItem('romi-laypref', S.layPref); } catch (_) {} } const l = $('#bLay'); l.classList.remove('pk-flash'); void l.offsetWidth; l.classList.add('pk-flash'); render(); }));
+}
+function pickAfter(pv, lp) {
+  if (!lp && pv.classList.contains('pick2')) { pv.classList.remove('pick2'); pv.dataset.k = ''; pv.style.removeProperty('--n'); }
+  const bl = $('#bLay .bl'); if (bl) bl.textContent = lp ? 'Položi ' + optName(lp.op) : 'Položi';
+  let beam = $('#pkBeam'); const j = lp ? $('#hand .card.sel.joker') : null;
+  if (!j) { if (beam) beam.classList.remove('on'); return; }
+  if (!beam) { beam = document.createElement('div'); beam.id = 'pkBeam'; document.body.appendChild(beam); }
+  requestAnimationFrame(() => { const a = j.getBoundingClientRect(), p = pv.getBoundingClientRect(); if (!a.width || !p.width) return; const y1 = p.bottom + 9, y2 = a.top; beam.style.left = (a.left + a.width / 2 - 1) + 'px'; beam.style.top = y1 + 'px'; beam.style.height = Math.max(0, y2 - y1) + 'px'; beam.classList.toggle('on', y2 - y1 > 4); });
+}
+/*PICK-JS-END*/
 function selCards() { return S.order.map((id) => parse(id)); }
 function needDraw() { const v = S.view; return !!v && v.status === 'playing' && v.phase === 'draw' && v.turn === v.me.seat && !v.paused; }
 function nudgeDraw() { toast('Najprej vleci: s kupa ali z odloženih', 'bad'); $$('#pDeck, #pDis').forEach((e) => { e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge'); }); }
@@ -918,6 +939,7 @@ function render(prev) {
   const jLeft = (used) => { const rest = v.me.hand.filter((x) => !used.includes(x)); return rest.length === 1 && isJ(rest[0]); };
   const jEnd = myTurn && v.phase === 'play' && cs.length > 0 && ((cs.length === 1 && isJ(cs[0]) && v.me.hand.length === 1) || (val3 && jLeft(cs.map((c) => c.id))));
   if (jEnd) { pv.className = 'prev on bad jend'; pv.innerHTML = '<span class="lab">Z dvojko ne moreš zaključiti</span><span class="dh">Obdrži karto, ki jo lahko vržeš</span>'; }
+  else if (lp && lp.ops.length > 1 && !document.body.classList.contains('mob')) pickPanel(pv, lp);
   else if (lp && lp.ops.length > 1) { pv.className = 'prev on pick';
     pv.innerHTML = '<span class="lab">Položi kot</span>' + lp.ops.map((o) => `<button class="opt${o === lp.op ? ' on' : ''}" data-k="${o.key}">${optName(o)}<small>${optPts(o)}</small></button>`).join('');
     $$('.opt', pv).forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); S.pick = b.dataset.k; S.pickSig = lp.sig; if (lp.ops.some((o) => o.key === 'set')) { S.layPref = b.dataset.k === 'set' ? 'set' : 'run'; try { localStorage.setItem('romi-laypref', S.layPref); } catch (_) {} } render(); }; });
@@ -930,6 +952,7 @@ function render(prev) {
   else pv.className = 'prev';
   const keep = v.turnsInRound < v.playersCount ? 2 : 1;
   const canLay = myTurn && v.phase === 'play' && val3 && v.me.hand.length - cs.length >= keep && !jEnd;
+  pickAfter(pv, lp && lp.ops.length > 1 && !document.body.classList.contains('mob') ? lp : null);
   $('#bLay').disabled = !canLay; $('#bLay').title = jEnd ? 'Z dvojko ne moreš zaključiti' : myTurn && v.phase === 'play' && val3 && !canLay ? (keep === 2 ? 'V prvem krogu še ne moreš ven, obdrži vsaj 2 karti' : 'Eno karto obdrži, da jo na koncu vržeš') : '';
   const onlyJ = v.me.hand.every((c) => isJ(c)); const lastCardBlocked = v.me.hand.length === 1 && v.turnsInRound < v.playersCount;
   const canDis = myTurn && v.phase === 'play' && cs.length === 1 && (!isJ(cs[0]) || onlyJ) && !lastCardBlocked && !jEnd;

@@ -2014,3 +2014,38 @@ body.mob .pot-tag{top:auto;bottom:calc(100% + 4px);padding:3px 9px 3px 5px;gap:6
 }
 @media (prefers-reduced-motion:reduce){.bet-ov,.bet-card,.bt-bub.pop,.bet-pot b.pop{animation:none}}
 /*BET-CSS-END*/
+
+/*PICK-CSS-START*/
+/* ================= izbira mesta za dvojko (računalnik) ================= */
+body:not(.mob) .prev.pick2{top:auto;bottom:calc(100% + 44px);display:block;white-space:normal;width:min(720px,calc(100vw - 40px));padding:14px 16px 16px;border-radius:20px;background:rgba(20,17,18,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(70,190,197,.45);box-shadow:0 0 0 4px rgba(70,190,197,.08),0 24px 60px rgba(0,0,0,.55);z-index:30;animation:pkIn .45s cubic-bezier(.2,1.35,.4,1)}
+@keyframes pkIn{from{opacity:0;transform:translate(-50%,22px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.prev.pick2::after{content:"";position:absolute;left:50%;bottom:-8px;width:16px;height:16px;transform:translateX(-50%) rotate(45deg);background:rgba(20,17,18,.94);border-right:1px solid rgba(70,190,197,.45);border-bottom:1px solid rgba(70,190,197,.45)}
+.pk-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.pk-h b{font:700 16px var(--poppins);display:flex;align-items:center;gap:9px;color:var(--fg)}
+.pk-h>span{font-size:12.5px;color:var(--mute)}
+.pk-j{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--teal);color:#062022;font:800 14px var(--poppins);animation:pkWig 2.4s ease-in-out infinite}
+@keyframes pkWig{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-12deg)}84%{transform:rotate(10deg)}92%{transform:rotate(-5deg)}}
+.pk-os{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:10px}
+.pk-o{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 8px 10px;border-radius:15px;background:var(--ink3);border:1px solid var(--line);color:var(--fg);cursor:pointer;font:inherit;transition:border-color .2s,background .2s,box-shadow .2s;opacity:0;animation:pkOp .5s cubic-bezier(.2,1.35,.4,1) forwards;animation-delay:calc(var(--i) * 70ms + 80ms)}
+@keyframes pkOp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.pk-o:hover{background:#2a2425}
+.pk-o.on{border-color:var(--teal);background:rgba(70,190,197,.1);box-shadow:0 0 0 3px rgba(70,190,197,.15)}
+.pk-mini{--cw:42px;--ch:59px;display:flex;gap:4px;pointer-events:none}
+.pk-mini .card{box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.pk-mini .card .pips,.pk-mini .card .face small{display:none}
+.pk-mini .card.pk-as{box-shadow:0 0 0 2px var(--teal),0 4px 10px rgba(0,0,0,.35);animation:pkGlow 1.8s ease-in-out infinite}
+@keyframes pkGlow{50%{box-shadow:0 0 0 2px var(--teal),0 0 16px rgba(70,190,197,.7)}}
+.pk-t{font:700 14px var(--poppins);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-p{font:600 10.5px var(--mono);color:var(--mute);text-align:center;line-height:1.35}
+.pk-ck{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#062022;display:grid;place-items:center;font:800 12px var(--sans,Inter,sans-serif);transform:scale(0);transition:transform .3s cubic-bezier(.2,1.35,.4,1)}
+.pk-o.on .pk-ck{transform:scale(1)}
+.pk-best{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font:700 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;background:#f0c35a;color:#2a1d05;padding:2px 8px;border-radius:99px;white-space:nowrap}
+#pkBeam{position:fixed;width:2px;z-index:29;pointer-events:none;background:linear-gradient(180deg,rgba(70,190,197,0),rgba(70,190,197,.9));opacity:0;transition:opacity .3s}
+#pkBeam.on{opacity:1;animation:pkBeam 1.6s ease-in-out infinite}
+@keyframes pkBeam{50%{opacity:.35}}
+#bLay .bl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bLay.pk-flash{animation:pkFlash .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes pkFlash{40%{transform:scale(1.05);box-shadow:0 0 0 6px rgba(70,190,197,.25)}}
+.mob #pkBeam{display:none}
+@media (prefers-reduced-motion:reduce){.prev.pick2,.pk-o,.pk-j,.pk-as,#pkBeam,#bLay.pk-flash{animation:none!important;opacity:1}}
+/*PICK-CSS-END*/

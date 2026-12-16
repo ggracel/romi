@@ -531,9 +531,16 @@ export function view(g, seat, now) {
 function layCount(ids, allowJ, keep) { let h = [...ids], n = 0; for (let k = 0; k < 6; k++) { const L = findLay(h, allowJ, h.length - keep); if (!L) break; n += L.length; const used = L.map((c) => c.id); h = h.filter((x) => !used.includes(x)); } return n; }
 // partnerji karte: ista vrednost druge barve, ista barva +-1 in +-2
 function partners(id) { const c = parse(id); if (isJ(id)) return []; const out = []; for (const s of SUITS) if (s !== c.s) out.push(c.r + s); const v = RVH(c); for (const d of [-2, -1, 1, 2]) { const x = v + d; if (x < 3 || x > 14) continue; out.push(RANKS[(x === 14 ? 1 : x) - 1] + c.s); } return out; }
+// časi bota v ms [od, do]: premislek pred vlečenjem, ogled kart po vlečenju, vsaka naslednja poteza
+export const BOT_T = { draw: [2200, 3800], look: [1000, 1800], move: [1100, 1900] };
 export function botStep(g, now) {
   if (g.status !== 'playing' || g.phase === 'roundEnd' || g.paused) return false;
-  const p = cur(g); if (!p.bot || now - g.turnStarted < 1200) return false;
+  const p = cur(g); if (!p.bot) return false;
+  // bot razmišlja kot človek: najprej premisli, potem vleče, vsako kombinacijo položi posebej, na koncu vrže
+  const key = g.round + ':' + g.turnsInRound;
+  if (g.botKey !== key) { g.botKey = key; g.botNext = g.turnStarted + BOT_T.draw[0] + Math.random() * (BOT_T.draw[1] - BOT_T.draw[0]); }
+  if (now < g.botNext) return false;
+  const wait = (t) => { g.botNext = now + t[0] + Math.random() * (t[1] - t[0]); return true; };
   const lvl = p.lvl || 2; const seat = g.turn;
   const keep = () => (g.turnsInRound < g.players.length ? 2 : 1);
   const fitsTable = (id) => !isJ(id) && g.melds.some((m) => { const o = addOptions(meldOf(m), parse(id)); return o && o.swap === undefined; });
@@ -558,13 +565,14 @@ export function botStep(g, now) {
       }
       if (from === 'deck' && !g.deck.length && g.discard.length <= 1 && top) from = 'top';
       act(g, seat, { type: 'draw', from }, now);
+      return wait(BOT_T.look);
     }
-    if (lvl >= 2 && canJSwap(g, seat)) act(g, seat, { type: 'swapJ' }, now);
-    for (let guard = 0; guard < 14; guard++) {
+    if (lvl >= 2 && canJSwap(g, seat)) { act(g, seat, { type: 'swapJ' }, now); return wait(BOT_T.move); }
+    for (let guard = 0; guard < 1; guard++) {
       let did = false;
       // 1) zamenjaj jokerja na mizi (od stopnje 2 naprej): joker gre v roko in pomaga pri polaganju
       if (p.opened && lvl >= 2) { for (const id of p.hand.filter((c) => !isJ(c))) { for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap !== undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
-      if (did) continue;
+      if (did) return wait(BOT_T.move);
       // stopnja 5: dokler ni odprt in ni nevarnosti, kombinacije drži v roki in gre ven v eni potezi
       if (lvl >= 5 && !p.opened) {
         const canOut = g.turnsInRound >= g.players.length && p.hand.length - layCount(p.hand, true, keep()) <= 1;
@@ -576,12 +584,12 @@ export function botStep(g, now) {
       let L = findLay(p.hand, lvl < 3, p.hand.length - keep());
       if (!L && lvl >= 3 && p.hand.length <= 5) L = findLay(p.hand, true, p.hand.length - keep());
       if (L && jokerLeft(p.hand, L.map((c) => c.id))) L = findLay(p.hand, false, p.hand.length - keep());
-      if (L && !jokerLeft(p.hand, L.map((c) => c.id))) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); continue; }
+      if (L && !jokerLeft(p.hand, L.map((c) => c.id))) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); return wait(BOT_T.move); }
       if (!p.opened) break;
       // 3) dodaj karte k obstoječim kombinacijam
       if (p.hand.length - 1 >= keep()) { const order = [...p.hand].sort((a, b) => (isJ(a) ? 1 : 0) - (isJ(b) ? 1 : 0));
         for (const id of order) { if (isJ(id) && lvl >= 3 && p.hand.length > 3) continue; for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap === undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
-      if (!did) break;
+      if (did) return wait(BOT_T.move);
     }
     const cantFinish = p.hand.length === 1 && (g.turnsInRound < g.players.length || isJ(p.hand[0]));
     if (cantFinish) { g.log.push({ t: now, m: p.name + ' preskoči potezo.' }); nextTurn(g, now); return true; }
