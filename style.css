@@ -1945,3 +1945,72 @@ body.mob .pot-tag{top:auto;bottom:calc(100% + 4px);padding:3px 9px 3px 5px;gap:6
 .fin-pot .fp div small{display:block;font-size:12px;color:var(--dim)}
 .fin-pot .fp-n{font:800 24px var(--poppins);color:#f6d98b;font-variant-numeric:tabular-nums}
 .fin-pot .fp.back .fp-n{font-size:18px;color:var(--dim)}
+
+/*BET-CSS-START*/
+/* ================= krog stav pred igro ================= */
+.bet-ov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(8,6,7,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:betIn .3s ease}
+.bet-ov[hidden]{display:none}
+@keyframes betIn{from{opacity:0}to{opacity:1}}
+.bet-card{width:min(640px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:18px 18px 14px;border-radius:24px;background:linear-gradient(180deg,#221c1d,#181314);border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:betUp .42s cubic-bezier(.2,.9,.25,1.05)}
+@keyframes betUp{from{transform:translateY(24px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.bet-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.bet-h>div{display:flex;flex-direction:column;gap:3px}
+.bet-h b{font:800 22px var(--poppins);letter-spacing:-.01em}
+.bet-pot{align-items:flex-end;text-align:right}
+.bet-pot b{color:#f6d98b;font-variant-numeric:tabular-nums;font-size:26px!important;display:inline-flex;align-items:center;gap:8px}
+.bet-pot b::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(closest-side,#f0c35a 0 54%,transparent 55%),repeating-conic-gradient(from 8deg,#fbf6ea 0 15deg,#f0c35a 15deg 60deg);box-shadow:inset 0 0 0 2px #8a6418}
+.bet-pot b.pop{animation:betPop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes betPop{40%{transform:scale(1.18)}}
+.bet-felt{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:10px;padding:22px 12px 12px;border-radius:20px;background:radial-gradient(120% 100% at 50% 0%,#237a60,#17584a 50%,#0d3a31);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 0 0 6px #3a2a1a,inset 0 0 0 7px rgba(240,195,90,.4)}
+.bt-s{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 6px 10px;border-radius:16px;background:rgba(10,8,8,.36);border:1px solid rgba(255,255,255,.08);transition:box-shadow .3s,border-color .3s,opacity .3s}
+.bt-s.turn{border-color:rgba(240,195,90,.8);box-shadow:0 0 0 3px rgba(240,195,90,.15),0 0 26px rgba(240,195,90,.3)}
+.bt-s.out{opacity:.55}
+.bt-s .bt-av{position:relative;width:46px;height:46px}
+.bt-s .bt-av .av{width:46px;height:46px;font-size:16px}
+.bt-ring{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#f0c35a calc(var(--p,1)*360deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 86%,#000 88%);mask:radial-gradient(closest-side,transparent 86%,#000 88%);pointer-events:none}
+.bt-nm{max-width:100%;font-weight:600;font-size:13px;text-align:center;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-left{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:rgba(255,255,255,.62);white-space:nowrap}
+.bt-put{font:800 21px var(--poppins);font-variant-numeric:tabular-nums;color:#f6d98b;line-height:1.1}
+.bt-bub{position:absolute;top:-12px;left:50%;transform:translateX(-50%);max-width:calc(100% + 8px);overflow:hidden;text-overflow:ellipsis;padding:3px 10px;border-radius:99px;font:700 11.5px var(--poppins);white-space:nowrap;background:#2a2122;border:1px solid var(--line2);color:var(--fg,#f3efe9);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.bt-bub.raise{background:linear-gradient(180deg,#f6d98b,#d9a53c);color:#2a1d05;border-color:transparent}
+.bt-bub.call{background:var(--teal);color:#062022;border-color:transparent}
+.bt-bub.fold{background:#3a2526;color:#f2a39c}
+.bt-bub.pop{animation:btBub .42s cubic-bezier(.2,1.4,.4,1)}
+@keyframes btBub{from{transform:translateX(-50%) scale(.4);opacity:0}}
+.bet-mid{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 2px 10px;font-size:13.5px;color:var(--dim)}
+.bet-mid b{color:#f6d98b;font:800 16px var(--poppins);font-variant-numeric:tabular-nums}
+.bet-quit{background:none;border:0;color:var(--mute,#8d8486);font:500 12px var(--sans,inherit);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px}
+.bet-bar{padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.bet-bar.my{border-color:rgba(240,195,90,.5);background:rgba(240,195,90,.06)}
+.bet-who{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;line-height:1.35}
+.bet-who b{color:#f6d98b}
+.bet-t{--p:1;position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--poppins);background:conic-gradient(#f0c35a calc(var(--p)*360deg),rgba(255,255,255,.1) 0)}
+.bet-t::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#1d1617}
+.bet-t span{position:relative}
+.bet-dots{display:inline-flex;gap:4px;margin-right:2px}.bet-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);animation:betDot 1.2s infinite}.bet-dots i:nth-child(2){animation-delay:.15s}.bet-dots i:nth-child(3){animation-delay:.3s}
+@keyframes betDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.bet-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bet-btns .btn{justify-content:center;flex-direction:column;gap:2px;padding:10px 6px;line-height:1.15;text-align:center}
+.bet-btns .btn small{display:block;font-size:10.5px;font-weight:500;opacity:.75}
+.bet-btns .btn.gold{background:linear-gradient(180deg,#f6d98b,#d9a53c);color:#2a1d05;border-color:transparent}
+.bet-btns .btn.fold{border:1px solid rgba(226,104,95,.45);color:#f2a39c;background:transparent}
+.bet-btns .btn[disabled]{opacity:.4;cursor:not-allowed}
+.bet-raise{display:flex;gap:8px;margin-top:8px}
+.bet-raise[hidden]{display:none}
+.bet-raise .btn{flex:1;justify-content:center;padding:9px 6px;background:linear-gradient(180deg,#f6d98b,#d9a53c);color:#2a1d05;border-color:transparent}
+.bet-rule{margin:10px 2px 6px;font-size:12px;color:var(--mute,#8d8486);line-height:1.45}
+.bet-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--dim)}
+.bet-log li:last-child{color:var(--fg,#f3efe9)}
+@media (max-width:520px){
+  .bet-card{padding:14px 12px 12px;border-radius:20px}
+  .bet-felt{gap:6px;padding:20px 6px 8px}
+  .bt-s{padding:13px 3px 8px}
+  .bt-s .bt-av,.bt-s .bt-av .av{width:38px;height:38px;font-size:14px}
+  .bt-put{font-size:17px}
+  .bt-bub{font-size:10.5px;padding:2px 7px}
+  .bt-c{display:none}
+  .bet-btns{grid-template-columns:1fr 1fr}
+  .bet-btns .fold{grid-column:span 2}
+}
+@media (prefers-reduced-motion:reduce){.bet-ov,.bet-card,.bt-bub.pop,.bet-pot b.pop{animation:none}}
+/*BET-CSS-END*/

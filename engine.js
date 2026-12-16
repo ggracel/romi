@@ -512,7 +512,7 @@ export function view(g, seat, now) {
   const me = g.players.find((p) => p.seat === seat);
   return {
     round: g.round, phase: g.phase, status: g.status, winner: g.winner, turn: g.turn, turnStarted: g.turnStarted, turnTime: g.turnTime, goal: g.goal,
-    stake: g.stake || 0, pot: g.pot || 0, potWin: g.potWin || null, potBack: g.potBack || null,
+    stake: g.stake || 0, pot: g.pot || 0, stakes: g.stakes || null, potWin: g.potWin || null, potBack: g.potBack || null,
     paused: g.paused, now, deckCount: g.deck.length, discard: g.discard.slice(-1), disUnder: g.discard.length > 1 ? g.discard[g.discard.length - 2] : null, discardCount: g.discard.length, drawnTop: g.drawnTop,
     melds: g.melds, rounds: g.rounds, roundEnd: g.roundEnd, roundStartedAt: g.roundStartedAt, log: g.log.slice(-12),
     turnsInRound: g.turnsInRound, playersCount: g.players.length,
@@ -605,3 +605,48 @@ export function botStep(g, now) {
   } catch (e) { g.log.push({ t: now, m: p.name + ' odigra samodejno.' }); autoMove(g, now); }
   return true;
 }
+
+/* ================= krog stav pred igro (poker: check, call, raise, fold) ================= */
+export const BET_MS = 15000, BET_STEPS = [25, 50, 100], BET_MAX = 500, BET_RAISES = 3;
+export function betNew(ps, base, now) {
+  const b = { v: 1, base, top: base, order: ps.map((p) => p.id), names: {}, cur: {}, left: {}, fold: {}, allin: {}, raises: {}, bub: {}, log: [], need: [], turn: null, dl: 0, done: false, at: now, ts: now, last: null };
+  ps.forEach((p) => { b.names[p.id] = p.name; b.cur[p.id] = base; b.left[p.id] = Math.max(0, Math.floor(p.coins || 0)); b.raises[p.id] = 0; });
+  b.need = [...b.order]; b.turn = b.order[0]; b.dl = now + BET_MS;
+  b.log.push({ m: 'Vsi so dali osnovo ' + base + '. Začne ' + b.names[b.turn] + '.' });
+  return b;
+}
+const betCap = (b, id) => Math.min(BET_MAX, b.cur[id] + b.left[id]);
+export function betOpts(b, id) {
+  const c = b.cur[id], toCall = b.top - c, cp = betCap(b, id);
+  return { check: toCall === 0, toCall, call: toCall > 0 ? Math.min(b.top, cp) : 0, allin: toCall > 0 && cp < b.top, fold: toCall > 0, raise: b.raises[id] < BET_RAISES ? BET_STEPS.map((x) => b.top + x).filter((v) => v <= cp) : [] };
+}
+export function betAct(b, id, type, to, now, late) {
+  if (b.done) throw new Error('Krog stav je že končan.');
+  if (b.turn !== id) throw new Error('Nisi na vrsti.');
+  const o = betOpts(b, id), nm = b.names[id], from = b.cur[id];
+  if (type === 'check') { if (!o.check) throw new Error('Za check moraš najprej ujeti ' + b.top + '.'); b.bub[id] = { t: 'Check', c: '' }; b.log.push({ m: nm + ' check.' }); }
+  else if (type === 'call') { if (!o.call) throw new Error('Nihče ni dvignil, daj check.'); b.cur[id] = o.call;
+    if (o.allin) { b.allin[id] = 1; b.bub[id] = { t: 'All-in ' + o.call, c: 'call' }; b.log.push({ m: nm + ' gre all-in z ' + o.call + '.' }); } else { b.bub[id] = { t: 'Call ' + o.call, c: 'call' }; b.log.push({ m: nm + ' call ' + o.call + '.' }); } }
+  else if (type === 'raise') { to = Math.floor(+to); if (!o.raise.includes(to)) throw new Error('Tega dviga ni mogoče narediti.'); b.cur[id] = to; b.top = to; b.raises[id]++; b.bub[id] = { t: 'Raise ' + to, c: 'raise' }; b.log.push({ m: nm + ' raise na ' + to + '.' });
+    b.need = b.order.filter((x) => x !== id && !b.fold[x] && !b.allin[x]); }
+  else if (type === 'fold') { if (!o.fold) throw new Error('Nihče ni dvignil, daj check.'); b.fold[id] = 1; b.bub[id] = { t: 'Fold · ' + from, c: 'fold' }; b.log.push({ m: nm + ' fold, igra za ' + from + '.' }); }
+  else throw new Error('Neznana poteza.');
+  if (late) { const L = b.log[b.log.length - 1]; L.m = L.m.replace(/\.$/, '') + ' (čas je potekel).'; }
+  const delta = b.cur[id] - from; b.left[id] -= delta;
+  b.need = b.need.filter((x) => x !== id); b.v++; b.ts = now; b.last = { id, type, at: now };
+  b.need = b.need.filter((x) => !b.fold[x] && !b.allin[x]);
+  if (!b.need.length) { b.done = true; b.turn = null; b.dl = 0; b.log.push({ m: 'Krog stav je končan. V kasi je ' + betPot(b) + '.' }); }
+  else { let i = b.order.indexOf(id); for (let s = 0; s < b.order.length; s++) { i = (i + 1) % b.order.length; if (b.need.includes(b.order[i])) break; } b.turn = b.order[i]; b.dl = now + BET_MS; }
+  if (b.log.length > 14) b.log = b.log.slice(-14);
+  return delta;
+}
+export const betPot = (b) => b.order.reduce((a, id) => a + (b.cur[id] || 0), 0);
+// čas je potekel: check, če lahko, sicer fold (igra za to, kar je že dal)
+export function betTimeout(b, now, grace = 0) {
+  if (b.done || !b.turn || now < b.dl + grace) return false;
+  const id = b.turn; const o = betOpts(b, id);
+  betAct(b, id, o.check ? 'check' : 'fold', null, now, true);
+  return true;
+}
+// kdo koliko dobi, če zmaga w: od vsakega največ toliko, kolikor je dal zmagovalec; ostanek gre nazaj lastniku
+export function potSplit(st, w) { const out = {}; let win = 0; for (const k of Object.keys(st)) { if (k === w) continue; const t = Math.min(st[k], st[w] || 0); out[k] = st[k] - t; win += t; } out[w] = win + (st[w] || 0); return out; }

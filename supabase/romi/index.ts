@@ -128,7 +128,7 @@ async function settlePot(roomId, g, how, now) {
   if (how === "refund") {
     const ids = stayed(g).map((p) => p.id);
     const { data } = await admin.rpc("romi_pot_refund", { p_room: roomId, p_users: ids.length ? ids : null });
-    g.potDone = true; g.potBack = data && data.ok ? { each: data.each, n: data.n } : null;
+    g.potDone = true; g.potBack = data && data.ok ? { each: data.each, n: data.n, amts: data.amts || null } : null;
     if (data && data.ok) g.log.push({ t: now, m: "Vložki so vrnjeni." });
     return;
   }
@@ -139,7 +139,23 @@ async function settlePot(roomId, g, how, now) {
   if (!w) { if (how === "last") return; return settlePot(roomId, g, "refund", now); }
   const { data: got } = await admin.rpc("romi_pot_pay", { p_room: roomId, p_winner: w.id });
   g.potDone = true; g.potWin = { seat: w.seat, total: got ?? 0 };
+  if (g.stakes) { const st = Object.fromEntries(Object.entries(g.stakes).map(([k, v]) => [String(k), +v])); const sp = E.potSplit(st, String(w.seat)); g.potWin.back = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== String(w.seat) && v > 0)); }
   if (got) g.log.push({ t: now, m: w.name + " pobere kaso: " + got + " cekinov." });
+}
+async function beginGame(roomId, r, ps, uid, now, pot) {
+  const g = E.newGame(ps.map((p, i) => ({ ...p, seat: i })), r.turn_time, r.goal);
+  g.starter = Math.floor(Math.random() * ps.length);
+  if (pot) {
+    g.stake = pot.stake; g.pot = pot.total; g.stakes = {};
+    ps.forEach((p, i) => { g.stakes[i] = +(pot.stakes[p.user_id] ?? pot.stake); });
+    g.log.push({ t: now, m: "V kasi je " + pot.total + " cekinov." });
+  }
+  try {
+    E.startRound(g, now); await setLooks(g);
+    await Promise.all([...ps.map((p, i) => admin.from("romi_players").update({ seat: i }).eq("room_id", roomId).eq("user_id", p.user_id)), saveGame(roomId, g)]);
+    await bump(roomId, { status: "playing" });
+  } catch (e) { if (g.pot) { await admin.rpc("romi_pot_refund", { p_room: roomId, p_users: null }); await admin.from("romi_rooms").update({ bet: null }).eq("id", roomId); } throw e; }
+  return E.view(g, ps.findIndex((p) => p.user_id === uid), now);
 }
 function displayName(user) {
   const m = user.user_metadata || {};
@@ -269,6 +285,7 @@ Deno.serve(async (req) => {
     if (action === "join") {
       if (r.private) throw ue("Ta soba je zasebna.");
       if (r.status !== "waiting") throw ue("V tej sobi že igrajo.");
+      if (r.bet && !r.bet.done) throw ue("V tej sobi ravno stavijo. Poskusi čez minuto.");
       const ps = await players(roomId);
       if (ps.some((p) => p.user_id === uid)) return ok({ room: r });
       if (ps.length >= 4) throw ue("Soba je polna.");
@@ -281,7 +298,7 @@ Deno.serve(async (req) => {
     if (action === "stake_info") { return ok({ info: await stakeInfo(roomId, r) }); }
     if (action === "set_stake") {
       if (r.admin !== uid) throw ue("Vložek lahko določi samo admin.");
-      if (r.status !== "waiting") throw ue("Med igro vložka ni mogoče spremeniti.");
+      if (r.status !== "waiting" || r.bet) throw ue("Med igro vložka ni mogoče spremeniti.");
       const ps = await players(roomId); const want = Math.max(0, Math.min(STAKE_MAX, Math.floor(+body.stake || 0)));
       const inf = await stakeInfo(roomId, { ...r, stake: want }, ps);
       if (want > 0 && inf.bots) throw ue("V sobi z botom vložek ni mogoč.");
@@ -292,6 +309,7 @@ Deno.serve(async (req) => {
     if (action === "leave") {
       if (r.status === "saved") { await admin.from("romi_players").delete().eq("room_id", roomId).eq("user_id", uid); await bump(roomId); return ok({}); }
       if (r.status === "waiting") {
+        if (r.bet) { await admin.rpc("romi_pot_refund", { p_room: roomId, p_users: null }); await admin.from("romi_rooms").update({ bet: null }).eq("id", roomId); }
         await admin.from("romi_players").delete().eq("room_id", roomId).eq("user_id", uid);
         const ps = await players(roomId);
         if (!ps.length || r.admin === uid) await admin.from("romi_rooms").delete().eq("id", roomId); else await bump(roomId);
@@ -300,13 +318,13 @@ Deno.serve(async (req) => {
     }
     if (action === "kick") {
       if (r.admin !== uid) throw ue("To lahko naredi samo admin.");
-      if (r.status !== "waiting") throw ue("Med igro to ne gre.");
+      if (r.status !== "waiting" || r.bet) throw ue("Med igro to ne gre.");
       await Promise.all([admin.from("romi_players").delete().eq("room_id", roomId).eq("user_id", body.user_id), bump(roomId)]);
       return ok({ room: r, players: await players(roomId) });
     }
     if (action === "add_bot") {
       if (r.admin !== uid) throw ue("To lahko naredi samo admin.");
-      if (r.status !== "waiting") throw ue("Med igro to ne gre.");
+      if (r.status !== "waiting" || r.bet) throw ue("Med igro to ne gre.");
       const ps = await players(roomId); if (ps.length >= 4) throw ue("Soba je polna.");
       const names = ["Bot Ana", "Bot Bor", "Bot Cene", "Bot Dana"]; const name = names.find((n) => !ps.some((p) => p.name === n)) || "Bot";
       const seat = [0, 1, 2, 3].find((s) => !ps.some((p) => p.seat === s));
@@ -318,24 +336,51 @@ Deno.serve(async (req) => {
     if (action === "start") {
       if (r.admin !== uid) throw ue("Igro lahko začne samo admin.");
       if (r.status !== "waiting") throw ue("Igra že teče.");
+      if (r.bet && !r.bet.done) throw ue("Krog stav že teče.");
       const ps = await players(roomId);
       if (ps.length < 2) throw ue("Za igro rabiš vsaj 2 igralca.");
-      const g = E.newGame(ps.map((p, i) => ({ ...p, seat: i })), r.turn_time, r.goal);
-      g.starter = Math.floor(Math.random() * ps.length);
       let stake = r.stake || 0;
       if (stake > 0 && ps.some((p) => p.is_bot)) { stake = 0; await admin.from("romi_rooms").update({ stake: 0 }).eq("id", roomId); }
       if (stake > 0) {
+        await admin.from("romi_pots").delete().eq("room_id", roomId).eq("status", "refunded");
         const { data: tk, error: te } = await admin.rpc("romi_pot_take", { p_room: roomId, p_users: ps.map((p) => p.user_id), p_stake: stake });
         if (te) throw te;
         if (!tk || !tk.ok) { const names = ps.filter((p) => (tk?.short || []).includes(p.user_id)).map((p) => p.name); throw ue(names.length ? names.join(", ") + (names.length > 1 ? " nimajo" : " nima") + " dovolj cekinov za vložek " + stake + "." : "Vložkov ni bilo mogoče zakleniti. Poskusi še enkrat."); }
-        g.stake = stake; g.pot = tk.total; g.log.push({ t: now, m: "V kasi je " + tk.total + " cekinov." });
+        // stara stran (brez kroga stav): vsi dajo enako in igra se takoj začne
+        if (!body.bet) return ok({ view: await beginGame(roomId, r, ps, uid, now, { stake, total: tk.total, stakes: Object.fromEntries(ps.map((p) => [p.user_id, stake])) }) });
+        // krog stav: začne admin, potem po vrsti sedežev
+        const { data: ws } = await admin.from("romi_wallet").select("user_id,coins").in("user_id", ps.map((p) => p.user_id));
+        const ai = Math.max(0, ps.findIndex((p) => p.user_id === r.admin)); const ord = [...ps.slice(ai), ...ps.slice(0, ai)];
+        const b = E.betNew(ord.map((p) => ({ id: p.user_id, name: p.name, coins: (ws || []).find((w) => w.user_id === p.user_id)?.coins ?? 0 })), stake, now);
+        const { error: be } = await admin.from("romi_rooms").update({ bet: b, updated_at: new Date().toISOString() }).eq("id", roomId);
+        if (be) { await admin.rpc("romi_pot_refund", { p_room: roomId, p_users: null }); throw be; }
+        await bump(roomId);
+        return ok({ bet: b });
       }
-      try {
-        E.startRound(g, now); await setLooks(g);
-        await Promise.all([...ps.map((p, i) => admin.from("romi_players").update({ seat: i }).eq("room_id", roomId).eq("user_id", p.user_id)), saveGame(roomId, g)]);
-        await bump(roomId, { status: "playing" });
-      } catch (e) { if (g.pot) await admin.rpc("romi_pot_refund", { p_room: roomId, p_users: null }); throw e; }
-      return ok({ view: E.view(g, ps.findIndex((p) => p.user_id === uid), now) });
+      return ok({ view: await beginGame(roomId, r, ps, uid, now, null) });
+    }
+    if (action === "bet" || action === "bet_tick") {
+      if (r.status !== "waiting" || !r.bet) throw ue("Krog stav ne teče.");
+      const b = r.bet; const v0 = b.v; let delta = 0, late = false;
+      if (b.done) return ok({ bet: b });
+      if (action === "bet_tick" || now > b.dl + 1000) { late = action === "bet"; if (!E.betTimeout(b, now, action === "bet_tick" ? 1200 : 0)) return ok({ bet: b }); }
+      else {
+        if (!b.order.includes(uid)) throw ue("Nisi v tem krogu stav.");
+        try { delta = E.betAct(b, uid, String(body.type || ""), body.to, now); } catch (e) { throw ue(e.message); }
+        if (delta > 0) {
+          const { data: ad, error: ae } = await admin.rpc("romi_pot_add", { p_room: roomId, p_user: uid, p_amount: delta });
+          if (ae) throw ae; if (!ad || !ad.ok) throw ue(ad?.err === "short" ? "Premalo cekinov." : "Vložka ni bilo mogoče dodati.");
+        }
+      }
+      const { data: upd } = await admin.from("romi_rooms").update({ bet: b, updated_at: new Date().toISOString() }).eq("id", roomId).eq("bet->>v", String(v0)).select("id");
+      if (!upd || !upd.length) { if (delta > 0) await admin.rpc("romi_pot_add", { p_room: roomId, p_user: uid, p_amount: -delta }); throw ue("Nekdo je bil hitrejši. Poskusi še enkrat."); }
+      await bump(roomId);
+      if (b.done) {
+        const ps = await players(roomId); const { data: pot } = await admin.from("romi_pots").select("total,stakes").eq("room_id", roomId).maybeSingle();
+        const view = await beginGame(roomId, { ...r, bet: b }, ps, uid, now, { stake: b.base, total: pot?.total ?? E.betPot(b), stakes: pot?.stakes || b.cur });
+        return ok({ bet: b, view });
+      }
+      return ok({ bet: b, late });
     }
     if (action === "end") {
       if (r.admin !== uid) throw ue("To lahko naredi samo admin.");
