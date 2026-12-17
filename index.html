@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=76">
+<link rel="stylesheet" href="style.css?v=77">
 <script defer src="/track.js?v=2"></script>
 </head>
 <body data-screen="boot">
@@ -127,7 +127,7 @@
 <header class="top">
   <div class="brand-t sm">foqs.<b>romi</b><i>.</i></div>
   <div class="room-tag"><span>Soba <b id="gRoom"></b></span><span>Runda <b id="gRound"></b></span><span>Cilj <b id="gGoal">500</b></span><span class="gt" id="gTime" title="Čas igre (brez pavz)"><svg viewBox="0 0 18 18"><circle class="rim" cx="9" cy="9" r="7.6"/><circle class="prog" cx="9" cy="9" r="5.2" stroke-dasharray="32.7" stroke-dashoffset="32.7"/><line class="hand" x1="9" y1="9" x2="9" y2="3.6"/><circle class="dot" cx="9" cy="9" r="1.3"/></svg><span class="time"></span><span class="lbl">pavza</span></span><span class="gcoin" id="gCoinWrap" title="Cekini, zasluženi v tej igri"><span class="coin">Q</span><b id="gCoin">0</b></span></div>
-  <div class="scores"><span id="scores" style="display:flex;gap:6px"></span><button class="btn" id="bLog" style="padding:5px 12px;font-size:12.5px;border-radius:99px;margin-left:6px">Dnevnik</button><button class="btn" id="bShop" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Trgovina">Trgovina</button><button class="btn" id="bSize" style="padding:5px 12px;font-size:12.5px;border-radius:99px" title="Nastavitve"><svg class="gear" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="szl"> Nastavitve</span></button><button class="btn" id="bPause" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Pavza</button><button class="btn" id="bSave" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Igra vas počaka 24 ur">Shrani igro</button><button class="btn" id="bEnd" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Končaj igro</button><button class="btn" id="bQuit" style="padding:5px 12px;font-size:12.5px;border-radius:99px">Zapusti</button></div>
+  <div class="scores"><span id="scores" style="display:flex;gap:6px"></span><button class="btn" id="bLog" style="padding:5px 12px;font-size:12.5px;border-radius:99px;margin-left:6px">Dnevnik</button><button class="btn mfb" id="bFb" type="button">Predlog ali napaka</button><button class="btn" id="bShop" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Trgovina">Trgovina</button><button class="btn" id="bSize" style="padding:5px 12px;font-size:12.5px;border-radius:99px" title="Nastavitve"><svg class="gear" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="szl"> Nastavitve</span></button><button class="btn" id="bPause" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Pavza</button><button class="btn" id="bSave" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden title="Igra vas počaka 24 ur">Shrani igro</button><button class="btn" id="bEnd" style="padding:5px 12px;font-size:12.5px;border-radius:99px" hidden>Končaj igro</button><button class="btn" id="bQuit" style="padding:5px 12px;font-size:12.5px;border-radius:99px">Zapusti</button></div>
   <button class="btn mnu" id="bMenu" aria-label="Meni">☰</button>
 </header>
 <div class="menu-shade" id="menuShade"></div>
@@ -199,8 +199,32 @@
 <div class="sz-sl"><div class="sz-t">Položene karte na mizi <em data-o="meld">100 %</em></div><div class="sz-row"><span>A</span><input type="range" min="70" max="140" step="5" data-v="meld"><span class="big">A</span></div></div>
 <p class="small-note">Velja za to napravo, zato imaš lahko na telefonu druge velikosti kot na računalniku. Drugi igralci tega ne vidijo.</p></div></div>
 <div class="modal" id="mShop" hidden><div class="modal-in wide"><div class="shop-h"><div><span class="mono">Trgovina</span><h2>Videz, učinki in zvoki</h2></div><span class="coinchip cbig"><span class="coin">Q</span><b id="shopN">0</b></span><button class="x-close" id="shopX" aria-label="Zapri">×</button></div><p class="small-note">Cekine dobiš z igranjem: igre s prijatelji, dobre poteze, dnevna nagrada in dnevni izziv. Kar kupiš, vidiš samo ti.</p><p class="small-note shop-game" id="shopGame" hidden>Med igro lahko porabiš samo cekine, ki so bili na računu pred začetkom. Cekini iz te igre pridejo, ko se igra konča.</p><div class="shop" id="shopList"></div></div></div>
+<button class="fb-btn" id="fbBtn" type="button" hidden aria-label="Predlog ali napaka"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12h4"/></svg><span class="lbl">Predlog ali napaka</span><span class="nv">NOVO</span></button>
+<aside class="fb-dr" id="fbDr" aria-hidden="true">
+  <button class="fb-x" type="button" id="fbX" aria-label="Zapri">×</button>
+  <div id="fbForm">
+    <div class="fb-k">Dnevnik predlogov</div>
+    <h3>Kaj bi popravil?</h3>
+    <p class="fb-sub">Gašper prebere vsako sporočilo. Igra med tem teče naprej, ko zapreš, si spet za mizo.</p>
+    <div class="fb-kinds" id="fbKinds">
+      <button type="button" class="fb-kind" data-k="napaka" style="--c:#ff7a7a"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM4 13h4M16 13h4M5 7l3 2M19 7l-3 2M5 19l3-2M19 19l-3-2"/></svg>Napaka</button>
+      <button type="button" class="fb-kind" data-k="predlog" style="--c:#46BEC5"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Predlog</button>
+      <button type="button" class="fb-kind" data-k="drugo" style="--c:#f0c35a"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Drugo</button>
+    </div>
+    <label class="fb-l" id="fbL1" for="fbTxt">Kaj se je zgodilo?</label>
+    <textarea id="fbTxt" maxlength="2000" placeholder="Na primer: ko sem dal dvojko v niz, se je postavila na napačno mesto."></textarea>
+    <div id="fbExp"><label class="fb-l" for="fbTxt2">Kaj si pričakoval? <span>(ni obvezno)</span></label><textarea id="fbTxt2" class="sm" maxlength="1000" placeholder="Da bo dvojka stala za sedmico."></textarea></div>
+    <label class="fb-l">Posnetek zaslona <span>· klikni nanj in obkroži, kje je težava</span></label>
+    <button type="button" class="fb-shot" id="fbShot"><span class="fb-wait">Delam posnetek …</span><i class="fb-flash"></i></button>
+    <div class="fb-row"><span>Priloži posnetek</span><button type="button" class="fb-tog on" id="fbTog" aria-label="Priloži posnetek"></button></div>
+    <div class="fb-ctx" id="fbCtx"></div>
+    <button type="button" class="fb-send" id="fbSend" disabled>Pošlji</button>
+  </div>
+  <div class="fb-thx" id="fbThx"><b>Hvala, prejeto!</b><p>Ko bo popravljeno, ti to pokažemo med novostmi.</p><button type="button" class="btn" id="fbBack">Nazaj</button></div>
+</aside>
+<div class="fb-big" id="fbBig" hidden><div class="fb-hint">Obkroži, kje je težava</div><div class="fb-bw" id="fbBW"><img id="fbBI" alt=""><canvas id="fbBC"></canvas></div><div class="fb-bb"><button type="button" class="btn" id="fbClr">Pobriši</button><button type="button" class="btn fb-ok" id="fbOk">Končano</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-<script type="module" src="app.js?v=99"></script>
+<script type="module" src="app.js?v=100"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="zap" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"><animate attributeName="seed" values="1;9;4;12;7;2" dur=".5s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
 </body>
 </html>

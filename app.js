@@ -97,6 +97,7 @@ if (!MOCK) {
     if (body.action === 'campaign_start') { const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (lv.n > 1 && !M.camp[lv.n - 1]) throw new Error('Najprej premagaj prejšnji nivo.'); const ps = [{ user_id: 'me', name: 'Gašper', seat: 0 }, ...lv.bots.map(([nm, l], i) => ({ user_id: 'c' + i, name: nm, seat: i + 1, is_bot: true, lvl: l }))];
       M.game = E.newGame(ps, body.noTimer ? 3600 : 90, lv.goal); M.game.campaign = lv.n; M.game.noTimer = !!body.noTimer; M.game.starter = 0; E.startRound(M.game, now);
       M.dailyRoom = { id: 'k' + lv.n, name: 'Kampanja · ' + lv.n + '. ' + lv.title, admin: 'me', turn_time: 90, goal: lv.goal, status: 'playing', private: true }; botPlay(); return { room: M.dailyRoom, view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
+    if (body.action === 'feedback') { M.fb = M.fb || []; M.fb.push({ ...body, at: Date.now() }); return { ok: true, id: M.fb.length }; }
     if (body.action === 'spin_daily') { const w = M.wallet; if (w.last_daily === mDay()) return { spin: { ok: false }, wallet: { ...w } }; w.streak = w.streak >= 7 ? 1 : w.streak + 1; const s7 = w.streak === 7; const T7 = [[34, 100, 0], [27, 150, 0], [8, 0, 5], [18, 300, 0], [10, 500, 0], [3, 0, 0]], T1 = [[40, 10, 0], [25, 20, 0], [18, 40, 0], [4, 0, 2], [10, 100, 0], [3, 300, 0]]; const T = s7 ? T7 : T1; let r = Math.random() * 100, idx = 0; if (M.spinForce != null) idx = M.spinForce; else for (let i = 0; i < T.length; i++) { r -= T[i][0]; if (r < 0) { idx = i; break; } }
       let amount = T[idx][1]; const hints = T[idx][2]; let item = null, dup = false; if (s7 && idx === 5) { if (w.owned.includes('back_krona')) { dup = true; amount = 500; } else { item = 'back_krona'; w.owned.push(item); } } w.coins += amount; w.free_hints = (w.free_hints || 0) + hints; w.last_daily = mDay(); return { spin: { ok: true, streak: w.streak, idx, amount, hints, item, dup, coins: w.coins }, wallet: { ...w, owned: [...w.owned] } }; }
     if (body.action === 'claim_daily') { const w = M.wallet; if (w.last_daily === mDay()) return { claim: { ok: false }, wallet: { ...w } }; w.streak++; const amt = [10, 15, 20, 25, 30, 40, 80][w.streak - 1]; w.coins += amt; w.last_daily = mDay(); return { claim: { ok: true, amount: amt, streak: w.streak }, wallet: { ...w } }; }
@@ -150,7 +151,7 @@ if (!MOCK) {
 
 /* ================= pomožno ================= */
 let tt; function toast(msg, kind = '') { const t = $('#toast'); t.textContent = msg; t.className = 'toast show ' + kind; clearTimeout(tt); tt = setTimeout(() => (t.className = 'toast'), 2400); }
-function show(name) { document.body.dataset.screen = name; $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name)); }
+function show(name) { document.body.dataset.screen = name; $$('.view').forEach((v) => (v.hidden = v.dataset.view !== name)); fbVis(); }
 function ini(n) { return (n || '?').trim()[0].toUpperCase(); }
 function myName() { const m = S.user?.user_metadata || {}; return m.name || m.full_name || (S.user?.email || '').split('@')[0]; }
 async function call(body, { quiet } = {}) {
@@ -220,6 +221,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'predlogi', a: 'tbl', k: 'Novo', t: 'Predlog ali napaka', d: 'Spodaj levo je nov gumb (na telefonu med igro v meniju). Če kaj ne dela ali imaš idejo, klikni nanj, obkroži na posnetku, kje je težava, in napiši en stavek. Gašper prebere vsako sporočilo.', c: 'rgba(70,190,197,.30)' },
   { id: 'zemljevid', pc: 1, a: 'tbl', k: 'Kampanja', t: 'Kampanja ima nov zemljevid', d: 'Vsaka vas je zdaj svoj otok s svojimi desetimi mizami. Zemljevid premikaš tako, da ga primeš in povlečeš, s koleščkom ga povečaš ali pomanjšaš. Za Ivančno se pot razcepi proti Višnji Gori in Biču, oba kraja sta še v megli.', c: 'rgba(70,190,197,.30)' },
   { id: 'ivancna', a: 'tbl', k: 'Kampanja', t: 'Nova vas: Ivančna Gorica', d: 'Za Muljavo te čaka Ivančna Gorica z desetimi novimi mizami. Na koncu te šef Gracl pričaka v svoji rezidenci na Partizanski. Ko ga premagaš, dobiš njegovo mizo, za tri zvezdice pa še njegov hrbet kart.', c: 'rgba(70,190,197,.30)' },
   { id: 'stave', a: 'tbl', k: 'Novo', t: 'Krog stav pred igro', d: 'Admin določi osnovo, potem gre beseda po vrsti: check, call, raise ali fold. Vsak se sam odloči, koliko bo stavil. Zmagovalec dobi od vsakega največ toliko, kolikor je dal sam, ostanek se vrne.', c: 'rgba(240,195,90,.30)' },
@@ -1146,7 +1148,7 @@ $('#bQuit').onclick = async () => { const v0 = S.view; const held = v0 && v0.pot
 $('#logClose').onclick = () => { $('#log').hidden = true; };
 $('#finBack').onclick = () => { const camp = S.view && S.view.campaign; { const aw = S.view && S.view.me && S.view.me.award; if (camp && aw && aw.campaign && aw.campaign.won) CAMP.just = camp; } $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; if (camp) { loadWallet(); openCampaign(); } else enterLobby(); };
 $('#finNext').onclick = () => { const n = +$('#finNext').dataset.lv; $('#fin').hidden = true; clearInterval(timerIv); clearInterval(pollIv); unsubscribeRoom(); S.room = null; S.view = null; S.campSel = n; loadWallet(); startCampaign(n); };
-document.addEventListener('keydown', (e) => { if (document.body.dataset.screen !== 'game' || e.target.tagName === 'INPUT') return; if (e.key === 'r' || e.key === 'R') { S.sortKey = ''; applySort(S.sort); } if (e.key === 'Enter' && !$('#bLay').disabled) doLay(); if ((e.key === 'd' || e.key === 'D') && !$('#bDis').disabled) doDiscard(); if (e.key === 'Escape') { sortPop(false); S.sel.clear(); S.order = []; render(); } });
+document.addEventListener('keydown', (e) => { if (document.body.dataset.screen !== 'game' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || $('#fbDr').classList.contains('on')) return; if (e.key === 'r' || e.key === 'R') { S.sortKey = ''; applySort(S.sort); } if (e.key === 'Enter' && !$('#bLay').disabled) doLay(); if ((e.key === 'd' || e.key === 'D') && !$('#bDis').disabled) doDiscard(); if (e.key === 'Escape') { sortPop(false); S.sel.clear(); S.order = []; render(); } });
 
 /* ================= dnevnik ================= */
 function showLog(auto) {
@@ -1432,7 +1434,7 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=8' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=9' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();
@@ -1531,3 +1533,62 @@ async function loadLeaderboard() {
 }
 
 window.__call = call; window.__doLay = doLay; window.__doDiscard = doDiscard; window.__render = render;
+
+/* ================= v104: dnevnik predlogov in napak =================
+   gumb v kotu (na telefonu med igro v meniju), posnetek zaslona se naredi ob kliku, obkrožiš težavo, pošlješ v bazo (romi_feedback) */
+const FB = { kind: null, shot: null, raw: null, mark: null, busy: false };
+function fbVis() { const b = $('#fbBtn'); if (!b) return; const sc = document.body.dataset.screen; b.hidden = !S.user || !sc || sc === 'login' || sc === 'boot'; b.classList.toggle('old', Date.now() > 1798066800000); } // NOVO 7 dni od 17. 12. 2026
+function fbLib(win) { if (win.htmlToImage) return Promise.resolve(win.htmlToImage);
+  return new Promise((ok, no) => { const s = win.document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js'; s.onload = () => (win.htmlToImage ? ok(win.htmlToImage) : no(new Error('lib'))); s.onerror = () => no(new Error('lib')); win.document.head.appendChild(s); }); }
+const fbTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('čas')), ms))]);
+// posnetek: kar je na zaslonu (pri kampanji vsebina okvirja s kampanjo), največ 1280 px širine
+async function fbCapture() { const f = $('#campF'); const inCamp = document.body.dataset.screen === 'camp' && f && f.contentWindow;
+  const win = inCamp ? f.contentWindow : window, doc = win.document, w = win.innerWidth, hgt = win.innerHeight;
+  const lib = await fbLib(win);
+  const opt = { quality: .78, pixelRatio: Math.min(1, 1280 / w), width: w, height: hgt, backgroundColor: '#0b0909', canvasWidth: Math.round(w * Math.min(1, 1280 / w)), canvasHeight: Math.round(hgt * Math.min(1, 1280 / w)),
+    style: { transform: 'none' }, filter: (n) => !(n.classList && (n.classList.contains('fb-btn') || n.classList.contains('fb-dr') || n.classList.contains('fb-big') || n.id === 'toast')) };
+  try { return await fbTimeout(lib.toJpeg(doc.body, opt), 9000); } catch (_) { return await fbTimeout(lib.toJpeg(doc.body, { ...opt, skipFonts: true }), 7000); } }
+function fbCtx() { const v = S.view || {}; const sc = document.body.dataset.screen; const ver = ((document.querySelector('script[src*="app.js"]') || {}).src || '').match(/v=(\d+)/);
+  const ua = navigator.userAgent; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'brskalnik';
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'drugo';
+  return { screen: sc, room: S.room ? S.room.name : null, round: sc === 'game' ? v.round || null : null, phase: sc === 'game' ? v.phase || null : null, campaign: v.campaign || null, ver: ver ? 'v' + ver[1] : null, device: br + ' na ' + os, size: innerWidth + 'x' + innerHeight, mob: document.body.classList.contains('mob'),
+    log: sc === 'game' && v.log ? v.log.slice(-12).map((x) => x.m) : null }; }
+function fbCtxChips(c) { const L = { lobby: 'Sobe', hist: 'Zgodovina', camp: 'Kampanja', create: 'Soba', game: 'Igra', resume: 'Shranjene igre' };
+  return [L[c.screen] || c.screen, c.room, c.round ? 'Runda ' + c.round : null, c.device, c.ver, c.log ? 'zadnjih ' + c.log.length + ' potez' : null].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join(''); }
+function fbShotShow() { const s = $('#fbShot'); s.querySelectorAll('img').forEach((i) => i.remove()); const w = s.querySelector('.fb-wait');
+  if (FB.shot) { const im = new Image(); im.src = FB.shot; s.prepend(im); w.hidden = true; } else { w.hidden = false; w.textContent = FB.busy ? 'Delam posnetek …' : 'Posnetka ni bilo mogoče narediti. Pošlješ lahko tudi brez njega.'; } }
+async function fbOpen() { if (FB.busy) return; document.body.classList.remove('menu-open'); FB.busy = true; FB.kind = null; FB.shot = null; FB.raw = null; FB.mark = null; FB.ctx = fbCtx();
+  $$('.fb-kind').forEach((k) => k.classList.remove('on')); $('#fbTxt').value = ''; $('#fbTxt2').value = ''; $('#fbExp').hidden = true; $('#fbTog').classList.add('on'); $('#fbShot').classList.remove('off');
+  $('#fbForm').hidden = false; $('#fbThx').classList.remove('on'); const sb = $('#fbSend'); sb.className = 'fb-send'; sb.textContent = 'Pošlji'; fbCheck(); $('#fbCtx').innerHTML = fbCtxChips(FB.ctx);
+  fbShotShow();
+  try { FB.raw = await fbCapture(); FB.shot = FB.raw; } catch (e) { console.warn('posnetek', e && e.message); FB.raw = null; }
+  FB.busy = false; $('#fbDr').classList.add('on'); $('#fbDr').setAttribute('aria-hidden', 'false'); fbShotShow();
+  const s = $('#fbShot'); s.classList.remove('snap'); void s.offsetWidth; s.classList.add('snap'); setTimeout(() => $('#fbTxt').focus({ preventScroll: true }), 450); }
+function fbClose() { $('#fbDr').classList.remove('on'); $('#fbDr').setAttribute('aria-hidden', 'true'); $('#fbBig').hidden = true; }
+function fbCheck() { $('#fbSend').disabled = !(FB.kind && $('#fbTxt').value.trim().length > 2); }
+$('#fbBtn').onclick = fbOpen; $('#bFb').onclick = fbOpen; $('#fbX').onclick = fbClose; $('#fbBack').onclick = fbClose; $('#fbTxt').oninput = fbCheck;
+$('#fbKinds').onclick = (e) => { const b = e.target.closest('.fb-kind'); if (!b) return; FB.kind = b.dataset.k; $$('.fb-kind').forEach((k) => k.classList.toggle('on', k === b));
+  $('#fbL1').textContent = FB.kind === 'napaka' ? 'Kaj se je zgodilo?' : FB.kind === 'predlog' ? 'Kaj bi dodal ali spremenil?' : 'Povej, kar ti leži na duši'; $('#fbExp').hidden = FB.kind !== 'napaka'; fbCheck(); $('#fbTxt').focus({ preventScroll: true }); };
+$('#fbTog').onclick = () => { const t = $('#fbTog'); t.classList.toggle('on'); $('#fbShot').classList.toggle('off', !t.classList.contains('on')); };
+// risanje: posnetek se pokaže cel (prilagodi se zaslonu), čez njega je platno v isti velikosti
+$('#fbShot').onclick = () => { if (!FB.raw || !$('#fbTog').classList.contains('on')) return; const big = $('#fbBig'), bw = $('#fbBW'), im = $('#fbBI'), cv = $('#fbBC');
+  im.onload = () => { const nw = im.naturalWidth, nh = im.naturalHeight; const mw = innerWidth - 32, mh = innerHeight - 160; const k = Math.min(mw / nw, mh / nh); bw.style.width = Math.round(nw * k) + 'px'; bw.style.height = Math.round(nh * k) + 'px';
+    cv.width = nw; cv.height = nh; const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, nw, nh); if (FB.mark) { const m = new Image(); m.onload = () => ctx.drawImage(m, 0, 0); m.src = FB.mark; } };
+  im.src = FB.raw; big.hidden = false; };
+(() => { const cv = $('#fbBC'); let d = false, last = null; const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.addEventListener('pointerdown', (e) => { d = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (!d) return; const p = pos(e), ctx = cv.getContext('2d'); ctx.strokeStyle = '#f0c35a'; ctx.lineWidth = Math.max(4, cv.width / 220); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(240,195,90,.8)'; ctx.shadowBlur = 6; ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; });
+  ['pointerup', 'pointercancel'].forEach((t) => cv.addEventListener(t, () => (d = false))); })();
+$('#fbClr').onclick = () => { const cv = $('#fbBC'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); };
+$('#fbOk').onclick = () => { const cv = $('#fbBC'), im = $('#fbBI'); FB.mark = cv.toDataURL('image/png');
+  const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const c = o.getContext('2d'); c.drawImage(im, 0, 0); c.drawImage(cv, 0, 0); FB.shot = o.toDataURL('image/jpeg', .8); $('#fbBig').hidden = true; fbShotShow(); };
+$('#fbSend').onclick = async () => { const b = $('#fbSend'); if (b.disabled || b.classList.contains('ok')) return; b.disabled = true;
+  const shot = $('#fbTog').classList.contains('on') ? FB.shot : null;
+  let r = null; try { r = await api({ action: 'feedback', kind: FB.kind, text: $('#fbTxt').value.trim(), expected: $('#fbExp').hidden ? '' : $('#fbTxt2').value.trim(), ctx: FB.ctx, shot }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; return; }
+  if (!r || !r.ok) { toast('Pošiljanje ni uspelo. Poskusi še enkrat.', 'bad'); b.disabled = false; return; }
+  b.disabled = false; b.classList.add('ok'); const br = b.getBoundingClientRect(), t = $('#fbBtn').getBoundingClientRect(); const p = document.createElement('div'); p.className = 'fb-plane'; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 11 22 3l-6 19-4-8z"/></svg>'; document.body.appendChild(p);
+  const tx = t.width ? t.left + t.width / 2 : 40, ty = t.height ? t.top : innerHeight - 60;
+  p.animate([{ left: br.left + br.width / 2 - 17 + 'px', top: br.top - 17 + 'px', transform: 'rotate(0) scale(1)', opacity: 1 }, { left: (br.left + tx) / 2 + 'px', top: Math.min(br.top, ty) - 140 + 'px', transform: 'rotate(-20deg) scale(1.3)', opacity: 1, offset: .5 }, { left: tx - 17 + 'px', top: ty + 'px', transform: 'rotate(-40deg) scale(.4)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => p.remove();
+  setTimeout(() => { $('#fbForm').hidden = true; $('#fbThx').classList.add('on'); }, 650); };
+addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('#fbBig').hidden) { $('#fbBig').hidden = true; return; } if ($('#fbDr').classList.contains('on')) fbClose(); });
+fbVis();

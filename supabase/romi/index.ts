@@ -272,6 +272,19 @@ Deno.serve(async (req) => {
       return ok({ room: { ...rr, status: "playing" }, view: E.view(g, 0, now) });
     }
 
+    /* ---------- dnevnik predlogov in napak ---------- */
+    if (action === "feedback") {
+      const kind = String(body.kind || ""); if (!["napaka", "predlog", "drugo"].includes(kind)) throw ue("Izberi, ali gre za napako, predlog ali drugo.");
+      const text = String(body.text || "").trim().slice(0, 2000); if (text.length < 3) throw ue("Napiši vsaj nekaj besed.");
+      const since = new Date(Date.now() - 864e5).toISOString();
+      const { count } = await admin.from("romi_feedback").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("created_at", since);
+      if ((count || 0) >= 15) throw ue("Danes si poslal že veliko sporočil. Hvala, poskusi spet jutri.");
+      let shot = typeof body.shot === "string" && body.shot.startsWith("data:image/") ? body.shot : null; if (shot && shot.length > 2500000) shot = null;
+      let ctx = body.ctx && typeof body.ctx === "object" ? body.ctx : null; if (ctx && JSON.stringify(ctx).length > 20000) ctx = { cut: true };
+      const { data: fb, error } = await admin.from("romi_feedback").insert({ user_id: uid, name: displayName(user), kind, body: text, expected: String(body.expected || "").trim().slice(0, 1000) || null, ctx, shot }).select("id").single();
+      if (error) throw error;
+      return ok({ ok: true, id: fb.id });
+    }
     /* ---------- shranjene igre ---------- */
     if (action === "saved_list") {
       const { data: rs } = await admin.from("romi_rooms").select("*").in("status", ["saved", "playing"]).contains("saved_ids", [uid]).gt("saved_until", new Date().toISOString());

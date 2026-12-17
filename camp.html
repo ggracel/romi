@@ -587,7 +587,7 @@ cm.addEventListener('click',e=>{ const b=e.target.closest('.tb'); if(!b||mv>6) r
 $('#mzi').onclick=()=>{ mEase(); mZoomAt(1.3,MW()/2,MH()/2); }; $('#mzo').onclick=()=>{ mEase(); mZoomAt(1/1.3,MW()/2,MH()/2); };
 $('#mall').onclick=()=>{ mEase(); mc.z=mzMin(); mClamp(); mApply(); }; $('#mme').onclick=()=>focusLevel(Math.min(NL,cur()));
 function mGoCh(c){ const t=isl('c'+c); if(t) mCenter(t.x,t.y-30,Math.max(mc.z,mIslZ())); }
-function mFocus(n){ const p=MT[n]; if(p) mCenter(p.x,p.y,Math.max(mc.z,mIslZ())); }
+function mFocus(n){ const l=DATA.lv[n-1], t=l&&isl('c'+l.ch); if(t) return mCenter(t.x,t.y-40,Math.max(mc.z,mIslZ())); const p=MT[n]; if(p) mCenter(p.x,p.y,Math.max(mc.z,mIslZ())); }
 /* po zmagi: žeton gre na naslednjo mizo, po šefu se megla nad naslednjo vasjo dvigne */
 function mAdvance(n){ const l=DATA.lv[n-1], nx=n+1, cross=l.boss&&nx<=NL, b=$(`#cw .tb[data-n="${n}"]`);
   if(b){ const r=b.getBoundingClientRect(); sparks(r.left+r.width/2,r.top+r.height/2,18,['#46BEC5','#f0c35a','#fff']); }
@@ -599,7 +599,7 @@ function viewMode(){ document.body.classList.toggle('mapv',NEWV()); }
 let started=false;
 function setData(d){ DATA=d; stars=d.stars||{}; NL=d.lv.length; NC=d.ch.length; coins=d.coins||0; MEI=(d.me||'G').slice(0,1).toUpperCase(); $('#coins').textContent=coins;
   FR=(d.top||[]).slice(0,6).map((t,i)=>{ const s=t.stars||{}; let at=NL+1; for(const l of d.lv) if(!s[l.n]){ at=l.n; break; } return {n:t.name||'Igralec',c:COL[i%COL.length],s,at}; });
-  closeSheet(); tip.classList.remove('on'); viewMode(); const jw0=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; mLift=jw0&&DATA.lv[jw0-1].boss?DATA.lv[jw0-1].ch+1:0; if(NEWV()) mBuild(); else build(); mLift=0; const jw=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; const n=Math.min(NL,jw||cur()); chSel=DATA.lv[n-1].ch; if(NEWV()){ const p=MT[n]; mc.z=mIslZ(); if(p){ mc.x=MW()/2-p.x*mc.z; mc.y=(MH()-70)/2-p.y*mc.z; mClamp(); mApply(); } } else { focusLevel(n); cam=camT; lastCam=-1; } route(); dock(); if(NEWV()){ $('#prev').disabled=chSel<=1; $('#nextc').disabled=chSel>=NC; }
+  closeSheet(); tip.classList.remove('on'); viewMode(); const jw0=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; mLift=jw0&&DATA.lv[jw0-1].boss?DATA.lv[jw0-1].ch+1:0; if(NEWV()) mBuild(); else build(); mLift=0; const jw=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; const n=Math.min(NL,jw||cur()); chSel=DATA.lv[n-1].ch; if(NEWV()){ const t=isl('c'+DATA.lv[n-1].ch); mc.z=mIslZ(); if(t){ mc.x=MW()/2-t.x*mc.z; mc.y=(MH()-150+80)/2-(t.y-40)*mc.z; mClamp(); mApply(); } } else { focusLevel(n); cam=camT; lastCam=-1; } route(); dock(); if(NEWV()){ $('#prev').disabled=chSel<=1; $('#nextc').disabled=chSel>=NC; }
   if(!started){ started=true; requestAnimationFrame(frame); }
   if(jw&&jw<NL&&NEWV()){ setTimeout(()=>mAdvance(jw),700); }
   else if(jw&&jw<NL){ const seg=$(`.road .seg[data-to="${jw+1}"]`), tok=$('#tok'); tok.style.left=NODE[jw][0]+'px'; tok.style.top=NODE[jw][1]+'px'; if(seg) seg.style.strokeDashoffset=seg.getTotalLength(); const dm=DATA.lv[jw-1].boss&&$(`.dim[data-c="${DATA.lv[jw-1].ch+1}"]`); if(dm){ dm.hidden=false; dm.classList.remove('gone'); } setTimeout(()=>advance(jw),700); } }
