@@ -35,7 +35,7 @@ const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0
   back_ember: 900, back_darinka: 0, back_krka: 0, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, back_pivo: 0, back_lisjak: 0, back_jama: 0, back_med: 0, back_proga: 0, back_vitraz: 0, back_polz: 0, back_krona: 0, back_gracel: 0, felt_gracel: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
   frame_classic: 0, frame_neon: 250, frame_gold: 300, frame_wood: 0, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_wave: 0, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000,
   fx_classic: 0, fx_sij: 300, fx_odmev: 400, fx_as: 400,
-  snd_classic: 0, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400 };
+  snd_classic: 0, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400, snd_surprise: 400 };
 // nagrade kampanje: hrbet šefa (kjer ni zapisan pri nivoju) in hrbet za vse zvezdice v vasi
 const CAMP_REW = { boss: { 50: "back_pivo", 60: "felt_gracel" }, boss3: { 60: "back_gracel" }, perfect: { 2: "back_lisjak", 4: "back_jama", 5: "back_med" } };
 function campDue(stars) {
