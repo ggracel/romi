@@ -2119,3 +2119,14 @@ body.mob[data-screen="game"] .fb-btn,body.mob[data-screen="camp"] .fb-btn{displa
 .fb-hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);font:600 13px var(--sans,Inter),sans-serif;color:#c9c1bb;background:rgba(20,17,18,.92);border:1px solid #322c2d;border-radius:20px;padding:7px 14px;white-space:nowrap}
 .fb-bb{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px}.fb-ok{background:#46BEC5!important;color:#062022!important;border-color:transparent!important}
 @media (prefers-reduced-motion:reduce){.fb-btn .nv::after,.fb-shot.snap .fb-flash{animation:none}}
+
+/* v107: gumb za predloge je strnjen v ikono in se razširi ob kazalcu; na zaslonih s pozdravom stoji spodaj desno, da ne prekriva besedila */
+.fb-btn{left:auto;right:22px;padding:0;width:40px;justify-content:flex-start;gap:0;overflow:hidden;transition:width .35s cubic-bezier(.22,1,.36,1),transform .2s,border-color .2s,color .2s}
+.fb-btn svg{margin-left:11px}
+.fb-btn .lbl{opacity:0;white-space:nowrap;margin-left:9px;transition:opacity .2s}
+.fb-btn .nv{position:absolute;left:27px;top:7px;width:8px;height:8px;padding:0;font-size:0;border-radius:50%}
+.fb-btn .nv::after{inset:-3px;border-radius:50%}
+.fb-btn:hover,.fb-btn:focus-visible{width:184px}.fb-btn:hover .lbl,.fb-btn:focus-visible .lbl{opacity:1}
+body[data-screen="game"] .fb-btn{left:22px;right:auto}
+body[data-screen="camp"] .fb-btn{left:30px;right:auto}
+body.mob .fb-btn{right:14px;left:auto;width:38px}body.mob .fb-btn:hover{width:38px}
