@@ -266,6 +266,55 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   .dock{left:8px;right:8px;bottom:12px;grid-template-columns:1fr 1fr;padding:12px;gap:8px;border-radius:20px}.dock .arr{display:none}.dk1{grid-column:1/-1}.dock h2{font-size:18px}.lbmini{--u:clamp(9px,2.7vw,11px);min-width:0}.cta b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fp{width:18px;height:18px;font-size:8px}.dock .rw{grid-column:1/-1}.rwi:hover .rwc{transform:scale(2.2) translateY(-4px)}.mock{display:none}
 }
+
+/* ================= v102: zemljevid kampanje, vasi kot otoki (samo namizje) ================= */
+.cmap{position:fixed;inset:10px;user-select:none;-webkit-user-select:none;border-radius:28px;overflow:hidden;isolation:isolate;cursor:grab;touch-action:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);background:radial-gradient(1600px 1100px at 55% 45%,#102a2d,#071315 75%)}
+.cmap.drag{cursor:grabbing}.cmap.drag .tb{pointer-events:none}
+body:not(.mapv) .cmap,body:not(.mapv) .mctl{display:none}body.mapv .world{display:none}
+#cw{position:absolute;left:0;top:0;width:6400px;height:3800px;transform-origin:0 0;will-change:transform}
+#cw.ease{transition:transform .75s cubic-bezier(.3,.1,.2,1)}
+#cw>svg{position:absolute;inset:0;width:6400px;height:3800px;overflow:visible;pointer-events:none}
+.mroad{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tb{position:absolute;z-index:3;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border-radius:50%;display:grid;place-items:center;font:700 14px var(--pop);color:#8aa0a1;background:#132628;border:2px solid #2a4c50;cursor:pointer;transition:transform .15s}
+.tb:hover{transform:scale(1.15)}
+.tb.done{background:var(--teal);border-color:#a5f5f8;color:#062022;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.tb.cur{background:#fff3d6;border-color:var(--gold);color:#2a1d05;box-shadow:0 0 0 8px rgba(240,195,90,.22),0 0 30px rgba(240,195,90,.6);animation:tbp 1.8s infinite}
+.tb.boss{width:62px;height:62px;margin:-31px 0 0 -31px;font-size:15px}
+.tb .cr{position:absolute;top:-25px;font-size:20px;color:var(--gold);line-height:1}
+.tb .st{position:absolute;bottom:-18px;font:700 10.5px var(--sans);color:var(--gold);letter-spacing:-1px;white-space:nowrap}.tb .st s{text-decoration:none;opacity:.28}
+.tb.pop{animation:tbpop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tbp{50%{box-shadow:0 0 0 14px rgba(240,195,90,.04),0 0 40px rgba(240,195,90,.85)}}
+@keyframes tbpop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+#cw.far .tb{font-size:0;transform:scale(.7)}#cw.far .tb .st,#cw.far .tb .cr{display:none}
+.mplq{position:absolute;z-index:2;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.mplq .ic{width:118px;height:118px;margin:0 auto;border-radius:34px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:2px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.45)}
+.mplq .ic svg{width:64px;height:64px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mplq .ss{margin-top:10px;font:700 13px var(--mono);color:var(--gold)}
+.mnm{position:absolute;z-index:2;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;pointer-events:none}
+.mnm.side{transform:translate(0,-50%);text-align:left}
+.mnm i{font-style:normal;display:inline-block;margin-bottom:6px;font:600 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:3px 10px;border-radius:20px;background:rgba(0,0,0,.35)}
+.mnm b{display:block;font:800 46px var(--pop);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+.mnm span{display:block;font:600 13px var(--mono);letter-spacing:.2em;text-transform:uppercase;opacity:.8;margin-top:2px}
+#cw.far .mnm b{font-size:78px}#cw.far .mnm span{font-size:20px}
+.mfog{position:absolute;z-index:5;pointer-events:none;transition:opacity 1.8s ease,transform 2.4s ease}
+.mfog i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(206,222,224,.85),rgba(170,192,196,.5) 45%,rgba(120,146,150,0));animation:mdrift var(--d) ease-in-out infinite alternate}
+.mfog.gone{opacity:0;transform:scale(1.4)}
+@keyframes mdrift{to{transform:translate(var(--dx),var(--dy))}}
+.msign{position:absolute;width:0;height:0;z-index:4;pointer-events:none}
+.msign .post{position:absolute;left:-6px;top:-170px;width:12px;height:170px;border-radius:4px;background:linear-gradient(90deg,#6b4a2a,#8a6238)}
+.msign .arm{position:absolute;height:46px;display:flex;align-items:center;padding:0 18px;font:800 18px var(--pop);color:#1b1208;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+.msign .a1{right:6px;top:-166px;transform:rotate(-3deg);transform-origin:right center;background:linear-gradient(180deg,#d8ecff,#9fd0ff);clip-path:polygon(20px 0,100% 0,100% 100%,20px 100%,0 50%);padding-left:30px}
+.msign .a2{left:6px;top:-104px;transform:rotate(3deg);transform-origin:left center;background:linear-gradient(180deg,#ffe2c2,#ffb36b);clip-path:polygon(0 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,0 100%);padding-right:30px}
+.msign.off .arm{filter:grayscale(1) brightness(.55)}
+#mtok{position:absolute;z-index:6;width:44px;height:44px;margin:-80px 0 0 -22px;border-radius:50%;background:var(--teal);color:#062022;font:800 17px var(--pop);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.6);pointer-events:none;transition:left .9s cubic-bezier(.4,.1,.2,1),top .9s cubic-bezier(.4,.1,.2,1)}
+#mtok::after{content:'';position:absolute;bottom:-10px;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff}
+#cw .fp{width:30px;height:30px;margin:-15px 0 0 -62px;font-size:12px}
+#cw.far .fp,#cw.far #mtok{transform:scale(1.6)}
+.mctl{position:fixed;right:30px;bottom:170px;z-index:31;display:flex;flex-direction:column;gap:8px}
+.mctl button{width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:rgba(20,16,17,.88);color:var(--fg);font:700 18px var(--pop);cursor:pointer}
+.mctl button.w{width:auto;padding:0 13px;font:600 12.5px var(--sans)}
+.mctl button:hover{border-color:rgba(70,190,197,.6)}
+@media (max-height:760px) and (min-width:901px){.mctl{bottom:150px}}
 </style>
 </head>
 <body>
@@ -275,6 +324,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="fore" id="fore"></div>
   <div class="lamp"></div><div class="shade"></div>
 </main>
+<div class="cmap" id="cmap"><div id="cw"></div></div>
+<div class="mctl" id="mctl"><button id="mzi" aria-label="Povečaj">+</button><button id="mzo" aria-label="Pomanjšaj">−</button><button class="w" id="mall">Vse vasi</button><button class="w" id="mme">Kje sem</button></div>
 <header class="top">
   <div class="logo"><b>foqs</b><i>.</i>romi<i>.</i></div>
   <nav class="route" id="route" aria-label="Pot po vaseh"></nav>
@@ -388,8 +439,8 @@ $('#route').addEventListener('click',e=>{ const t=e.target.closest('.stop'); if(
 
 /* kamera: ena dolga pokrajina, premik s koleščkom, vlečenjem, puščicami ali klikom na vas */
 const camMax=()=>Math.max(0,NC*CW-W);
-function goCh(c){ c=clamp(c,1,NC); const n=cur(); if(mob()&&n<=NL&&DATA.lv[n-1].ch===c) return focusLevel(n); camTo((c-1)*CW); }
-function focusLevel(n){ camTo(mob()?NODE[n][0]-W/2:(DATA.lv[n-1].ch-1)*CW); }
+function goCh(c){ c=clamp(c,1,NC); if(NEWV()) return mGoCh(c); const n=cur(); if(mob()&&n<=NL&&DATA.lv[n-1].ch===c) return focusLevel(n); camTo((c-1)*CW); }
+function focusLevel(n){ if(NEWV()) return mFocus(n); camTo(mob()?NODE[n][0]-W/2:(DATA.lv[n-1].ch-1)*CW); }
 function camTo(x){ camT=clamp(x,0,camMax()); if(Math.abs(camT-cam)>CW*1.6) cam=camT-Math.sign(camT-cam)*CW*1.2; if(RM) cam=camT; }
 let snapT, wBase=null; function snapSoon(){ clearTimeout(snapT); if(mob()) return; snapT=setTimeout(()=>{ const d=camT-wBase*CW; camTo((Math.abs(d)>W*.12?wBase+Math.sign(d):wBase)*CW); wBase=null; },220); }
 const world=$('#world');
@@ -402,7 +453,7 @@ $('#prev').onclick=()=>goCh(chSel-1); $('#nextc').onclick=()=>goCh(chSel+1);
 let px=0,tx=0,lx=.5,ly=.45,lampQ=true,lastCam=-1;
 world.addEventListener('pointermove',e=>{ const r=world.getBoundingClientRect(); lx=(e.clientX-r.left)/r.width; ly=(e.clientY-r.top)/r.height; tx=lx-.5; lampQ=true;
   const nb=e.target.closest('.node'); if(nb){ const br=nb.getBoundingClientRect(); nb.style.setProperty('--nx',(e.clientX-br.left-br.width/2)*.18+'px'); nb.style.setProperty('--ny',(e.clientY-br.top-br.height/2)*.18+'px'); } });
-function frame(){ if(!document.hidden){ cam+=(camT-cam)*(RM?1:.11); if(Math.abs(camT-cam)<.3) cam=camT; px+=(tx-px)*.08;
+function frame(){ if(NEWV()){ requestAnimationFrame(frame); return; } if(!document.hidden){ cam+=(camT-cam)*(RM?1:.11); if(Math.abs(camT-cam)<.3) cam=camT; px+=(tx-px)*.08;
     if(cam!==lastCam||Math.abs(tx-px)>.002){ lastCam=cam; $('#pan').style.transform=`translate3d(${-cam.toFixed(1)}px,0,0)`;
       $('#farl').style.transform=`translate3d(${(-((cam*.35)%800)-px*14).toFixed(1)}px,0,0)`; $('#fore').style.transform=`translate3d(${(-((cam*1.3)%600)-px*40).toFixed(1)}px,0,0)`;
       const t=clamp(cam/CW,0,NC-1), i=Math.min(NC-2,Math.floor(t)), f=t-i, A=scn(i), B=scn(i+1), s=world.style;
@@ -418,8 +469,8 @@ function showTip(b){ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, locked
   tip.innerHTML=`<div class="h">Miza ${n}${l.boss?' · '+l.boss+' poglavja':''}</div><div class="t">${esc(l.t)}</div>`+l.b.map(([nm,v],k)=>`<div class="opp"><span class="av" style="background:${COL[(n+k)%COL.length]}">${ini(nm)}</span><span class="nm">${esc(nm)}<small>${BOT[v][0]}</small></span>${pip(v)}</div>`).join('')+
    `<div class="row"><span>${s?'Tvoj rezultat':locked?'Zaklenjeno':'Nagrada prvič'}</span><b>${s?st3(s):locked?'najprej miza '+(n-1):l.c+' cekinov'}</b></div><div class="row"><span>Drugi</span><b>${o.length?o.slice(0,4).map(x=>`<span class="mi" style="background:${x.f.c}">${esc(x.f.n[0])}</span>${x.s}★`).join(' '):'še nihče'}</b></div>`;
   const r=b.getBoundingClientRect(); let x=r.right+14, y=r.top-10; if(x+280>innerWidth) x=r.left-284; if(y+tip.offsetHeight>innerHeight-120) y=innerHeight-tip.offsetHeight-120; tip.style.left=x+'px'; tip.style.top=Math.max(84,y)+'px'; tip.classList.add('on'); }
-document.addEventListener('pointerover',e=>{ const b=e.target.closest('.node'); if(b&&!drag&&matchMedia('(hover:hover)').matches) showTip(b); });
-document.addEventListener('pointerout',e=>{ if(e.target.closest('.node')) tip.classList.remove('on'); });
+document.addEventListener('pointerover',e=>{ const b=e.target.closest('.node,.tb'); if(b&&!drag&&!(mv>6&&mp.size)&&matchMedia('(hover:hover)').matches) showTip(b); });
+document.addEventListener('pointerout',e=>{ if(e.target.closest('.node,.tb')) tip.classList.remove('on'); });
 
 /* list pred tekmo */
 const sheet=$('#sheet'), scrim=$('#scrim');
@@ -448,7 +499,7 @@ let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add
 function lbOpen(){ const B=board(); $('#lbl').innerHTML=B.map((r,i)=>`<button class="lbrow ${r.me?'me':''}" data-at="${Math.min(NL,r.at)}"><span class="rk">${i+1}</span><span class="av" style="background:${r.c}">${esc(r.n[0])}</span><span class="lbn"><b>${esc(r.n)}${r.me?' (ti)':''}</b><small>${r.at>NL?'vse mize odigrane':'na mizi '+r.at+' · '+esc(DATA.ch[DATA.lv[r.at-1].ch-1].place)} · ${r.p} popolnih</small><span class="lbb"><i style="width:${r.t/(NL*3)*100}%"></i></span></span><span class="lbs"><span class="star">★</span> ${r.t}</span></button>`).join('');
   $('#lbd').classList.add('on'); scrim.classList.add('on'); }
 $('#lbmini').onclick=lbOpen; $('#lbx').onclick=closeSheet;
-$('#lbl').addEventListener('click',e=>{ const r=e.target.closest('.lbrow'); if(!r) return; closeSheet(); const n=+r.dataset.at; focusLevel(n); setTimeout(()=>{ const b=$(`.node[data-n="${n}"]`); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); },600); });
+$('#lbl').addEventListener('click',e=>{ const r=e.target.closest('.lbrow'); if(!r) return; closeSheet(); const n=+r.dataset.at; focusLevel(n); setTimeout(()=>{ const b=$(`.node[data-n="${n}"],#cw .tb[data-n="${n}"]`); if(!b) return; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); },600); });
 
 function sparks(x,y,n,col){ if(RM) return; for(let k=0;k<n;k++){ const s=document.createElement('i'); s.className='spark'; s.style.cssText=`left:${x}px;top:${y}px;background:${col[k%col.length]}`; document.body.appendChild(s); const a=Math.random()*Math.PI*2, d=60+Math.random()*120;
   s.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${Math.random()*540}deg)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>s.remove(); } }
@@ -461,14 +512,97 @@ function advance(n){ const l=DATA.lv[n-1], nx=n+1, b=$(`.node[data-n="${n}"]`), 
     if(cross||mob()) camT=clamp(pt.x-W*(mob()?.5:.45),0,camMax());
     if(p<1) requestAnimationFrame(step); else { const nb=$(`.node[data-n="${nx}"]`); nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); if(cross&&!mob()) camTo(l.ch*CW); } }; requestAnimationFrame(step); }
 $('#back').onclick=()=>parent.postMessage({t:'back'},'*');
-let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!DATA) return; build(); focusLevel(Math.min(NL,cur())); cam=camT; lastCam=-1; },150); });
+let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!DATA) return; viewMode(); if(NEWV()){ mBuild(); focusLevel(Math.min(NL,cur())); return; } build(); focusLevel(Math.min(NL,cur())); cam=camT; lastCam=-1; },150); });
+
+/* ================= v102: zemljevid, vasi kot otoki (namizje); telefon ostane pri stari pokrajini ================= */
+const NEWV=()=>!mob();
+const MIC={church:'<path d="M32 6v10M27 11h10M20 58V30l12-12 12 12v28M12 58V40l8-6M52 58V40l-8-6M8 58h48M28 58v-9a4 4 0 0 1 8 0v9"/>',bridge:'<path d="M4 34h56M8 34v14M56 34v14M8 48c6-14 18-14 24 0c6-14 18-14 24 0M4 54c6 3 10 3 16 0s10-3 16 0 10 3 16 0 6-1 8 0"/>',wheat:'<path d="M32 58V14M32 22c-6-2-8-8-8-12 6 2 8 6 8 12zM32 22c6-2 8-8 8-12-6 2-8 6-8 12zM32 34c-6-2-8-8-8-12 6 2 8 6 8 12zM32 34c6-2 8-8 8-12-6 2-8 6-8 12zM32 46c-6-2-8-8-8-12 6 2 8 6 8 12zM32 46c6-2 8-8 8-12-6 2-8 6-8 12z"/>',mill:'<circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="4"/><path d="M32 14v36M14 32h36M19 19l26 26M45 19 19 45"/>',kozolec:'<path d="M8 20h48M12 20v38M52 20v38M8 20l24-12 24 12M12 30h40M12 40h40M12 50h40"/>',block:'<rect x="14" y="8" width="36" height="50" rx="2"/><path d="M22 18h6M36 18h6M22 28h6M36 28h6M22 38h6M36 38h6M28 58v-8h8v8"/>',castle:'<path d="M10 58V22h8v6h6v-6h16v6h6v-6h8v36M6 58h52M28 58V46a4 4 0 0 1 8 0v12M32 22V8l10 4-10 4"/>',pump:'<rect x="12" y="10" width="26" height="48" rx="3"/><path d="M18 18h14v10H18zM38 22l10 6v20a4 4 0 0 1-8 0V36h-2M8 58h34"/>',town:'<path d="M8 58V30l12-10 12 10v28M32 58V22l12-10 12 10v36M4 58h56M16 38h8M40 30h8M40 42h8"/>'};
+const MPL={Ambrus:[4100,3350,'church','#46BEC5'],Zagradec:[3200,3050,'bridge','#5fd3a7'],'Marinča vas':[2300,2700,'wheat','#e6c25a'],Krka:[3150,2250,'mill','#58a9ff'],Muljava:[2300,1800,'kozolec','#e89a5b'],'Ivančna Gorica':[3400,1450,'block','#46BEC5'],
+  'Višnja Gora':[2300,1000,'castle','#9fd0ff'],Grosuplje:[1400,650,'town','#9fd0ff'],Ljubljana:[500,450,'town','#9fd0ff'],'Bič':[4500,1150,'pump','#ffb36b'],Trebnje:[5450,1500,'town','#ffb36b'],'Novo mesto':[5900,2400,'town','#ffb36b']};
+const MFUT=[['Višnja Gora','Ivančna Gorica','Pot v Ljubljano'],['Grosuplje','Višnja Gora','Pot v Ljubljano'],['Ljubljana','Grosuplje','Pot v Ljubljano'],['Bič','Ivančna Gorica','Pot v Novo mesto'],['Trebnje','Bič','Pot v Novo mesto'],['Novo mesto','Trebnje','Pot v Novo mesto']];
+const MSTART=[5000,3650], MR=400, Mr=262, MY=.86;
+let ISL=[], MT={}, mc={x:0,y:0,z:.6}, mv=0, mLift=0;
+function mrnd(seed){ let a=seed; return ()=>{ a=(a*16807)%2147483647; return a/2147483647; }; }
+function islands(){ const L=[]; const byPlace={};
+  DATA.ch.forEach((c,i)=>{ const q=MPL[c.place]||[4100-i*700,3350-i*380,'town','#46BEC5']; const o={id:'c'+c.n,ch:c.n,place:c.place,venue:c.venue,x:q[0],y:q[1],ic:q[2],col:q[3],real:1,prev:i?'c'+(c.n-1):null}; L.push(o); byPlace[c.place]=o; });
+  MFUT.forEach(([pl,from,lab])=>{ if(byPlace[pl]) { byPlace[pl].tag=lab; return; } const q=MPL[pl], f=byPlace[from]; if(!q||!f) return; const o={id:'f'+pl,place:pl,venue:'',x:q[0],y:q[1],ic:q[2],col:q[3],real:0,prev:f.id,tag:lab}; L.push(o); byPlace[pl]=o; });
+  return L; }
+const isl=(id)=>ISL.find(i=>i.id===id);
+function mGeo(){ const ang=(a,b)=>Math.atan2(b[1]-a.y,b[0]-a.x);
+  ISL.forEach(t=>{ const pv=t.prev?isl(t.prev):null; const ae=ang(t,pv?[pv.x,pv.y]:MSTART); const nx=ISL.filter(o=>o.prev===t.id);
+    let ax; if(nx.length>1){ let sx=0,sy=0; nx.forEach(o=>{ const a=ang(t,[o.x,o.y]); sx+=Math.cos(a); sy+=Math.sin(a); }); ax=Math.atan2(sy,sx); } else if(nx.length) ax=ang(t,[nx[0].x,nx[0].y]); else ax=ae+Math.PI;
+    let d=ax-ae; while(d<=0) d+=Math.PI*2; if(d<Math.PI) d-=Math.PI*2;
+    t.e={x:t.x+Math.cos(ae)*MR*.98,y:t.y+Math.sin(ae)*MR*MY*.98}; t.o={x:t.x+Math.cos(ax)*MR*.98,y:t.y+Math.sin(ax)*MR*MY*.98}; t.split=nx.length>1;
+    if(t.real){ const lv=lvOf(t.ch), k1=Math.max(1,lv.length-1); t.pts=lv.map((l,k)=>{ const a=ae+d*(.06+k*.88/k1); const p={x:t.x+Math.cos(a)*Mr,y:t.y+Math.sin(a)*Mr*MY}; MT[l.n]=p; return p; }); } }); }
+const pth=(ps)=>'M'+ps.map(p=>p.x.toFixed(0)+','+p.y.toFixed(0)).join(' L');
+function mBuild(){ ISL=islands(); MT={}; mGeo(); const r=mrnd(11); let g='',rd='',lit='',h='';
+  for(let i=0;i<40;i++){ const x=r()*6400,y=r()*3800,s=200+r()*380; g+=`<ellipse cx="${x|0}" cy="${y|0}" rx="${(s*1.5)|0}" ry="${s|0}" fill="url(#mb${r()<.5?1:2})"/>`; }
+  g+=`<path d="M1200,3800 C1500,3300 2050,3250 2600,3000 C3150,2750 2700,2400 3300,2350 C3900,2300 4300,2000 5200,2150 C5800,2250 6100,2700 6400,2650" fill="none" stroke="#1b4c56" stroke-width="46" stroke-linecap="round" opacity=".5"/>`;
+  ISL.forEach(t=>{ const q=mrnd(t.ch?t.ch*31:t.place.length*53); const ps=[]; for(let k=0;k<18;k++){ const a=k/18*Math.PI*2, rad=MR*(.93+q()*.14); ps.push([(t.x+Math.cos(a)*rad)|0,(t.y+Math.sin(a)*rad*MY)|0]); }
+    const op=t.real&&chOpen(t.ch); g+=`<path d="M${ps.map(p=>p.join(',')).join(' L')}Z" fill="${t.col}" fill-opacity="${op?.08:.035}" stroke="${t.col}" stroke-opacity="${op?.55:.2}" stroke-width="4" stroke-dasharray="3 14" stroke-linecap="round"/>`;
+    const pv=t.prev?isl(t.prev):null, a=pv?pv.o:{x:MSTART[0],y:MSTART[1]}, b=t.e, k=.15, cx=(a.x+b.x)/2-(b.y-a.y)*k, cy=(a.y+b.y)/2+(b.x-a.x)*k, dd=`M${a.x|0},${a.y|0} Q${cx|0},${cy|0} ${b.x|0},${b.y|0}`;
+    rd+=`<path class="mroad" d="${dd}" stroke="rgba(0,0,0,.35)" stroke-width="30"/><path class="mroad" d="${dd}" stroke="rgba(255,255,255,.08)" stroke-width="18"/><path class="mroad mlink" data-i="${t.id}" d="${dd}" stroke="rgba(255,255,255,.25)" stroke-width="4" stroke-dasharray="2 16"/>`;
+    if(t.real){ const dd2=pth([t.e,...t.pts,t.o]); rd+=`<path class="mroad" d="${dd2}" stroke="rgba(0,0,0,.35)" stroke-width="30"/><path class="mroad" d="${dd2}" stroke="rgba(255,255,255,.08)" stroke-width="18"/>`; lit+=`<path class="mroad mlit" data-c="${t.ch}" stroke="${t.col}" stroke-width="7"/>`; }
+    const nm=t.split?`left:${t.x+MR+40}px;top:${t.y+40}px`:`left:${t.x}px;top:${t.y-MR*MY-70}px`;
+    h+=`<div class="mplq" style="left:${t.x}px;top:${t.y+14}px;color:${t.col}"><div class="ic"><svg viewBox="0 0 64 64">${MIC[t.ic]}</svg></div>${op?`<div class="ss">★ ${gotOf(t.ch)} / ${lvOf(t.ch).length*3}</div>`:''}</div>
+      <div class="mnm ${t.split?'side':''}" style="${nm};color:${t.real?'#fff':'#6d7d7e'}"><i style="color:${t.col}">${t.real?'Poglavje '+t.ch:esc(t.tag||'')}</i><b>${esc(t.place)}</b><span style="color:${t.col}">${esc(t.venue||'')}</span></div>`;
+    if(t.split){ const arms=ISL.filter(o=>o.prev===t.id).sort((a,b)=>a.x-b.x); h+=`<div class="msign ${arms.some(o=>o.real&&chOpen(o.ch))?'':'off'}" style="left:${(t.o.x+150)|0}px;top:${(t.o.y+10)|0}px"><div class="post"></div><div class="arm a1">◂ ${esc(arms[0].place)}</div>${arms[1]?`<div class="arm a2">${esc(arms[1].place)} ▸</div>`:''}</div>`; }
+    if(!(t.real&&chOpen(t.ch))||(t.real&&t.ch===mLift)){ const f=mrnd((t.ch||t.place.length)*97+3); let c=''; for(let i=0;i<8;i++){ const s=240+f()*300,a=f()*6.28,d=f()*330; c+=`<i style="left:${(Math.cos(a)*d-s*.7)|0}px;top:${(Math.sin(a)*d*.7-s/2)|0}px;width:${(s*1.4)|0}px;height:${s|0}px;--d:${(7+f()*6).toFixed(1)}s;--dx:${((f()-.5)*80)|0}px;--dy:${((f()-.5)*40)|0}px"></i>`; } h+=`<div class="mfog" data-fog="${t.id}" style="left:${t.x}px;top:${t.y}px">${c}</div>`; } });
+  h+=DATA.lv.map(l=>{ const p=MT[l.n]; return p?`<button class="tb ${l.boss?'boss':''}" data-n="${l.n}" style="left:${p.x|0}px;top:${p.y|0}px" aria-label="Miza ${l.n}, ${esc(l.t)}"></button>`:''; }).join('');
+  h+=FR.map((f,i)=>`<span class="fp" data-f="${i}" style="background:${f.c}" title="${esc(f.n)}">${esc(f.n[0])}</span>`).join('')+`<div id="mtok">${esc(MEI)}</div>`;
+  $('#cw').innerHTML=`<svg viewBox="0 0 6400 3800"><defs><radialGradient id="mb1"><stop offset="0" stop-color="#0a1f22" stop-opacity=".7"/><stop offset="1" stop-color="#0a1f22" stop-opacity="0"/></radialGradient><radialGradient id="mb2"><stop offset="0" stop-color="#173a3a" stop-opacity=".55"/><stop offset="1" stop-color="#173a3a" stop-opacity="0"/></radialGradient></defs>${g}${rd}${lit}</svg>${h}`;
+  mPaint(); }
+function mPaint(){ const c=cur();
+  $$('#cw .tb').forEach(b=>{ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, lk=!s&&n!==c;
+    b.classList.toggle('done',!!s); b.classList.toggle('cur',n===c); b.classList.toggle('lk',lk);
+    b.innerHTML=(l.boss?'<span class="cr">♛</span>':'')+n+(s?`<span class="st">${'★'.repeat(s)}<s>${'★'.repeat(3-s)}</s></span>`:''); });
+  ISL.filter(t=>t.real).forEach(t=>{ const lv=lvOf(t.ch); const k=lv.filter(l=>stars[l.n]||l.n===c).length; const el=$(`#cw .mlit[data-c="${t.ch}"]`); if(el) el.setAttribute('d',k?pth([t.e,...t.pts.slice(0,k)]):'M0,0');
+    const lk=$(`#cw .mlink[data-i="${t.id}"]`); if(lk&&chOpen(t.ch)){ lk.setAttribute('stroke',t.col); lk.setAttribute('stroke-width','7'); lk.removeAttribute('stroke-dasharray'); } });
+  const tok=$('#mtok'); if(c<=NL&&MT[c]){ tok.hidden=false; tok.style.left=MT[c].x+'px'; tok.style.top=MT[c].y+'px'; } else tok.hidden=true;
+  $$('#cw .fp').forEach((e,i)=>{ const p=MT[Math.min(NL,FR[i].at)]; if(!p) return; e.style.left=(p.x-i*6)+'px'; e.style.top=p.y+'px'; });
+  $('#starTot').textContent=Object.values(stars).reduce((a,b)=>a+b,0); $('#starMax').textContent=NL*3; }
+/* kamera: vlečenje premika, kolešček poveča */
+const MW=()=>$('#cmap').clientWidth, MH=()=>$('#cmap').clientHeight;
+const mzMin=()=>Math.min(MW()/6400,(MH()-200)/3800)*1.05;
+function mApply(){ $('#cw').style.transform=`translate3d(${mc.x.toFixed(1)}px,${mc.y.toFixed(1)}px,0) scale(${mc.z.toFixed(4)})`; $('#cw').classList.toggle('far',mc.z<.36); }
+function mClamp(){ const ww=6400*mc.z, wh=3800*mc.z, m=180, vw=MW(), vh=MH();
+  mc.x=ww+2*m<vw?(vw-ww)/2:clamp(mc.x,vw-ww-m,m); mc.y=wh+235<vh?85+(vh-235-wh)/2:clamp(mc.y,vh-wh-m-120,m+60); }
+function mZoomAt(f,px,py){ const z=clamp(mc.z*f,mzMin(),1.4), k=z/mc.z; mc.x=px-(px-mc.x)*k; mc.y=py-(py-mc.y)*k; mc.z=z; mClamp(); mApply(); }
+let meT; function mEase(){ const w=$('#cw'); if(RM) return; w.classList.add('ease'); clearTimeout(meT); meT=setTimeout(()=>{ w.classList.remove('ease'); mSettle(); },780); }
+function mCenter(x,y,z){ mEase(); if(z) mc.z=clamp(z,mzMin(),1.4); mc.x=MW()/2-x*mc.z; mc.y=(MH()-150+80)/2-y*mc.z; mClamp(); mApply(); if(RM) mSettle(); }
+const mIslZ=()=>clamp(Math.min(MW()/1500,(MH()-230)/1000),.4,.85);
+function mSettle(){ const cx=(MW()/2-mc.x)/mc.z, cy=((MH()-70)/2-mc.y)/mc.z; let best=chSel,bd=1e12; ISL.filter(t=>t.real).forEach(t=>{ const d=(t.x-cx)**2+(t.y-cy)**2; if(d<bd){ bd=d; best=t.ch; } });
+  if(best!==chSel){ chSel=best; route(); dock(); } $('#prev').disabled=chSel<=1; $('#nextc').disabled=chSel>=NC; }
+const cm=$('#cmap'), mp=new Map(); let mpin=null, mdown=null;
+cm.addEventListener('pointerdown',e=>{ if(e.button>0) return; mp.set(e.pointerId,{x:e.clientX,y:e.clientY}); mdown={x:e.clientX,y:e.clientY}; mv=0; $('#cw').classList.remove('ease');
+  if(mp.size===2){ const [a,b]=[...mp.values()]; mpin={d:Math.hypot(a.x-b.x,a.y-b.y),z:mc.z}; } });
+cm.addEventListener('pointermove',e=>{ if(!mp.has(e.pointerId)) return; const p=mp.get(e.pointerId), dx=e.clientX-p.x, dy=e.clientY-p.y; mp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(mp.size===2&&mpin){ const [a,b]=[...mp.values()]; mZoomAt(mpin.z*Math.hypot(a.x-b.x,a.y-b.y)/mpin.d/mc.z,(a.x+b.x)/2,(a.y+b.y)/2); mv=99; return; }
+  mv=Math.max(mv,Math.hypot(e.clientX-mdown.x,e.clientY-mdown.y)); if(mv>6){ if(!cm.hasPointerCapture(e.pointerId)) try{ cm.setPointerCapture(e.pointerId); }catch(_){} cm.classList.add('drag'); tip.classList.remove('on'); mc.x+=dx; mc.y+=dy; mClamp(); mApply(); } });
+const mUp=e=>{ mp.delete(e.pointerId); if(mp.size<2) mpin=null; if(!mp.size){ cm.classList.remove('drag'); mSettle(); } };
+cm.addEventListener('pointerup',mUp); cm.addEventListener('pointercancel',mUp);
+let mwT; cm.addEventListener('wheel',e=>{ e.preventDefault(); tip.classList.remove('on'); const d=e.deltaMode===1?e.deltaY*33:e.deltaY; const r=cm.getBoundingClientRect(); $('#cw').classList.remove('ease');
+  mZoomAt(Math.exp(-clamp(d,-120,120)*(e.ctrlKey?.012:.004)),e.clientX-r.left,e.clientY-r.top); clearTimeout(mwT); mwT=setTimeout(mSettle,200); },{passive:false});
+cm.addEventListener('click',e=>{ const b=e.target.closest('.tb'); if(!b||mv>6) return; if(b.classList.contains('lk')) return toast('Najprej odigraj mizo '+(+b.dataset.n-1)+'.'); openSheet(+b.dataset.n); });
+$('#mzi').onclick=()=>{ mEase(); mZoomAt(1.3,MW()/2,MH()/2); }; $('#mzo').onclick=()=>{ mEase(); mZoomAt(1/1.3,MW()/2,MH()/2); };
+$('#mall').onclick=()=>{ mEase(); mc.z=mzMin(); mClamp(); mApply(); }; $('#mme').onclick=()=>focusLevel(Math.min(NL,cur()));
+function mGoCh(c){ const t=isl('c'+c); if(t) mCenter(t.x,t.y-30,Math.max(mc.z,mIslZ())); }
+function mFocus(n){ const p=MT[n]; if(p) mCenter(p.x,p.y,Math.max(mc.z,mIslZ())); }
+/* po zmagi: žeton gre na naslednjo mizo, po šefu se megla nad naslednjo vasjo dvigne */
+function mAdvance(n){ const l=DATA.lv[n-1], nx=n+1, cross=l.boss&&nx<=NL, b=$(`#cw .tb[data-n="${n}"]`);
+  if(b){ const r=b.getBoundingClientRect(); sparks(r.left+r.width/2,r.top+r.height/2,18,['#46BEC5','#f0c35a','#fff']); }
+  const tok=$('#mtok'); if(MT[n]){ tok.style.transition='none'; tok.style.left=MT[n].x+'px'; tok.style.top=MT[n].y+'px'; void tok.offsetWidth; tok.style.transition=''; }
+  setTimeout(()=>{ mPaint(); if(cross){ const t=isl('c'+(l.ch+1)), f=t&&$(`#cw .mfog[data-fog="${t.id}"]`); if(f) f.classList.add('gone'); toast(DATA.ch[l.ch].place+': nova vas je odprta. Pot gre naprej.'); mFocus(nx); }
+    setTimeout(()=>{ const nb=$(`#cw .tb[data-n="${nx}"]`); if(nb){ nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); } },cross?1200:900); },500); }
+function viewMode(){ document.body.classList.toggle('mapv',NEWV()); }
 /* podatki pridejo iz igre */
 let started=false;
 function setData(d){ DATA=d; stars=d.stars||{}; NL=d.lv.length; NC=d.ch.length; coins=d.coins||0; MEI=(d.me||'G').slice(0,1).toUpperCase(); $('#coins').textContent=coins;
   FR=(d.top||[]).slice(0,6).map((t,i)=>{ const s=t.stars||{}; let at=NL+1; for(const l of d.lv) if(!s[l.n]){ at=l.n; break; } return {n:t.name||'Igralec',c:COL[i%COL.length],s,at}; });
-  closeSheet(); tip.classList.remove('on'); build(); const jw=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; const n=Math.min(NL,jw||cur()); focusLevel(n); cam=camT; lastCam=-1; chSel=DATA.lv[n-1].ch; route(); dock();
+  closeSheet(); tip.classList.remove('on'); viewMode(); const jw0=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; mLift=jw0&&DATA.lv[jw0-1].boss?DATA.lv[jw0-1].ch+1:0; if(NEWV()) mBuild(); else build(); mLift=0; const jw=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; const n=Math.min(NL,jw||cur()); chSel=DATA.lv[n-1].ch; if(NEWV()){ const p=MT[n]; mc.z=mIslZ(); if(p){ mc.x=MW()/2-p.x*mc.z; mc.y=(MH()-70)/2-p.y*mc.z; mClamp(); mApply(); } } else { focusLevel(n); cam=camT; lastCam=-1; } route(); dock(); if(NEWV()){ $('#prev').disabled=chSel<=1; $('#nextc').disabled=chSel>=NC; }
   if(!started){ started=true; requestAnimationFrame(frame); }
-  if(jw&&jw<NL){ const seg=$(`.road .seg[data-to="${jw+1}"]`), tok=$('#tok'); tok.style.left=NODE[jw][0]+'px'; tok.style.top=NODE[jw][1]+'px'; if(seg) seg.style.strokeDashoffset=seg.getTotalLength(); const dm=DATA.lv[jw-1].boss&&$(`.dim[data-c="${DATA.lv[jw-1].ch+1}"]`); if(dm){ dm.hidden=false; dm.classList.remove('gone'); } setTimeout(()=>advance(jw),700); } }
+  if(jw&&jw<NL&&NEWV()){ setTimeout(()=>mAdvance(jw),700); }
+  else if(jw&&jw<NL){ const seg=$(`.road .seg[data-to="${jw+1}"]`), tok=$('#tok'); tok.style.left=NODE[jw][0]+'px'; tok.style.top=NODE[jw][1]+'px'; if(seg) seg.style.strokeDashoffset=seg.getTotalLength(); const dm=DATA.lv[jw-1].boss&&$(`.dim[data-c="${DATA.lv[jw-1].ch+1}"]`); if(dm){ dm.hidden=false; dm.classList.remove('gone'); } setTimeout(()=>advance(jw),700); } }
 addEventListener('message',(e)=>{ if(e.source!==parent) return; const m=e.data||{}; if(m.t==='data'&&m.d&&m.d.lv) setData(m.d); if(m.t==='coins'){ coins=m.v; $('#coins').textContent=coins; } });
 parent.postMessage({t:'ready'},'*');
 

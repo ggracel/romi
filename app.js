@@ -220,6 +220,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'zemljevid', pc: 1, a: 'tbl', k: 'Kampanja', t: 'Kampanja ima nov zemljevid', d: 'Vsaka vas je zdaj svoj otok s svojimi desetimi mizami. Zemljevid premikaš tako, da ga primeš in povlečeš, s koleščkom ga povečaš ali pomanjšaš. Za Ivančno se pot razcepi proti Višnji Gori in Biču, oba kraja sta še v megli.', c: 'rgba(70,190,197,.30)' },
   { id: 'ivancna', a: 'tbl', k: 'Kampanja', t: 'Nova vas: Ivančna Gorica', d: 'Za Muljavo te čaka Ivančna Gorica z desetimi novimi mizami. Na koncu te šef Gracel pričaka v svoji rezidenci na Partizanski. Ko ga premagaš, dobiš njegovo mizo, za tri zvezdice pa še njegov hrbet kart.', c: 'rgba(70,190,197,.30)' },
   { id: 'stave', a: 'tbl', k: 'Novo', t: 'Krog stav pred igro', d: 'Admin določi osnovo, potem gre beseda po vrsti: check, call, raise ali fold. Vsak se sam odloči, koliko bo stavil. Zmagovalec dobi od vsakega največ toliko, kolikor je dal sam, ostanek se vrne.', c: 'rgba(240,195,90,.30)' },
   { id: 'kasa', a: 'tbl', k: 'Novo', t: 'Vložek in kasa', d: 'Ko ustvariš sobo, lahko določiš vložek cekinov. Cekini se vzamejo šele ob začetku igre, v kasi pa čakajo do konca. Kdor igro zapusti, pusti vložek za mizo.', c: 'rgba(240,195,90,.30)' },
@@ -248,7 +249,7 @@ function newsSeen() { if (S.news && S.news._u === (S.user ? S.user.id : null)) r
   const seen = new Set([...dev, ...((s && s.seen) || []), ...((m && m.seen) || [])]);
   for (const o of [s, m]) if (o && NEWS_OLD[o.id]) NEWS_OLD[o.id].forEach((k) => seen.add(k));
   const out = { id: NEWS.id, f: { ...((m && m.f) || {}), ...((s && s.f) || {}) }, seen: [...seen], _u: uid }; if (uid) S.news = out; return out; }
-const newsSlides = () => { if (!S.user) return []; const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && !s.seen.includes(x.id)); };
+const newsSlides = () => { if (!S.user) return []; const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && (!x.pc || innerWidth > 900) && !s.seen.includes(x.id)); };
 function newsSaw(ids) { const s = newsSeen(); let ch = false; for (const k of ids) if (!s.seen.includes(k)) { s.seen.push(k); ch = true; } if (ch) newsSave(); }
 let nSaveT; function newsSave() { const s = S.news || newsSeen(); const uid = S.user ? S.user.id : null; try { localStorage.setItem(NEWS_DEV, JSON.stringify(s.seen)); if (uid) localStorage.setItem('romi-news-' + uid, JSON.stringify({ id: s.id, f: s.f, seen: s.seen })); } catch (_) {}
   clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, f: s.f, seen: s.seen } } }).catch(() => {}); }, 800); }
@@ -1431,7 +1432,7 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=6' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=7' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();
