@@ -1545,6 +1545,9 @@ window.__call = call; window.__doLay = doLay; window.__doDiscard = doDiscard; wi
    gumb v kotu (na telefonu med igro v meniju), posnetek zaslona se naredi ob kliku, obkrožiš težavo, pošlješ v bazo (romi_feedback) */
 const FB = { kind: null, shot: null, raw: null, mark: null, busy: false };
 function fbVis() { const b = $('#fbBtn'); if (!b) return; const sc = document.body.dataset.screen; b.hidden = !S.user || !sc || sc === 'login' || sc === 'boot'; b.classList.toggle('old', Date.now() > 1798066800000); } // NOVO 7 dni od 17. 12. 2026
+function fbWarm() { if (FB.warm) return; FB.warm = true; fbLib(window).then((lib) => { if (lib.getFontEmbedCSS) return lib.getFontEmbedCSS(document.body).then((css) => { FB.font = css; }); }).catch(() => { FB.warm = false; }); }
+setTimeout(() => { const go = () => S.user && fbWarm(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else go(); }, 6000);
+$('#fbBtn').addEventListener('pointerenter', fbWarm); $('#fbBtn').addEventListener('focus', fbWarm);
 function fbLib(win) { if (win.htmlToImage) return Promise.resolve(win.htmlToImage);
   return new Promise((ok, no) => { const s = win.document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js'; s.onload = () => (win.htmlToImage ? ok(win.htmlToImage) : no(new Error('lib'))); s.onerror = () => no(new Error('lib')); win.document.head.appendChild(s); }); }
 const fbTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('čas')), ms))]);
@@ -1553,7 +1556,7 @@ async function fbCapture() { const f = $('#campF'); const inCamp = document.body
   const win = inCamp ? f.contentWindow : window, doc = win.document, w = win.innerWidth, hgt = win.innerHeight;
   const lib = await fbLib(win);
   const opt = { quality: .78, pixelRatio: Math.min(1, 1280 / w), width: w, height: hgt, backgroundColor: '#0b0909', canvasWidth: Math.round(w * Math.min(1, 1280 / w)), canvasHeight: Math.round(hgt * Math.min(1, 1280 / w)),
-    style: { transform: 'none' }, filter: (n) => !(n.classList && (n.classList.contains('fb-btn') || n.classList.contains('fb-dr') || n.classList.contains('fb-big') || n.id === 'toast')) };
+    style: { transform: 'none' }, ...(!inCamp && FB.font ? { fontEmbedCSS: FB.font } : {}), filter: (n) => !(n.classList && (n.classList.contains('fb-btn') || n.classList.contains('fb-dr') || n.classList.contains('fb-big') || n.id === 'toast')) };
   try { return await fbTimeout(lib.toJpeg(doc.body, opt), 9000); } catch (_) { return await fbTimeout(lib.toJpeg(doc.body, { ...opt, skipFonts: true }), 7000); } }
 function fbCtx() { const v = S.view || {}; const sc = document.body.dataset.screen; const ver = ((document.querySelector('script[src*="app.js"]') || {}).src || '').match(/v=(\d+)/);
   const ua = navigator.userAgent; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'brskalnik';
@@ -1564,13 +1567,14 @@ function fbCtxChips(c) { const L = { lobby: 'Sobe', hist: 'Zgodovina', camp: 'Ka
   return [L[c.screen] || c.screen, c.room, c.round ? 'Runda ' + c.round : null, c.device, c.ver, c.log ? 'zadnjih ' + c.log.length + ' potez' : null].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join(''); }
 function fbShotShow() { const s = $('#fbShot'); s.querySelectorAll('img').forEach((i) => i.remove()); const w = s.querySelector('.fb-wait');
   if (FB.shot) { const im = new Image(); im.src = FB.shot; s.prepend(im); w.hidden = true; } else { w.hidden = false; w.textContent = FB.busy ? 'Delam posnetek …' : 'Posnetka ni bilo mogoče narediti. Pošlješ lahko tudi brez njega.'; } }
-async function fbOpen() { if (FB.busy) return; document.body.classList.remove('menu-open'); FB.busy = true; FB.kind = null; FB.shot = null; FB.raw = null; FB.mark = null; FB.ctx = fbCtx();
+async function fbOpen() { if ($('#fbDr').classList.contains('on')) return; document.body.classList.remove('menu-open'); FB.busy = true; FB.kind = null; FB.shot = null; FB.raw = null; FB.mark = null; FB.ctx = fbCtx();
   $$('.fb-kind').forEach((k) => k.classList.remove('on')); $('#fbTxt').value = ''; $('#fbTxt2').value = ''; $('#fbExp').hidden = true; $('#fbTog').classList.add('on'); $('#fbShot').classList.remove('off');
   $('#fbForm').hidden = false; $('#fbThx').classList.remove('on'); const sb = $('#fbSend'); sb.className = 'fb-send'; sb.textContent = 'Pošlji'; fbCheck(); $('#fbCtx').innerHTML = fbCtxChips(FB.ctx);
-  fbShotShow();
-  try { FB.raw = await fbCapture(); FB.shot = FB.raw; } catch (e) { console.warn('posnetek', e && e.message); FB.raw = null; }
-  FB.busy = false; $('#fbDr').classList.add('on'); $('#fbDr').setAttribute('aria-hidden', 'false'); fbShotShow();
-  const s = $('#fbShot'); s.classList.remove('snap'); void s.offsetWidth; s.classList.add('snap'); setTimeout(() => $('#fbTxt').focus({ preventScroll: true }), 450); }
+  // v111: okno se odpre takoj, posnetek nastaja v ozadju (okno in gumb na posnetku nista vidna)
+  fbShotShow(); $('#fbDr').classList.add('on'); $('#fbDr').setAttribute('aria-hidden', 'false'); setTimeout(() => $('#fbTxt').focus({ preventScroll: true }), 350);
+  const my = FB.cap = new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))).then(fbCapture).then((x) => x, (e) => { console.warn('posnetek', e && e.message); return null; });
+  const shot = await my; if (FB.cap !== my) return; FB.raw = shot; FB.shot = shot; FB.busy = false; FB.cap = null; fbShotShow();
+  const s = $('#fbShot'); s.classList.remove('snap'); void s.offsetWidth; s.classList.add('snap'); }
 function fbClose() { $('#fbDr').classList.remove('on'); $('#fbDr').setAttribute('aria-hidden', 'true'); $('#fbBig').hidden = true; }
 function fbCheck() { $('#fbSend').disabled = !(FB.kind && $('#fbTxt').value.trim().length > 2); }
 $('#fbBtn').onclick = fbOpen; $('#bFb').onclick = fbOpen; $('#fbX').onclick = fbClose; $('#fbBack').onclick = fbClose; $('#fbTxt').oninput = fbCheck;
@@ -1590,6 +1594,7 @@ $('#fbClr').onclick = () => { const cv = $('#fbBC'); cv.getContext('2d').clearRe
 $('#fbOk').onclick = () => { const cv = $('#fbBC'), im = $('#fbBI'); FB.mark = cv.toDataURL('image/png');
   const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; const c = o.getContext('2d'); c.drawImage(im, 0, 0); c.drawImage(cv, 0, 0); FB.shot = o.toDataURL('image/jpeg', .8); $('#fbBig').hidden = true; fbShotShow(); };
 $('#fbSend').onclick = async () => { const b = $('#fbSend'); if (b.disabled || b.classList.contains('ok')) return; b.disabled = true;
+  if (FB.cap && $('#fbTog').classList.contains('on')) { b.textContent = 'Končujem posnetek …'; await Promise.race([FB.cap, new Promise((ok) => setTimeout(ok, 5000))]); b.textContent = 'Pošlji'; }
   const shot = $('#fbTog').classList.contains('on') ? FB.shot : null;
   let r = null; try { r = await api({ action: 'feedback', kind: FB.kind, text: $('#fbTxt').value.trim(), expected: $('#fbExp').hidden ? '' : $('#fbTxt2').value.trim(), ctx: FB.ctx, shot }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; return; }
   if (!r || !r.ok) { toast('Pošiljanje ni uspelo. Poskusi še enkrat.', 'bad'); b.disabled = false; return; }
