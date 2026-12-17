@@ -2213,3 +2213,6 @@ body.mob .fb-btn{right:14px;left:auto;width:38px}body.mob .fb-btn:hover{width:38
 .bet-btns .btn.fold{border:1px solid var(--line2);color:var(--fg,#f3efe9);background:rgba(255,255,255,.04)}
 .bet-log{margin-top:2px}
 @media (max-width:560px){.bt-s{padding-top:18px}.bt-s .bt-av{width:44px;height:44px}.bt-s .bt-av .avw{--s:38px}.bet-btns.two .btn{grid-column:auto}}
+/* v110: v igri in kampanji je gumb za predloge vedno razširjen (na računalniku) */
+body:not(.mob)[data-screen="game"] .fb-btn,body:not(.mob)[data-screen="camp"] .fb-btn{width:184px}
+body:not(.mob)[data-screen="game"] .fb-btn .lbl,body:not(.mob)[data-screen="camp"] .fb-btn .lbl{opacity:1}
