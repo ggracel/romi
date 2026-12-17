@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=37';
+import * as E from './engine.js?v=38';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -220,7 +220,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
-  { id: 'ivancna', a: 'tbl', k: 'Kampanja', t: 'Nova vas: Ivančna Gorica', d: 'Za Muljavo te čaka Ivančna Gorica z desetimi novimi mizami. Na koncu sedi šef Gracel. Ko ga premagaš, dobiš njegovo mizo, za tri zvezdice pa še njegov hrbet kart.', c: 'rgba(70,190,197,.30)' },
+  { id: 'ivancna', a: 'tbl', k: 'Kampanja', t: 'Nova vas: Ivančna Gorica', d: 'Za Muljavo te čaka Ivančna Gorica z desetimi novimi mizami. Na koncu te šef Gracel pričaka v svoji rezidenci na Partizanski. Ko ga premagaš, dobiš njegovo mizo, za tri zvezdice pa še njegov hrbet kart.', c: 'rgba(70,190,197,.30)' },
   { id: 'stave', a: 'tbl', k: 'Novo', t: 'Krog stav pred igro', d: 'Admin določi osnovo, potem gre beseda po vrsti: check, call, raise ali fold. Vsak se sam odloči, koliko bo stavil. Zmagovalec dobi od vsakega največ toliko, kolikor je dal sam, ostanek se vrne.', c: 'rgba(240,195,90,.30)' },
   { id: 'kasa', a: 'tbl', k: 'Novo', t: 'Vložek in kasa', d: 'Ko ustvariš sobo, lahko določiš vložek cekinov. Cekini se vzamejo šele ob začetku igre, v kasi pa čakajo do konca. Kdor igro zapusti, pusti vložek za mizo.', c: 'rgba(240,195,90,.30)' },
   { id: 't3d', desk: 1, a: 'tbl', k: 'Miza', t: 'Miza s pogledom igralca', d: 'Miza je zdaj nagnjena, kot bi sedel za njo. Nasprotniki držijo karte pokonci, vsak s svojim hrbtom. Ko greš z miško čez položeno kombinacijo, se ti pokaže povečana. Pogled od zgoraj vklopiš nazaj v Nastavitvah.', c: 'rgba(255,214,150,.30)' },
