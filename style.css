@@ -2049,3 +2049,18 @@ body:not(.mob) .prev.pick2{top:auto;bottom:calc(100% + 44px);display:block;white
 .mob #pkBeam{display:none}
 @media (prefers-reduced-motion:reduce){.prev.pick2,.pk-o,.pk-j,.pk-as,#pkBeam,#bLay.pk-flash{animation:none!important;opacity:1}}
 /*PICK-CSS-END*/
+
+/*GRACEL-START*/
+/* šef Gracel (Ivančna Gorica): hrbet za 3 zvezdice in miza za zmago */
+body.back-gracel .card.back:not(.pvc),.card.back.v-gracel{background:#0c0a0a url(backs/gracel.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 18px rgba(0,0,0,.5);overflow:hidden}
+body.back-gracel .card.back:not(.pvc)::before,.card.back.v-gracel::before,body.back-gracel .card.back:not(.pvc)::after,.card.back.v-gracel::after{inset:0;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border:0;border-radius:inherit;box-shadow:none;background:none;content:"";position:absolute;pointer-events:none}
+body.back-gracel .card.back:not(.pvc) .q,.card.back.v-gracel .q{display:none}
+body.back-gracel .card.back:not(.pvc)::before,.card.back.v-gracel::before{background:radial-gradient(30% 22% at 50% 49%,rgba(70,190,197,.38),transparent 70%);animation:bkPulse 3.2s ease-in-out infinite}
+body.back-gracel .card.back:not(.pvc)::after,.card.back.v-gracel::after{background:linear-gradient(105deg,transparent 38%,rgba(255,236,190,.22) 50%,transparent 62%) 0 0/260% 100%;animation:grSweep 7s ease-in-out infinite}
+@keyframes grSweep{0%,40%{background-position:130% 0}80%,100%{background-position:-30% 0}}
+body.t-gracel[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#0e2426,#050b0c 75%)}
+body.t-gracel .table{background:repeating-linear-gradient(45deg,rgba(240,195,90,.05) 0 1px,transparent 1px 46px),repeating-linear-gradient(-45deg,rgba(240,195,90,.05) 0 1px,transparent 1px 46px),radial-gradient(90% 75% at 50% 42%,#14393c 0,#0d2729 55%,#081719 100%)}
+body.t-gracel .table::before{border:1px solid rgba(70,190,197,.45);opacity:.7}
+body.t-gracel.mob[data-screen=game] #bg{background:repeating-linear-gradient(45deg,rgba(240,195,90,.05) 0 1px,transparent 1px 46px),repeating-linear-gradient(-45deg,rgba(240,195,90,.05) 0 1px,transparent 1px 46px),radial-gradient(90% 75% at 50% 42%,#14393c 0,#0d2729 55%,#081719 100%)}
+.felt-pv.f-gracel{background:repeating-linear-gradient(45deg,rgba(240,195,90,.07) 0 1px,transparent 1px 22px),repeating-linear-gradient(-45deg,rgba(240,195,90,.07) 0 1px,transparent 1px 22px),radial-gradient(90% 75% at 50% 42%,#14393c 0,#0d2729 55%,#081719 100%)}
+/*GRACEL-END*/

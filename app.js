@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=36';
+import * as E from './engine.js?v=37';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -220,6 +220,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'ivancna', a: 'tbl', k: 'Kampanja', t: 'Nova vas: Ivančna Gorica', d: 'Za Muljavo te čaka Ivančna Gorica z desetimi novimi mizami. Na koncu sedi šef Gracel. Ko ga premagaš, dobiš njegovo mizo, za tri zvezdice pa še njegov hrbet kart.', c: 'rgba(70,190,197,.30)' },
   { id: 'stave', a: 'tbl', k: 'Novo', t: 'Krog stav pred igro', d: 'Admin določi osnovo, potem gre beseda po vrsti: check, call, raise ali fold. Vsak se sam odloči, koliko bo stavil. Zmagovalec dobi od vsakega največ toliko, kolikor je dal sam, ostanek se vrne.', c: 'rgba(240,195,90,.30)' },
   { id: 'kasa', a: 'tbl', k: 'Novo', t: 'Vložek in kasa', d: 'Ko ustvariš sobo, lahko določiš vložek cekinov. Cekini se vzamejo šele ob začetku igre, v kasi pa čakajo do konca. Kdor igro zapusti, pusti vložek za mizo.', c: 'rgba(240,195,90,.30)' },
   { id: 't3d', desk: 1, a: 'tbl', k: 'Miza', t: 'Miza s pogledom igralca', d: 'Miza je zdaj nagnjena, kot bi sedel za njo. Nasprotniki držijo karte pokonci, vsak s svojim hrbtom. Ko greš z miško čez položeno kombinacijo, se ti pokaže povečana. Pogled od zgoraj vklopiš nazaj v Nastavitvah.', c: 'rgba(255,214,150,.30)' },
@@ -1250,12 +1251,14 @@ const SHOP = [
   { id: 'back_jama', kind: 'back', name: 'Hrbet Jama', price: 0, locked: 'Zberi vse zvezdice na Krki' },
   { id: 'back_med', kind: 'back', name: 'Hrbet Med', price: 0, locked: 'Zberi vse zvezdice na Muljavi' },
   { id: 'back_krona', kind: 'back', name: 'Hrbet Krona', price: 0, locked: 'Zadeni 5 kron na zlatem avtomatu (7. dan zapored)' },
+  { id: 'back_gracel', kind: 'back', name: 'Gracelov hrbet', price: 0, locked: 'Premagaj šefa Gracla s 3 zvezdicami (Ivančna Gorica)' },
   { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Velike številke, lažje za branje.' },
   { id: 'felt_classic', kind: 'felt', name: 'Klasična miza', price: 0 }, { id: 'felt_zelena', kind: 'felt', name: 'Zelena čoha', price: 250 },
   { id: 'felt_modra', kind: 'felt', name: 'Polnočno modra', price: 250 }, { id: 'felt_bordo', kind: 'felt', name: 'Bordo', price: 250 },
   { id: 'felt_kava', kind: 'felt', name: 'Kava', price: 250 }, { id: 'felt_grafit', kind: 'felt', name: 'Grafit', price: 250 },
   { id: 'felt_karo', kind: 'felt', name: 'Gostilniški karo', price: 400 }, { id: 'felt_les', kind: 'felt', name: 'Hrastova miza', price: 450 },
   { id: 'felt_zvezdna', kind: 'felt', name: 'Zvezdna noč', price: 500 }, { id: 'felt_casino', kind: 'felt', name: 'Kazino', price: 700 },
+  { id: 'felt_gracel', kind: 'felt', name: 'Gracelova miza', price: 0, locked: 'Premagaj šefa Gracla (Ivančna Gorica)' },
   { id: 'frame_classic', kind: 'frame', name: 'Brez okvirja', price: 0 }, { id: 'frame_neon', kind: 'frame', name: 'Neon', price: 250 }, { id: 'frame_gold', kind: 'frame', name: 'Zlat', price: 300 },
   { id: 'frame_wood', kind: 'frame', name: 'Lesen', price: 0, locked: 'Premagaj šefico Darinko (Marinča vas)' },
   { id: 'frame_ruleta', kind: 'frame', name: 'Ruleta', price: 800 }, { id: 'frame_fire', kind: 'frame', name: 'Ogenj', price: 900 }, { id: 'frame_volt', kind: 'frame', name: 'Elektrika', price: 1000 },
@@ -1265,7 +1268,7 @@ const SHOP = [
   { id: 'snd_classic', kind: 'snd', name: 'Brez zvoka', price: 0 }, { id: 'snd_karta', kind: 'snd', name: 'Karta', price: 150 }, { id: 'snd_pop', kind: 'snd', name: 'Pop', price: 200 }, { id: 'snd_svist', kind: 'snd', name: 'Švist', price: 300 }, { id: 'snd_prdec', kind: 'snd', name: 'Prdec', price: 400 },
 ];
 const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko se odpreš (klikni sličico za predogled)', snd: 'Zvok, ko se odpreš (slišijo ga vsi za mizo, klikni sličico za poslušanje)' };
-const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino'];
+const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel'];
 const DAILY_REW = [10, 15, 20, 25, 30, 40, 80];
 /* okvir imena: obroč okrog krogca (frame = neon, gold, wood, ruleta, fire, volt, wave, opal, aurora, sunset) */
 const FRAMES = ['neon', 'gold', 'wood', 'ruleta', 'fire', 'volt', 'wave', 'opal', 'aurora', 'sunset'];
@@ -1401,11 +1404,11 @@ async function renderToday() {
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
-const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med' };
+const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med', felt_gracel: 'Gracelova miza', back_gracel: 'Gracelov hrbet' };
 // nagrade kampanje, ki niso zapisane pri nivoju: hrbet šefa Muljave in hrbti za vse zvezdice v vasi (enako na strežniku)
-const CAMP_REW = { boss: { 50: 'back_pivo' }, perfect: { 2: 'back_lisjak', 4: 'back_jama', 5: 'back_med' } };
+const CAMP_REW = { boss: { 50: 'back_pivo', 60: 'felt_gracel' }, boss3: { 60: 'back_gracel' }, perfect: { 2: 'back_lisjak', 4: 'back_jama', 5: 'back_med' } };
 const unlList = (u) => [].concat(u || []); const unlText = (u) => unlList(u).map((x) => BOSS_BACK[x] || 'novo nagrado').join(' in ');
-const ACC = { Markec: 'Markca', 'Joži': 'Joži', Darinka: 'Darinko', Florjan: 'Florjana' }; const acc = (n) => ACC[n] || n;
+const ACC = { Markec: 'Markca', 'Joži': 'Joži', Darinka: 'Darinko', Florjan: 'Florjana', Gracel: 'Gracla' }; const acc = (n) => ACC[n] || n;
 const chOf = (n) => E.CAMPAIGN.chapters.find((c) => n >= c.from && n <= c.to);
 const bossOf = (ch) => E.CAMPAIGN.levels.find((l) => l.n === ch.to);
 async function loadCamp() { const r = await call({ action: 'campaign_info' }, { quiet: true }); if (r) S.camp = r; return r; }
@@ -1414,7 +1417,9 @@ function campSend(m) { if (CAMP.f && CAMP.ready) try { CAMP.f.contentWindow.post
 function campData() { const C = S.camp || { stars: {} }; const nm = myName() || 'Ti'; const uid = S.user && S.user.id;
   const own = (S.wallet && S.wallet.owned) || [];
   const rwOf = (c) => { const b = E.CAMPAIGN.levels[c.to - 1]; const bi = [].concat(b.unlock || CAMP_REW.boss[b.n] || []); const out = [];
-    if (bi.length) out.push({ k: 'boss', img: bi[0].split('_')[1], name: unlText(bi), got: bi.every((x) => own.includes(x)) });
+    const im = (id) => (id.startsWith('felt_') ? 'miza-' : '') + id.split('_')[1];
+    if (bi.length) out.push({ k: 'boss', img: im(bi[0]), name: unlText(bi), got: bi.every((x) => own.includes(x)) });
+    const b3 = CAMP_REW.boss3[b.n]; if (b3) out.push({ k: 'boss3', img: im(b3), name: BOSS_BACK[b3], got: own.includes(b3) });
     const pf = CAMP_REW.perfect[c.n]; if (pf) out.push({ k: 'full', img: pf.split('_')[1], name: BOSS_BACK[pf], got: own.includes(pf) }); return out; };
   const d = { ch: E.CAMPAIGN.chapters.map((c) => ({ ...c, rw: rwOf(c) })), soon: (E.CAMPAIGN.soon || {}).place || '', stars: C.stars || {}, coins: S.wallet ? S.wallet.coins : 0, me: nm, justWon: CAMP.just || 0,
     lv: E.CAMPAIGN.levels.map((l) => ({ n: l.n, ch: l.ch, t: l.title, b: l.bots, g: l.goal, c: l.coins, boss: l.boss || null, u: l.unlock || CAMP_REW.boss[l.n] ? unlText(l.unlock || CAMP_REW.boss[l.n]) : null })),
@@ -1426,7 +1431,7 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=4' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=5' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();

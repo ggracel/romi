@@ -298,7 +298,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <script>
 let DATA = null;
 const BOT = {1:['začetnik','A dvojka je joker? Vedno pozabim.','Igra na srečo in rad vrže dobro karto.'],2:['rekreativec','Kar mi paše, poberem.','Pobere karto, ki mu paše, in zamenja dvojko na mizi.'],3:['gostilniški mojster','Kupček počaka name.','Pobere cel kupček, ko se mu splača. Ne vrže ti kart, ki jih zbiraš.'],4:['profesionalec','Vem, katero karto čakaš.','Šteje karte, si zapomni tvoje mete in dvojke hrani do konca.'],5:['legenda','Vem, kaj si pobral.','Pomni vse, kar pobereš z odloženih, in rad konča rundo v eni potezi.']};
-const BOSSQ='Pri moji mizi še nihče ni zmagal zlahka.';
+const BOSSQ='Pri moji mizi še nihče ni zmagal zlahka.', BOSSQX={Gracel:'To je moja igra. Pravila poznam bolje kot ti.'};
 const COL = ['#e8b463','#b28cf0','#5ad8ae','#e8788a','#7fb8f0','#f0a07a'];
 const SCENE = [
   {sky:['#3a2416','#b0643a','#f2b36b'],far:'#5b3524',near:'#2c1a14',acc:'#ffcf7a',night:0},
@@ -306,6 +306,7 @@ const SCENE = [
   {sky:['#1b2412','#4c6a2e','#c9d98a'],far:'#30461f',near:'#182510',acc:'#e7f0a0',night:0},
   {sky:['#0b1418','#173a40','#3f7a7a'],far:'#123034',near:'#081a1c',acc:'#7ff0e6',river:1,mill:1,night:1},
   {sky:['#170f24','#4a2a55','#d98a52'],far:'#35203f',near:'#1a1020',acc:'#ffc46b',night:.5},
+  {sky:['#0a1416','#123a3e','#46BEC5'],far:'#10292c',near:'#081517',acc:'#8ff2f6',night:1},
 ];
 const scn=(i)=>SCENE[Math.min(i,SCENE.length-1)];
 /* vsako poglavje ima svojo obliko poti; konec enega se nadaljuje v začetek naslednjega */
@@ -315,6 +316,7 @@ const PATHS = [
   [[8,58],[16,44],[25,29],[35,24],[45,38],[54,54],[63,61],[72,48],[81,32],[91,41]],
   [[9,31],[19,24],[29,38],[38,54],[48,61],[58,50],[67,34],[76,24],[85,37],[92,54]],
   [[8,52],[17,60],[26,46],[34,30],[44,24],[54,36],[62,52],[72,60],[82,47],[91,31]],
+  [[9,33],[18,46],[27,58],[37,50],[46,36],[55,27],[64,40],[73,55],[82,49],[91,36]],
 ];
 let stars = {}, NL = 40, MEI = 'G';
 /* vzorčni soigralci: do katere mize so prišli in koliko zvezdic imajo na vsaki */
@@ -323,7 +325,7 @@ const frS = (f,n)=> f.s[n]||0;
 let coins=0, chSel=1, W=0, H=0, CW=0, cam=0, camT=0, NODE={};
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, mob=()=>innerWidth<=900; let NC=4;
-const ini=(n)=>n.replace(/^(Učitelj|Maček|Ribič|Gasilec|Lisjak|Sosed|Lovec|Žagar|Čolnar|Jamar) /,'').slice(0,1);
+const ini=(n)=>n.replace(/^(Učitelj|Maček|Ribič|Gasilec|Lisjak|Sosed|Lovec|Žagar|Čolnar|Jamar|Čebelar|Igralka|Sprevodnik|Brat|Soseda|Trener|DJ) /,'').slice(0,1);
 const cur=()=>{ for(const l of DATA.lv) if(!stars[l.n]) return l.n; return NL+1; };
 const esc=(t)=>String(t).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const chOpen=(c)=>c===1||!!stars[DATA.ch[c-2].to];
@@ -375,7 +377,7 @@ function route(){ const c0=cur(), here=c0<=NL?DATA.lv[c0-1].ch:0;
     return (i?`<span class="link"><i style="width:${stars[DATA.ch[i-1].to]?100:wonOf(i)/10*100}%"></i></span>`:'')+`<button class="stop ${c.n===chSel?'on':''} ${done?'done':c.n===here?'here':''} ${open?'':'lk'}" data-c="${c.n}">${c.n===here?'<span class="pin">'+esc(MEI)+'</span>':''}<span class="dot">${done?'✓':c.n}</span><span><b>${esc(c.place)}</b><small>${open?'★ '+gotOf(c.n)+'/30':'zaprto'}</small></span></button>`; }).join('')+
     `<span class="link"><i style="width:${wonOf(NC)/10*100}%"></i></span><button class="stop soon" disabled><span class="dot">${NC+1}</span><span><b>${esc(DATA.soon||'Kmalu')}</b><small>kmalu</small></span></button>`;
   const on=$('#route .stop.on'); if(on&&mob()) on.scrollIntoView({inline:'center',block:'nearest'}); }
-const rwHTML=(c)=>(c.rw||[]).map(r=>`<div class="rwi ${r.got?'got':''}"><span class="rwc"><img src="backs/${r.img}.webp" alt="" loading="lazy"></span><span><small>${r.k==='boss'?'Za šefa':'Vse zvezdice · '+gotOf(c.n)+'/30'}</small><b>${esc(r.name)}</b>${r.got?'<em>že imaš</em>':''}</span></div>`).join('');
+const rwHTML=(c)=>(c.rw||[]).map(r=>`<div class="rwi ${r.got?'got':''}"><span class="rwc"><img src="backs/${r.img}.webp" alt="" loading="lazy"></span><span><small>${r.k==='boss'?'Za šefa':r.k==='boss3'?'Šef s 3 zvezdicami':'Vse zvezdice · '+gotOf(c.n)+'/30'}</small><b>${esc(r.name)}</b>${r.got?'<em>že imaš</em>':''}</span></div>`).join('');
 function dock(){ const c=DATA.ch[chSel-1], lv=lvOf(chSel), open=chOpen(chSel), v=lv.flatMap(l=>l.b.map(b=>b[1])), n=cur(), nl=DATA.lv[n-1], B=board(), me=B.findIndex(r=>r.me);
   $('#dk1').innerHTML=`<div class="k">Poglavje ${c.n} od ${NC} · ${c.place}</div><h2>${c.venue}</h2><div class="prog"><i style="width:${gotOf(chSel)/30*100}%"></i></div><div class="psm">${open?`<span class="star">★</span> ${gotOf(chSel)} od 30 · ${wonOf(chSel)} od 10 miz · do stopnje ${BOT[Math.max(...v)][0]}`:`Odpre se, ko premagaš šefa na mizi ${DATA.ch[chSel-2].to}.`}</div>`;
   $('#rw').innerHTML=rwHTML(c);
@@ -423,7 +425,7 @@ document.addEventListener('pointerout',e=>{ if(e.target.closest('.node')) tip.cl
 const sheet=$('#sheet'), scrim=$('#scrim');
 function openSheet(n){ const l=DATA.lv[n-1], c=DATA.ch[l.ch-1], s=stars[n]||0; tip.classList.remove('on');
   sheet.innerHTML=`<button class="x" aria-label="Zapri">×</button><div class="k">Miza ${n} · ${esc(c.place)}</div><h3>${esc(l.t)}</h3><div class="ven">${esc(c.venue)}</div>`+
-   l.b.map(([nm,v],k)=>`<div class="otile" style="animation-delay:${.08+k*.08}s"><span class="av" style="background:${COL[(n+k)%COL.length]}">${ini(nm)}</span><div><b>${esc(nm)}</b><div class="lv">${BOT[v][0]} ${pip(v)}</div><p><q>${l.boss&&!k?BOSSQ:BOT[v][1]}</q> ${BOT[v][2]}</p></div></div>`).join('')+
+   l.b.map(([nm,v],k)=>`<div class="otile" style="animation-delay:${.08+k*.08}s"><span class="av" style="background:${COL[(n+k)%COL.length]}">${ini(nm)}</span><div><b>${esc(nm)}</b><div class="lv">${BOT[v][0]} ${pip(v)}</div><p><q>${l.boss&&!k?(BOSSQX[nm]||BOSSQ):BOT[v][1]}</q> ${BOT[v][2]}</p></div></div>`).join('')+
    `<div class="sbox"><div class="k2">Zvezdice na tej mizi</div>${[['zmagaš',1],['zmagaš za 50 točk ali več',2],['zmagaš za 100 točk ali več',3]].map(([t,i])=>`<div class="goal ${s>=i?'got':''}"><span>${t}</span><span class="s">${'★'.repeat(i)}</span></div>`).join('')}<div class="goal"><span>Igra do ${l.g} točk · prvič ${l.c} cekinov</span><span>+10 na zvezdico</span></div>${l.u?`<div class="goal"><span>Zmaga odklene</span><span>${esc(l.u)}</span></div>`:''}</div>
    ${(c.rw||[]).length?`<div class="sbox"><div class="k2">Nagrade v tej vasi</div><div class="rw">${rwHTML(c)}</div></div>`:''}
    <div class="sbox"><div class="k2">Kako so jo odigrali drugi</div><div class="goal ${s?'got':''}"><span><span class="mi" style="background:#46BEC5">${esc(MEI)}</span> Ti</span><span>${s?st3(s):'še nisi igral'}</span></div>${others(n).map(x=>`<div class="goal"><span><span class="mi" style="background:${x.f.c}">${esc(x.f.n[0])}</span> ${esc(x.f.n)}</span><span>${x.s?st3(x.s):x.f.at===n?'igra jo zdaj':'še ni prišel do sem'}</span></div>`).join('')}</div>

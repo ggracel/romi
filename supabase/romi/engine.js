@@ -181,9 +181,10 @@ export const CAMPAIGN = {
     { n: 3, place: 'Marinča vas', venue: 'Gostišče na vasi', from: 21, to: 30 },
     { n: 4, place: 'Krka', venue: 'Pri starem mlinu', from: 31, to: 40 },
     { n: 5, place: 'Muljava', venue: 'Bar pri Lili', from: 41, to: 50 },
+    { n: 6, place: 'Ivančna Gorica', venue: 'Pri Graclu', from: 51, to: 60 },
   ],
   // naslednja postaja, ki še nima miz (na zemljevidu piše Kmalu)
-  soon: { place: 'Ivančna Gorica' },
+  soon: { place: 'Višnja Gora ali Bič' },
   levels: [
     { n: 1, ch: 1, title: 'Prvi obisk', bots: [['Micka', 1]], goal: 150, coins: 25 },
     { n: 2, ch: 1, title: 'Kavica s Francijem', bots: [['Franci', 1]], goal: 150, coins: 30 },
@@ -235,12 +236,22 @@ export const CAMPAIGN = {
     { n: 48, ch: 5, title: 'Kvartopirca iz Jurčičeve', bots: [['Krjavelj', 5], ['Martinek', 5]], goal: 150, coins: 115 },
     { n: 49, ch: 5, title: 'Poln bar', bots: [['Martinek', 5], ['Meta', 5], ['Mojca', 5]], goal: 150, coins: 120 },
     { n: 50, ch: 5, title: 'Šef: Downey', bots: [['Downey', 5], ['Lili', 5]], goal: 200, coins: 350, boss: 'šef' },
+    { n: 51, ch: 6, title: 'Prihod v Ivančno', bots: [['Tadej', 5], ['Nika', 4]], goal: 150, coins: 90 },
+    { n: 52, ch: 6, title: 'Postaja ob progi', bots: [['Sprevodnik Boris', 5]], goal: 150, coins: 95 },
+    { n: 53, ch: 6, title: 'Brat iz Stične', bots: [['Brat Anzelm', 5]], goal: 150, coins: 100 },
+    { n: 54, ch: 6, title: 'Vaški DJ', bots: [['DJ Matic', 5], ['Nika', 5]], goal: 150, coins: 105 },
+    { n: 55, ch: 6, title: 'Po treningu', bots: [['Trener Rok', 5], ['Tadej', 5]], goal: 150, coins: 110 },
+    { n: 56, ch: 6, title: 'Soseda iz bloka', bots: [['Soseda Ksenja', 5]], goal: 150, coins: 115 },
+    { n: 57, ch: 6, title: 'Petek zvečer', bots: [['Boris', 5], ['Anzelm', 5], ['Ksenja', 5]], goal: 150, coins: 120 },
+    { n: 58, ch: 6, title: 'Stari znanci', bots: [['Downey', 5], ['Florjan', 5]], goal: 150, coins: 125 },
+    { n: 59, ch: 6, title: 'Polna miza pri Graclu', bots: [['Matic', 5], ['Rok', 5], ['Ksenja', 5]], goal: 150, coins: 130 },
+    { n: 60, ch: 6, title: 'Šef: Gracel', bots: [['Gracel', 5], ['Downey', 5]], goal: 200, coins: 400, boss: 'šef' },
   ],
 };
 // težavnost raste čez kampanjo: 1. poglavje stopnji 1-2 (šef 3), 2. poglavje 2-3, 3. poglavje 3-4, 4. poglavje 4
-const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4], 5: [4, 5] };
+const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4], 5: [4, 5], 6: [4, 5] };
 // od 5. poglavja naprej igra tudi stopnja 5; nova poglavja (6, 7, ...) samodejno dobijo razpon zadnjega
-for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 5)]; const top = l.boss ? Math.min(l.ch >= 5 ? 5 : 4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
+for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 6)]; const top = l.boss ? Math.min(l.ch >= 5 ? 5 : 4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
 export const BOT_LEVELS = { 1: 'začetnik', 2: 'rekreativec', 3: 'gostilniški mojster', 4: 'profesionalec', 5: 'legenda' };
 // rezultat nivoja: zmaga = 1 zvezdica, zmaga za 50+ = 2, za 100+ = 3
 export function campaignResult(g) {
