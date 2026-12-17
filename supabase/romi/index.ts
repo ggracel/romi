@@ -52,7 +52,7 @@ async function campGrant(uid, stars) {
 // okvir imena, učinek in zvok ob odpiranju vidijo (slišijo) vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
 async function setLooks(g) {
   // šefi kampanje igrajo s svojim hrbtom kart
-  const BB = { Markec: "markec", "Joži": "jozi", Darinka: "darinka", Florjan: "krka", Downey: "pivo", Gracel: "gracel" };
+  const BB = { Markec: "markec", "Joži": "jozi", Darinka: "darinka", Florjan: "krka", Downey: "pivo", Gracel: "gracel", Gracl: "gracel" };
   for (const p of g.players) if (p.bot && BB[p.name]) p.back = BB[p.name];
   const ids = g.players.filter((p) => !p.bot && !p.left && UUID.test(String(p.id))).map((p) => p.id); if (!ids.length) return;
   const { data } = await admin.from("romi_wallet").select("user_id,frame,fx,snd,back").in("user_id", ids);

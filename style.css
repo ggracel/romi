@@ -2051,7 +2051,7 @@ body:not(.mob) .prev.pick2{top:auto;bottom:calc(100% + 44px);display:block;white
 /*PICK-CSS-END*/
 
 /*GRACEL-START*/
-/* šef Gracel (Ivančna Gorica): hrbet za 3 zvezdice in miza za zmago */
+/* šef Gracl (Ivančna Gorica): hrbet za 3 zvezdice in miza za zmago */
 body.back-gracel .card.back:not(.pvc),.card.back.v-gracel{background:#0c0a0a url(backs/gracel.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 18px rgba(0,0,0,.5);overflow:hidden}
 body.back-gracel .card.back:not(.pvc)::before,.card.back.v-gracel::before,body.back-gracel .card.back:not(.pvc)::after,.card.back.v-gracel::after{inset:0;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border:0;border-radius:inherit;box-shadow:none;background:none;content:"";position:absolute;pointer-events:none}
 body.back-gracel .card.back:not(.pvc) .q,.card.back.v-gracel .q{display:none}

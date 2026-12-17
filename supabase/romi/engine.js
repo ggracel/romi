@@ -245,7 +245,7 @@ export const CAMPAIGN = {
     { n: 57, ch: 6, title: 'Petek zvečer', bots: [['Boris', 5], ['Anzelm', 5], ['Gloria', 5]], goal: 150, coins: 120 },
     { n: 58, ch: 6, title: 'Stari znanci', bots: [['Downey', 5], ['Florjan', 5]], goal: 150, coins: 125 },
     { n: 59, ch: 6, title: 'Polna miza na Partizanski', bots: [['Žan', 5], ['Gloria', 5], ['Ksenja', 5]], goal: 150, coins: 130 },
-    { n: 60, ch: 6, title: 'Šef: Gracel', bots: [['Gracel', 5], ['Downey', 5]], goal: 200, coins: 400, boss: 'šef' },
+    { n: 60, ch: 6, title: 'Šef: Gracl', bots: [['Gracl', 5], ['Downey', 5]], goal: 200, coins: 400, boss: 'šef' },
   ],
 };
 // težavnost raste čez kampanjo: 1. poglavje stopnji 1-2 (šef 3), 2. poglavje 2-3, 3. poglavje 3-4, 4. poglavje 4
