@@ -2055,7 +2055,8 @@ body:not(.mob) .prev.pick2{top:auto;bottom:calc(100% + 44px);display:block;white
 body.back-gracel .card.back:not(.pvc),.card.back.v-gracel{background:#0c0a0a url(backs/gracel.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 18px rgba(0,0,0,.5);overflow:hidden}
 body.back-gracel .card.back:not(.pvc)::before,.card.back.v-gracel::before,body.back-gracel .card.back:not(.pvc)::after,.card.back.v-gracel::after{inset:0;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border:0;border-radius:inherit;box-shadow:none;background:none;content:"";position:absolute;pointer-events:none}
 body.back-gracel .card.back:not(.pvc) .q,.card.back.v-gracel .q{display:none}
-body.back-gracel .card.back:not(.pvc)::before,.card.back.v-gracel::before{background:radial-gradient(30% 22% at 50% 49%,rgba(70,190,197,.38),transparent 70%);animation:bkPulse 3.2s ease-in-out infinite}
+body.back-gracel .card.back:not(.pvc)::before,.card.back.v-gracel::before{background:url(backs/gracel-teal.webp) center/cover no-repeat;mix-blend-mode:screen;filter:brightness(2.2) saturate(1.5);-webkit-mask:linear-gradient(0deg,transparent 0 30%,#000 45% 55%,transparent 70% 100%) 0 0/100% 300%;mask:linear-gradient(0deg,transparent 0 30%,#000 45% 55%,transparent 70% 100%) 0 0/100% 300%;animation:grRise 5.5s ease-in-out infinite}
+@keyframes grRise{from{-webkit-mask-position:0 100%;mask-position:0 100%}to{-webkit-mask-position:0 0;mask-position:0 0}}
 body.back-gracel .card.back:not(.pvc)::after,.card.back.v-gracel::after{background:linear-gradient(105deg,transparent 38%,rgba(255,236,190,.22) 50%,transparent 62%) 0 0/260% 100%;animation:grSweep 7s ease-in-out infinite}
 @keyframes grSweep{0%,40%{background-position:130% 0}80%,100%{background-position:-30% 0}}
 body.t-gracel[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#0e2426,#050b0c 75%)}
