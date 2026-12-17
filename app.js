@@ -221,6 +221,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'gard', desk: 1, a: 'ics', k: 'Trgovina', t: 'Trgovina je zdaj garderoba', d: 'Na računalniku zdaj po trgovini listaš kot po omari: zgoraj izbereš sekcijo, v sredini vrtiš z miško, koleščkom ali puščicami. Desno kupiš, spodaj vidiš, kaj trenutno nosiš.', c: 'rgba(240,195,90,.30)' },
   { id: 'surprise', a: 'tbl', k: 'Trgovina', t: 'Nov zvok: Surprise!', d: 'V trgovini je nov zvok za odpiranje. Kupiš ga za 400 cekinov, slišijo ga vsi za mizo, ko položiš prvo kombinacijo.', c: 'rgba(70,190,197,.30)' },
   { id: 'predlogi', a: 'tbl', k: 'Novo', t: 'Predlog ali napaka', d: 'Spodaj levo je nov gumb (na telefonu med igro v meniju). Če kaj ne dela ali imaš idejo, klikni nanj, obkroži na posnetku, kje je težava, in napiši en stavek. Gašper prebere vsako sporočilo.', c: 'rgba(70,190,197,.30)' },
   { id: 'zemljevid', pc: 1, a: 'tbl', k: 'Kampanja', t: 'Kampanja ima nov zemljevid', d: 'Vsaka vas je zdaj svoj otok s svojimi desetimi mizami. Zemljevid premikaš tako, da ga primeš in povlečeš, s koleščkom ga povečaš ali pomanjšaš. Za Ivančno se pot razcepi proti Višnji Gori in Biču, oba kraja sta še v megli.', c: 'rgba(70,190,197,.30)' },
@@ -1458,13 +1459,16 @@ async function startDaily() {
 $('#coinChip').onclick = () => openShop();
 $('#shopX').onclick = () => ($('#mShop').hidden = true);
 $('#mShop').addEventListener('click', (e) => { if (e.target.id === 'mShop') $('#mShop').hidden = true; });
-function openShop() { $('#shopGame').hidden = document.body.dataset.screen !== 'game'; renderShop(); $('#mShop').hidden = false; }
+function openShop() { $('#shopGame').hidden = document.body.dataset.screen !== 'game'; GD.first = true; renderShop(); $('#mShop').hidden = false; }
 $('#bShop').onclick = async () => { document.body.classList.remove('menu-open'); const r = await call({ action: 'wallet' }, { quiet: true }); if (r && r.wallet) S.wallet = r.wallet; openShop(); };
+function shopPv(it) { return it.kind === 'felt' ? `<div class="felt-pv f-${it.id.split('_')[1]}">${cardEl('7♥').outerHTML}</div>` : it.kind === 'back' ? `<div class="card back pvc ${it.id === 'back_classic' ? '' : 'v-' + it.id.split('_')[1]}"><i class="q"></i></div>` : it.kind === 'frame' ? avHTML(myName(), COLORS[0], it.id.split('_')[1], 's' + it.id) : it.kind === 'fx' ? `<span class="fxi" data-fx="${it.id.split('_')[1]}" title="Predogled"><i class="${{ classic: 'd0', sij: 'd1', odmev: 'd2', as: 'd5' }[it.id.split('_')[1]]}">${it.id === 'fx_as' ? 'A' : ''}</i></span>` : it.kind === 'snd' ? `<span class="sndi${it.id === 'snd_classic' ? ' off' : ''}" data-osnd="${it.id.split('_')[1]}" title="Poslušaj">${[9, 20, 30, 16, 26, 12, 22].map((x) => `<i style="height:${x}px"></i>`).join('')}</span>` : `<div class="${it.id === 'face_big' ? 'fbig' : 'fcl'}">${cardEl('7♥').outerHTML}</div>`; }
 function renderShop() {
+  if (gdOn()) return renderGd();
+  $('#mShop').classList.remove('gd-on');
   const w = S.wallet || { coins: 0, owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic' }; setCoins(w.coins);
   $('#shopList').innerHTML = SHOP.map((it, i) => { const own = w.owned.includes(it.id) || it.id.endsWith('_classic'); const eq = (w[it.kind] || 'classic') === it.id.split('_')[1];
     const head = !i || SHOP[i - 1].kind !== it.kind ? `<h3 class="sh-k">${SHOP_KIND[it.kind]}</h3>` : '';
-    const pv = it.kind === 'felt' ? `<div class="felt-pv f-${it.id.split('_')[1]}">${cardEl('7♥').outerHTML}</div>` : it.kind === 'back' ? `<div class="card back pvc ${it.id === 'back_classic' ? '' : 'v-' + it.id.split('_')[1]}"><i class="q"></i></div>` : it.kind === 'frame' ? avHTML(myName(), COLORS[0], it.id.split('_')[1], 's' + it.id) : it.kind === 'fx' ? `<span class="fxi" data-fx="${it.id.split('_')[1]}" title="Predogled"><i class="${{ classic: 'd0', sij: 'd1', odmev: 'd2', as: 'd5' }[it.id.split('_')[1]]}">${it.id === 'fx_as' ? 'A' : ''}</i></span>` : it.kind === 'snd' ? `<span class="sndi${it.id === 'snd_classic' ? ' off' : ''}" data-osnd="${it.id.split('_')[1]}" title="Poslušaj">${[9, 20, 30, 16, 26, 12, 22].map((x) => `<i style="height:${x}px"></i>`).join('')}</span>` : `<div class="${it.id === 'face_big' ? 'fbig' : 'fcl'}">${cardEl('7♥').outerHTML}</div>`;
+    const pv = shopPv(it);
     const btn = eq ? '<button class="btn" disabled>Izbrano ✓</button>' : own ? `<button class="btn" data-eq="${it.id}">Izberi</button>` : it.locked ? `<button class="btn" disabled>${esc(it.locked)}</button>` : w.coins >= it.price ? `<button class="btn pri" data-buy="${it.id}">Kupi</button>` : `<button class="btn" disabled>Manjka še ${it.price - w.coins}</button>`;
     return head + `<div class="si ${eq ? 'eq' : ''}"><div class="pv">${pv}</div><b>${esc(it.name)}</b>${it.price && !own ? `<span class="pr"><span class="coin">Q</span>${it.price}</span>` : `<span class="pr" style="color:var(--pos)">${own ? 'v lasti' : ''}</span>`}${btn}</div>`; }).join('');
   fireAttach($('#shopList')); syncAnims();
@@ -1593,3 +1597,75 @@ $('#fbSend').onclick = async () => { const b = $('#fbSend'); if (b.disabled || b
   setTimeout(() => { $('#fbForm').hidden = true; $('#fbThx').classList.add('on'); }, 650); };
 addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('#fbBig').hidden) { $('#fbBig').hidden = true; return; } if ($('#fbDr').classList.contains('on')) fbClose(); });
 fbVis();
+
+/* ================= v108: garderoba (trgovina na računalniku) =================
+   zgoraj pahljača sekcij, v sredini vrtiljak, desno nakup, spodaj kaj trenutno nosiš; na telefonu ostane stari seznam */
+const GD = { cat: 'back', idx: 0, first: true, ac: null, busy: false };
+const GD_CATS = [['back', 'Hrbti kart', '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3"/>'], ['felt', 'Mize', '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M9 12h6"/>'], ['frame', 'Okvirji', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>'], ['fx', 'Učinki', '<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'], ['snd', 'Zvoki', '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'], ['face', 'Karte', '<rect x="3" y="5" width="11" height="15" rx="2"/><rect x="10" y="3" width="11" height="15" rx="2"/>']];
+const GD_SLOT = { back: 'Hrbet', felt: 'Miza', frame: 'Okvir', fx: 'Učinek', snd: 'Zvok', face: 'Karte' };
+const GD_DESC = { back: 'Hrbet tvojih kart. Vidijo ga vsi za mizo, ko držiš karte.', felt: 'Tvoja miza. Vidijo jo vsi, ko gostiš sobo.', frame: 'Obroč okrog tvojega imena. Vidijo ga vsi za mizo.', fx: 'Kaj se zgodi, ko položiš prvo kombinacijo.', snd: 'Zvok, ko položiš prvo kombinacijo. Slišijo ga vsi za mizo.', face: 'Kako izgledajo tvoje karte. To vidiš samo ti.' };
+const GD_NEW = ['snd_surprise'];
+function gdOn() { return innerWidth > 900 && !document.body.classList.contains('mob'); }
+function gdW() { return S.wallet || { coins: 0, owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic' }; }
+const gdOwn = (it) => gdW().owned.includes(it.id) || it.id.endsWith('_classic');
+const gdEq = (it) => (gdW()[it.kind] || 'classic') === it.id.split('_')[1];
+const gdLk = (it) => it.locked && !gdOwn(it);
+const gdRar = (it) => it.locked ? ['Šefovski', '#ff8f6b'] : !it.price ? ['Osnovno', '#9aa3a4'] : it.price <= 300 ? ['Navaden', '#9aa3a4'] : it.price <= 500 ? ['Redek', '#46BEC5'] : it.price <= 900 ? ['Epski', '#b28cf0'] : ['Legendaren', '#f0c35a'];
+const gdList = () => SHOP.filter((x) => x.kind === GD.cat);
+function renderGd() { const m = $('#mShop'); m.classList.add('gd-on'); setCoins(gdW().coins);
+  if (!$('#gd')) $('#shopList').insertAdjacentHTML('afterend', '<div class="gd" id="gd"><div class="gd-fan" id="gdFan"></div><div class="gd-stage"><div class="gd-fw"><div class="gd-flow" id="gdFlow"></div><button class="gd-nav l" id="gdL" aria-label="Nazaj">‹</button><button class="gd-nav r" id="gdR" aria-label="Naprej">›</button></div><div class="gd-info" id="gdInfo"></div></div><div class="gd-load" id="gdLoad"></div></div>') || gdBind();
+  gdFan(); gdFlow(GD.first); GD.first = false; gdLoad(); }
+function gdFan() { const R = [-9, -5, -1, 3, 7, 11];
+  $('#gdFan').innerHTML = GD_CATS.map(([k, n, ic], j) => { const all = SHOP.filter((x) => x.kind === k); return `<button class="gd-tab ${k === GD.cat ? 'on' : ''}" data-k="${k}" style="--r:${R[j]}deg"><svg viewBox="0 0 24 24">${ic}</svg><b>${n}</b><small>${all.filter(gdOwn).length}/${all.length}</small></button>`; }).join(''); }
+function gdFlow(first) { const L = gdList(), fl = $('#gdFlow'); fl.querySelectorAll('.gd-cv').forEach((x) => x.remove());
+  L.forEach((it, j) => { const d = document.createElement('div'); d.className = 'gd-cv k-' + it.kind + (gdLk(it) ? ' lk' : ''); d.dataset.j = j; d.innerHTML = `<div class="gd-card"><div class="gd-pv">${shopPv(it)}</div>${gdLk(it) ? '<span class="gd-lkb">ZAKLENJENO</span>' : ''}<span class="gd-stamp">V LASTI</span></div>`; fl.appendChild(d); });
+  if (first) GD.idx = Math.max(0, L.findIndex(gdEq)); GD.idx = Math.min(GD.idx, L.length - 1);
+  fireAttach(fl); syncAnims(); gdPlace(true); }
+function gdPlace(quiet) { const L = gdList(), sp = Math.min(170, Math.max(120, innerWidth * .1));
+  $$('#gdFlow .gd-cv').forEach((d) => { const o = +d.dataset.j - GD.idx, a = Math.abs(o); d.classList.toggle('c', !o);
+    d.style.transform = `translateX(${o * sp}px) translateZ(${-a * 120}px) rotateY(${!o ? 0 : o > 0 ? -38 : 38}deg) scale(${!o ? 1.06 : 1})`; d.style.opacity = a > 3 ? 0 : 1 - a * .18; d.style.zIndex = 50 - a; d.style.pointerEvents = a > 3 ? 'none' : ''; d.style.setProperty('--rc', gdRar(L[+d.dataset.j])[1]); });
+  $('#mShop .modal-in').style.setProperty('--rc', gdRar(L[GD.idx])[1]); gdInfo(); if (!quiet) gdTick(); }
+function gdInfo() { const L = gdList(), it = L[GD.idx], w = gdW(), [rn, rc] = gdRar(it), lk = gdLk(it), own = gdOwn(it), e = gdEq(it);
+  const desc = lk ? 'Tega ne kupiš. ' + it.locked + '.' : it.note || GD_DESC[it.kind];
+  let b; if (lk) b = '<button class="gd-big no" disabled>Zaklenjeno</button>'; else if (e) b = '<button class="gd-big on" disabled>✓ Uporabljaš</button>'; else if (own) b = '<button class="gd-big use" id="gdAct">Uporabi</button>';
+  else if (w.coins < it.price) b = `<button class="gd-big no" disabled>Manjka še ${it.price - w.coins} cekinov</button><div class="gd-prog"><i style="width:${w.coins / it.price * 100}%"></i></div>`;
+  else b = `<button class="gd-big buy" id="gdAct"><span class="coin">Q</span>Kupi za ${it.price}</button>`;
+  $('#gdInfo').innerHTML = `<div class="gd-tags"><span class="gd-rar" style="--rc:${rc}">${rn}</span>${GD_NEW.includes(it.id) ? '<span class="gd-rar" style="--rc:#46BEC5">Novo</span>' : ''}${own && !it.id.endsWith('_classic') ? '<span class="gd-own">✓ v lasti</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(desc)}</p>${b}<div class="gd-dots">${L.map((_, j) => `<i class="${j === GD.idx ? 'on' : ''}"></i>`).join('')}</div>${['snd', 'fx'].includes(it.kind) && it.id.indexOf('_classic') < 0 ? `<p class="gd-hint">Klikni kartico v sredini za ${it.kind === 'snd' ? 'poslušanje' : 'predogled'}.</p>` : ''}`;
+  const a = $('#gdAct'); if (a) a.onclick = () => gdAct(it, own); }
+async function gdAct(it, own) { if (GD.busy) return; GD.busy = true; const cv = $(`#gdFlow .gd-cv[data-j="${GD.idx}"]`);
+  try {
+    if (!own) { const from = gdW().coins; const r = await call({ action: 'buy', item: it.id }); if (!r) return; const r2 = await call({ action: 'equip', item: it.id }); S.wallet = (r2 || r).wallet; applyLook(S.wallet);
+      gdCoins(cv); gdRoll(from, S.wallet.coins); const s = cv && cv.querySelector('.gd-stamp'); if (s) { s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
+      gdChime(); gdInfo(); await new Promise((ok) => setTimeout(ok, 1250)); if (s) s.classList.remove('go'); gdFan(); gdLoad(it.kind); toast('Kupljeno in že v uporabi: ' + it.name, 'ok'); }
+    else { const r = await call({ action: 'equip', item: it.id }); if (!r) return; S.wallet = r.wallet; applyLook(S.wallet); gdInfo(); gdLoad(it.kind); gdTick(1200); }
+    if (document.body.dataset.screen === 'game' && S.view) render();
+  } finally { GD.busy = false; } }
+function gdLoad(pulse) { const w = gdW();
+  $('#gdLoad').innerHTML = '<span class="gd-lt">Trenutno nosiš</span>' + Object.keys(GD_SLOT).map((k) => { const it = SHOP.find((x) => x.kind === k && x.id.split('_')[1] === (w[k] || 'classic')) || SHOP.find((x) => x.id === k + '_classic');
+    return `<button class="gd-ls k-${k} ${k === GD.cat ? 'cur' : ''} ${pulse === k ? 'pulse' : ''}" data-k="${k}"><span class="t">${GD_SLOT[k]}</span><span class="m">${shopPv(it).replace(/data-(fx|osnd)="/g, 'data-x$1="')}</span><b>${esc(it.name)}</b></button>`; }).join('');
+  fireAttach($('#gdLoad')); syncAnims(); }
+function gdGo(n) { const L = gdList(); const i = Math.max(0, Math.min(L.length - 1, n)); if (i === GD.idx) return; GD.idx = i; gdPlace(); }
+function gdCat(k) { if (k === GD.cat) return; GD.cat = k; gdFan(); gdFlow(true); gdLoad(); }
+function gdPreview(cv) { const f = cv.querySelector('[data-fx]'), s = cv.querySelector('[data-osnd]');
+  if (f) playFx(f.dataset.fx, rectOf(f), 70);
+  if (s && s.dataset.osnd !== 'classic') { if (!S.vol) return toast('Zvok imaš izklopljen. Vklopiš ga v nastavitvah.', 'bad'); audio(); playOsnd(s.dataset.osnd, true); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); } }
+function gdTick(f) { if (!S.vol) return; const c = audio(); if (!c) return; try { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f || 1800; g.gain.setValueAtTime(.022, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .045); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .05); } catch (_) {} }
+function gdChime() { if (!S.vol) return; const c = audio(); if (!c) return; [1320, 1760, 2640].forEach((f, i) => { try { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .07; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .4); } catch (_) {} }); }
+function gdRoll(from, to) { const n = $('#shopN'), t0 = performance.now(); const st = (t) => { const p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); n.textContent = Math.round(from + (to - from) * e); if (p < 1) requestAnimationFrame(st); else setCoins(to); }; requestAnimationFrame(st);
+  const c = n.closest('.coinchip'); c.classList.remove('gd-hit'); void c.offsetWidth; c.classList.add('gd-hit'); }
+function gdCoins(to) { const fr = $('#shopN').closest('.coinchip'); if (!fr || !to) return; const a = fr.getBoundingClientRect(), b = to.getBoundingClientRect();
+  for (let k = 0; k < 8; k++) { const c = document.createElement('span'); c.className = 'coin gd-fly'; c.textContent = 'Q'; document.body.appendChild(c);
+    const sx = a.left + a.width / 2, sy = a.top + a.height / 2, ex = b.left + b.width / 2 + (Math.random() - .5) * b.width * .5, ey = b.top + b.height / 2 + (Math.random() - .5) * b.height * .3, mx = (sx + ex) / 2 + (Math.random() - .5) * 140, my = Math.min(sy, ey) - 60 - Math.random() * 60;
+    c.animate([{ left: sx + 'px', top: sy + 'px', transform: 'scale(.6)', opacity: 0 }, { offset: .15, opacity: 1 }, { left: mx + 'px', top: my + 'px', transform: 'scale(1.15)' }, { left: ex + 'px', top: ey + 'px', transform: 'scale(.5)', opacity: 0 }], { duration: 780, delay: k * 55, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).onfinish = () => c.remove(); } }
+function gdBind() { const fl = $('#gdFlow'); let x0 = null, i0 = 0, moved = 0;
+  $('#gdL').onclick = () => gdGo(GD.idx - 1); $('#gdR').onclick = () => gdGo(GD.idx + 1);
+  $('#gdFan').onclick = (e) => { const b = e.target.closest('.gd-tab'); if (b) gdCat(b.dataset.k); };
+  $('#gdLoad').onclick = (e) => { const b = e.target.closest('.gd-ls'); if (b) gdCat(b.dataset.k); };
+  fl.addEventListener('pointerdown', (e) => { if (e.target.closest('.gd-nav') || e.button) return; x0 = e.clientX; i0 = GD.idx; moved = 0; });
+  addEventListener('pointermove', (e) => { if (x0 === null) return; const dx = e.clientX - x0; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) fl.classList.add('drag'); const n = i0 - Math.round(dx / 120); if (n !== GD.idx) gdGo(n); });
+  addEventListener('pointerup', (e) => { if (x0 === null) return; fl.classList.remove('drag'); if (moved < 6) { const cv = e.target.closest && e.target.closest('.gd-cv'); if (cv) { const j = +cv.dataset.j; if (j === GD.idx) gdPreview(cv); else gdGo(j); } } x0 = null; });
+  fl.addEventListener('wheel', (e) => { e.preventDefault(); if (Math.abs(e.deltaX) + Math.abs(e.deltaY) < 8 || fl.lock) return; fl.lock = 1; gdGo(GD.idx + ((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1)); setTimeout(() => (fl.lock = 0), 140); }, { passive: false });
+  addEventListener('keydown', (e) => { if ($('#mShop').hidden || !$('#mShop').classList.contains('gd-on') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); gdGo(GD.idx + (e.key === 'ArrowRight' ? 1 : -1)); }
+    else if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#mShop').hidden = true; } }, true);
+  addEventListener('resize', () => { if ($('#mShop').hidden) return; if (gdOn() !== $('#mShop').classList.contains('gd-on')) { $('#mShop').classList.toggle('gd-on', gdOn()); renderShop(); } else if (gdOn()) gdPlace(true); }); }
