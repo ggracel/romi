@@ -357,7 +357,7 @@ const VOL_KEY = 'romi-vol'; S.vol = 70; try { const x = parseInt(localStorage.ge
 function volGain() { return Math.pow(S.vol / 100, 1.6); }
 const OSND = ['karta', 'pop', 'svist', 'prdec', 'surprise']; const OBUF = {};
 function wavPcm(ab) { const a = new Uint8Array(ab), dv = new DataView(ab); const sr = dv.getUint32(24, true); let p = 12; while (p + 8 <= a.length) { const id = String.fromCharCode(a[p], a[p + 1], a[p + 2], a[p + 3]), sz = dv.getUint32(p + 4, true); if (id === 'data') { const n = Math.floor(Math.min(sz, a.length - p - 8) / 2), f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = dv.getInt16(p + 8 + i * 2, true) / 32768; return { sr, f }; } p += 8 + sz + (sz % 2); } return null; }
-function loadOsnd(k) { if (!OSND.includes(k)) return null; if (!(k in OBUF)) OBUF[k] = fetch('snd/' + k + '.wav?v=1').then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => (ab ? wavPcm(ab) : null)).catch(() => null); return OBUF[k]; }
+function loadOsnd(k) { if (!OSND.includes(k)) return null; if (!(k in OBUF)) OBUF[k] = fetch('snd/' + k + '.wav?v=2').then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => (ab ? wavPcm(ab) : null)).catch(() => null); return OBUF[k]; }
 function playOsnd(k, force) { if (!S.vol || !OSND.includes(k)) return; const c = audio(); if (!c) return;
   Promise.resolve(loadOsnd(k)).then((p) => { if (!p || (c.state !== 'running' && !force)) return; if (!p.buf) { p.buf = c.createBuffer(1, p.f.length, p.sr); p.buf.getChannelData(0).set(p.f); } const s = c.createBufferSource(); s.buffer = p.buf; const g = c.createGain(); g.gain.value = volGain(); s.connect(g); g.connect(c.destination); s.start(); }).catch(() => {}); }
 /* zvoki kart (Kenney Casino Audio, CC0, mapa snd/k/); vsak gib ima svoj izbor, shranjeno na napravi */
