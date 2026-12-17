@@ -226,7 +226,7 @@ const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, it
   { id: 'predlogi', a: 'tbl', k: 'Novo', t: 'Predlog ali napaka', d: 'Spodaj levo je nov gumb (na telefonu med igro v meniju). Če kaj ne dela ali imaš idejo, klikni nanj, obkroži na posnetku, kje je težava, in napiši en stavek. Gašper prebere vsako sporočilo.', c: 'rgba(70,190,197,.30)' },
   { id: 'zemljevid', pc: 1, a: 'tbl', k: 'Kampanja', t: 'Kampanja ima nov zemljevid', d: 'Vsaka vas je zdaj svoj otok s svojimi desetimi mizami. Zemljevid premikaš tako, da ga primeš in povlečeš, s koleščkom ga povečaš ali pomanjšaš. Za Ivančno se pot razcepi proti Višnji Gori in Biču, oba kraja sta še v megli.', c: 'rgba(70,190,197,.30)' },
   { id: 'ivancna', a: 'tbl', k: 'Kampanja', t: 'Nova vas: Ivančna Gorica', d: 'Za Muljavo te čaka Ivančna Gorica z desetimi novimi mizami. Na koncu te šef Gracl pričaka v svoji rezidenci na Partizanski. Ko ga premagaš, dobiš njegovo mizo, za tri zvezdice pa še njegov hrbet kart.', c: 'rgba(70,190,197,.30)' },
-  { id: 'stave', a: 'tbl', k: 'Novo', t: 'Krog stav pred igro', d: 'Admin določi osnovo, potem gre beseda po vrsti: check, call, raise ali fold. Vsak se sam odloči, koliko bo stavil. Zmagovalec dobi od vsakega največ toliko, kolikor je dal sam, ostanek se vrne.', c: 'rgba(240,195,90,.30)' },
+  { id: 'stave', a: 'tbl', k: 'Novo', t: 'Krog stav pred igro', d: 'Admin določi osnovo, potem gre beseda po vrsti: check, call ali raise. Kdor po dvigu da check, igra za toliko, kolikor je dal do zdaj. Zmagovalec dobi od vsakega največ toliko, kolikor je dal sam, ostanek se vrne.', c: 'rgba(240,195,90,.30)' },
   { id: 'kasa', a: 'tbl', k: 'Novo', t: 'Vložek in kasa', d: 'Ko ustvariš sobo, lahko določiš vložek cekinov. Cekini se vzamejo šele ob začetku igre, v kasi pa čakajo do konca. Kdor igro zapusti, pusti vložek za mizo.', c: 'rgba(240,195,90,.30)' },
   { id: 't3d', desk: 1, a: 'tbl', k: 'Miza', t: 'Miza s pogledom igralca', d: 'Miza je zdaj nagnjena, kot bi sedel za njo. Nasprotniki držijo karte pokonci, vsak s svojim hrbtom. Ko greš z miško čez položeno kombinacijo, se ti pokaže povečana. Pogled od zgoraj vklopiš nazaj v Nastavitvah.', c: 'rgba(255,214,150,.30)' },
   { id: 'spin', a: 'ics', k: 'Vsak dan', t: 'Dnevni avtomat', d: 'Dnevno nagrado je zamenjal avtomat. Enkrat na dan potegneš ročico in nekaj vedno dobiš. Sedmi dan zapored igraš na zlatem avtomatu z višjimi dobitki.', c: 'rgba(229,184,74,.30)' },
@@ -633,13 +633,15 @@ function renderFinPot(v) { const el = $('#finPot'); if (!el) return; const key =
   else { el.dataset.k = ''; el.innerHTML = ''; } }
 
 /*BET-JS-START*/
-// krog stav pred igro: check, call, raise, fold. Stanje je v sobi (room.bet), čas teče od zadnje spremembe.
+// krog stav pred igro: check, call, raise (check po dvigu = igraš za svoje). Stanje je v sobi (room.bet), čas teče od zadnje spremembe.
 let betSeen = null, betRaf = 0, betTickAt = 0, betBusy = false, betMenu = false;
 function betLeftMs(b) { if (!betSeen || betSeen.v !== b.v) return b.dl - b.ts; return b.dl - b.ts - (Date.now() - betSeen.local); }
 function betChips(fromEl, toEl, amount) { if (!fromEl || !toEl || amount <= 0) return; const a = fromEl.getBoundingClientRect(), z = toEl.getBoundingClientRect(); if (!a.width || !z.width) return; const vals = []; let n = amount; for (const v of [100, 50, 25, 10]) while (n >= v && vals.length < 5) { vals.push(v); n -= v; } if (!vals.length) vals.push(10);
   vals.forEach((v, i) => { const e = document.createElement('span'); e.className = 'fchip'; e.dataset.v = v; e.style.width = '26px'; const x0 = a.left + a.width / 2 - 13, y0 = a.top + a.height / 2 - 13; e.style.left = x0 + 'px'; e.style.top = y0 + 'px'; e.style.zIndex = 70; document.body.appendChild(e);
     const dx = z.left + 12 - x0, dy = z.top + z.height / 2 - 13 - y0;
     e.animate([{ transform: 'translate(0,0) scale(1.2)', opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${dx * .55}px,${dy * .55 - 34}px) scale(1.15) rotate(170deg)`, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(.9,.45) rotate(320deg)`, opacity: .9 }], { duration: 520, delay: i * 75, easing: EASE, fill: 'forwards' }).onfinish = () => { e.remove(); if (i === vals.length - 1) { const p = $('#betPot'); if (p) { p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); } } }; }); }
+// strežnik piše "fold"; igralcem pokažemo "check" (po dvigu ostaneš pri svojem vložku)
+const betTxt = (s) => String(s || '').replace(/^Fold\b/, 'Check').replace(/ fold\b/g, ' check');
 function betRender() {
   const ov = $('#betOv'); if (!ov) return; const r = S.room; const b = r && r.status === 'waiting' && r.bet && !r.bet.done ? r.bet : null;
   if (!b) { ov.hidden = true; betSeen = null; cancelAnimationFrame(betRaf); betMenu = false; return; }
@@ -648,17 +650,17 @@ function betRender() {
   const me = S.user.id, ids = b.order, ps = S.players;
   $('#betSeats').style.setProperty('--n', ids.length);
   $('#betSeats').innerHTML = ids.map((id) => { const i = Math.max(0, ps.findIndex((p) => p.user_id === id)); const bub = b.bub[id]; const out = b.fold[id] || b.allin[id]; const pop = fresh && b.last && b.last.id === id;
-    return `<div class="bt-s ${b.turn === id ? 'turn' : ''} ${b.fold[id] ? 'out' : ''}" data-id="${id}">${bub ? `<span class="bt-bub ${bub.c} ${pop ? 'pop' : ''}">${esc(bub.t)}</span>` : ''}<div class="bt-av">${avHTML(b.names[id], COLORS[i % 4], frameOf(id), 'bt' + i)}${b.turn === id ? '<span class="bt-ring"></span>' : ''}</div><div class="bt-nm">${id === me ? 'Ti' : esc(b.names[id])}</div><div class="bt-put">${b.cur[id]}</div><div class="bt-left">${out ? (b.allin[id] ? 'all-in' : 'igra za ' + b.cur[id]) : 'še ' + b.left[id] + '<span class="bt-c"> cekinov</span>'}</div></div>`; }).join('');
+    return `<div class="bt-s ${b.turn === id ? 'turn' : ''} ${b.fold[id] ? 'stay' : ''}" data-id="${id}">${bub ? `<span class="bt-bub ${bub.c} ${pop ? 'pop' : ''}">${esc(betTxt(bub.t))}</span>` : ''}<div class="bt-av">${avHTML(b.names[id], COLORS[i % 4], frameOf(id), 'bt' + i)}${b.turn === id ? '<span class="bt-ring"></span>' : ''}</div><div class="bt-nm">${id === me ? 'Ti' : esc(b.names[id])}</div><div class="bt-put">${b.cur[id]}</div><div class="bt-left">${out ? (b.allin[id] ? 'all-in' : 'igra za ' + b.cur[id]) : 'še ' + b.left[id] + '<span class="bt-c"> cekinov</span>'}</div></div>`; }).join('');
   $('#betPot').textContent = E.betPot(b); $('#betTop').textContent = b.top;
-  $('#betLog').innerHTML = b.log.slice(-3).map((l) => `<li>${esc(l.m)}</li>`).join('');
+  $('#betLog').innerHTML = b.log.slice(-3).map((l) => `<li>${esc(betTxt(l.m))}</li>`).join('');
   const bar = $('#betBar'); const my = b.turn === me; bar.classList.toggle('my', my);
   if (!ids.includes(me)) bar.innerHTML = '<div class="bet-who">Gledaš krog stav.</div>';
   else if (!my) { const done = b.fold[me] || b.allin[me]; bar.innerHTML = `<div class="bet-who"><span class="bet-dots"><i></i><i></i><i></i></span><span>Na vrsti je <b>${esc(b.names[b.turn])}</b>.${done ? ' Ti igraš za ' + b.cur[me] + '.' : ' Počakaj.'}</span></div>`; }
   else { const o = E.betOpts(b, me);
     bar.innerHTML = `<div class="bet-who"><span class="bet-t" id="betT"><span>15</span></span><span>Na vrsti si ti. ${o.toCall ? `Za call rabiš še <b>${o.call - b.cur[me]}</b>.` : 'Nihče ni dvignil, lahko daš check.'}</span></div>
-      <div class="bet-btns">${o.toCall ? `<button class="btn pri" data-b="call">${o.allin ? 'All-in ' + o.call : 'Call ' + o.call}<small>${o.allin ? 'daš vse, kar imaš' : 'ujameš'}</small></button>` : `<button class="btn" data-b="check">Check<small>nič ne dodaš</small></button>`}
+      <div class="bet-btns${o.fold ? '' : ' two'}">${o.toCall ? `<button class="btn pri" data-b="call">${o.allin ? 'All-in ' + o.call : 'Call ' + o.call}<small>${o.allin ? 'daš vse, kar imaš' : 'ujameš'}</small></button>` : `<button class="btn" data-b="check">Check<small>nič ne dodaš</small></button>`}
       <button class="btn gold" data-b="raise" ${o.raise.length ? '' : 'disabled'}>Raise<small>${o.raise.length ? 'dvigni' : 'ni več mogoče'}</small></button>
-      <button class="btn fold" data-b="fold" ${o.fold ? '' : 'disabled'}>Fold<small>${o.fold ? 'igraš za ' + b.cur[me] : 'ni potrebe'}</small></button></div>
+      ${o.fold ? `<button class="btn fold" data-b="fold">Check<small>ostaneš pri ${b.cur[me]}</small></button>` : ''}</div>
       <div class="bet-raise" id="betRaise" hidden>${o.raise.map((v) => `<button class="btn" data-to="${v}">na ${v}</button>`).join('')}</div>`;
     bar.querySelectorAll('[data-b]').forEach((x) => (x.onclick = () => { if (x.dataset.b === 'raise') { betMenu = !betMenu; $('#betRaise').hidden = !betMenu; return; } betDo(x.dataset.b); }));
     bar.querySelectorAll('[data-to]').forEach((x) => (x.onclick = () => betDo('raise', +x.dataset.to))); }

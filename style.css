@@ -2198,3 +2198,18 @@ body.mob .fb-btn{right:14px;left:auto;width:38px}body.mob .fb-btn:hover{width:38
 .gd-cv.c{cursor:pointer}
 @media (max-height:820px){#mShop.gd-on .shop-h+.small-note{display:none}.gd-fan{padding-top:10px}.gd-tab{height:68px}.gd-stage{min-height:300px}.gd-flow{height:300px}.gd-cv{transform-origin:50% 50%;scale:.84}.gd-ls .m{height:40px}.gd-load{padding-top:8px}}
 .gd-fw{position:relative;min-width:0}
+/* v109: krog stav - obroč na sredini avatarja, oznaka nad avatarjem, sedež s checkom po dvigu ostane cel */
+.bt-s{padding-top:22px}
+.bt-s .bt-av{display:grid;place-items:center;width:52px;height:52px}
+.bt-s .bt-av .avw{--s:46px}
+.bt-s .bt-av .av{width:var(--s);height:var(--s);font-size:16px}
+.bt-ring{inset:-1px}
+.bt-bub{top:-11px;z-index:3}
+.bt-s.stay{opacity:1}
+.bt-s.stay .bt-av,.bt-s.stay .bt-put{opacity:.6}
+.bt-s.stay .bt-left{color:#f2c879}
+.bt-bub.fold{background:#2a2122;color:#f3efe9;border-color:rgba(240,195,90,.45)}
+.bet-btns.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bet-btns .btn.fold{border:1px solid var(--line2);color:var(--fg,#f3efe9);background:rgba(255,255,255,.04)}
+.bet-log{margin-top:2px}
+@media (max-width:560px){.bt-s{padding-top:18px}.bt-s .bt-av{width:44px;height:44px}.bt-s .bt-av .avw{--s:38px}.bet-btns.two .btn{grid-column:auto}}
