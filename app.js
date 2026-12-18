@@ -221,6 +221,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'potek', desk: 1, a: 'pod', k: 'Novo', t: 'Potek igre na koncu', d: 'Ko se igra konča, zdaj vidiš graf točk skozi vse runde. Z miško greš čez graf in vidiš, kdo je imel koliko v vsaki rundi. Cekine, ki si jih dobil, razpreš s klikom.', c: 'rgba(240,195,90,.30)' },
   { id: 'gard', desk: 1, a: 'ics', k: 'Trgovina', t: 'Trgovina je zdaj garderoba', d: 'Na računalniku zdaj po trgovini listaš kot po omari: zgoraj izbereš sekcijo, v sredini vrtiš z miško, koleščkom ali puščicami. Desno kupiš, spodaj vidiš, kaj trenutno nosiš.', c: 'rgba(240,195,90,.30)' },
   { id: 'surprise', a: 'tbl', k: 'Trgovina', t: 'Nov zvok: Surprise!', d: 'V trgovini je nov zvok za odpiranje. Kupiš ga za 400 cekinov, slišijo ga vsi za mizo, ko položiš prvo kombinacijo.', c: 'rgba(70,190,197,.30)' },
   { id: 'predlogi', a: 'tbl', k: 'Novo', t: 'Predlog ali napaka', d: 'Spodaj levo je nov gumb (na telefonu med igro v meniju). Če kaj ne dela ali imaš idejo, klikni nanj, obkroži na posnetku, kje je težava, in napiši en stavek. Gašper prebere vsako sporočilo.', c: 'rgba(70,190,197,.30)' },
@@ -984,6 +985,7 @@ function render(prev) {
   else if (v.status === 'finished' && v.daily) { const mine = v.players[v.me.seat]; const order = [...v.players].sort((a, b) => b.score - a.score); const pl = order.findIndex((p) => p.seat === v.me.seat) + 1; $('#finT').textContent = v.abandoned ? 'Izziv ni dokončan' : pl === 1 ? 'Izziv je tvoj!' : 'Izziv je končan'; $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Jutri te čaka nov izziv.' : 'Tvoj rezultat: ' + mine.score + ' točk · ' + pl + '. mesto od ' + v.players.length + '. Lestvico dneva najdeš v glavnem meniju.'; $('#fin').hidden = false; }
   else if (v.status === 'finished') { const w = v.abandoned ? null : v.players[v.winner]; $('#finT').textContent = w ? (w.seat === v.me.seat ? 'Zmaga je tvoja!' : w.name + ' zmaga!') : 'Igra je končana'; $('#finP').textContent = w ? w.score + ' točk · ' + v.round + ' rund' : v.abandoned ? 'Soba se je zaprla, ker nihče več ne igra.' : 'Admin je končal igro.'; $('#fin').hidden = false; }
   else $('#fin').hidden = true;
+  finViz(v);
   // učinek in zvok, ko se igralec odpre (prvič položi karte v rundi): kratek, ob njegovem imenu
   if (v.status === 'playing') v.players.forEach((pl) => loadOsnd(lookOf(v, pl.seat).snd));
   let fxNow = false;
@@ -1368,6 +1370,56 @@ function coinPop(n, label) {
   const h = $('#hand'); const r = h ? rectOf(h) : { x: innerWidth / 2, y: innerHeight / 2, w: 0, h: 0 };
   const e = document.createElement('div'); e.className = 'coin-pop'; e.innerHTML = `<span class="coin">Q</span>+${n} <small>${esc(label)}</small>`; e.style.left = r.x + r.w / 2 + 'px'; e.style.top = Math.max(80, r.y - 10) + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 2000);
   const g = $('#gCoinWrap'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump');
+}
+/* ================= v113: potek igre na zaključnem zaslonu (računalnik) =================
+   stopničke, graf točk po rundah (z zmagovalcem vsake runde), trije povzetki in cekini, ki se razprejo */
+let finVizKey = '';
+function finViz(v) { const box = $('#finViz'), card = $('#fin .fin-in'); if (!box) return;
+  const R = (v.rounds || []).length, on = v.status === 'finished' && !v.abandoned && !v.daily && R >= 2 && v.players.length >= 2 && !document.body.classList.contains('mob') && innerWidth > 900;
+  card.classList.toggle('viz', on); if (!on) { box.innerHTML = ''; finVizKey = ''; return; }
+  const key = (S.room && S.room.id) + '|' + R + '|' + v.winner + '|' + ((v.me && v.me.award && v.me.award.credited) ?? '-'); if (key === finVizKey) return; finVizKey = key;
+  const sgn = (x) => (x > 0 ? '+' : '') + x, goal = v.goal && v.goal < 9000 ? v.goal : null;
+  const P = v.players.map((p, i) => { let s = 0; const d = v.rounds.map((r) => +(r[i] ?? 0)); return { ...p, i, col: COLORS[p.seat % 4], d, cum: [0, ...d.map((x) => (s += x))] }; });
+  const BEST = v.rounds.map((r) => { const m = Math.max(...r); return r.filter((x) => x === m).length === 1 ? r.indexOf(m) : -1; });
+  const nm = (p) => esc(p.name.replace(' (avtomatsko)', '')) + (v.me && p.seat === v.me.seat ? ' (ti)' : '');
+  // stopničke: 2., 1., 3. (pri dveh igralcih samo 1. in 2.)
+  const ord = [...P].sort((a, b) => b.score - a.score), lay = ord.length > 2 ? [ord[1], ord[0], ord[2]] : [ord[1], ord[0]], hh = { 0: 58, 1: 40, 2: 28 };
+  const pod = lay.map((p) => { const pl = ord.indexOf(p); return `<div class="fv-pd ${pl ? '' : 'w'}" style="animation-delay:${[.15, 0, .3][lay.indexOf(p)]}s">${pl ? '' : '<span class="fv-crown">♛</span>'}${avHTML(p.name, p.col, p.bot ? null : p.frame, 'fv' + p.seat)}<b>${nm(p)}</b><span class="fv-sc" data-to="${p.score}">0</span><div class="fv-blk" style="height:${hh[pl]}px">${pl + 1}.</div></div>`; }).join('');
+  // graf
+  const W = 760, H = innerHeight < 820 ? 190 : 230, L = 38, T = 16, B = 26, Rr = 14, all = P.flatMap((p) => p.cum), mn = Math.min(0, ...all), mx = Math.max((goal || 0) + 30, ...all) + 10;
+  const x = (i) => L + (W - L - Rr) * i / R, y = (val) => T + (H - T - B) * (1 - (val - mn) / (mx - mn));
+  const stp = mx - mn > 900 ? 200 : 100; let s = '';
+  for (let g0 = Math.ceil(mn / stp) * stp; g0 <= mx; g0 += stp) s += `<line class="fv-gl" x1="${L}" x2="${W - Rr}" y1="${y(g0)}" y2="${y(g0)}"/><text class="fv-gx" x="${L - 6}" y="${y(g0) + 3}" text-anchor="end">${g0}</text>`;
+  const every = R > 16 ? Math.ceil(R / 12) : 1; for (let i = 1; i <= R; i++) if (i % every === 0 || i === R) s += `<text class="fv-gx" x="${x(i)}" y="${H - 6}" text-anchor="middle">${i}</text>`;
+  if (goal) s += `<line class="fv-goal" x1="${L}" x2="${W - Rr}" y1="${y(goal)}" y2="${y(goal)}"/><text class="fv-goalt" x="${L + 6}" y="${y(goal) - 6}">CILJ ${goal}</text>`;
+  s += '<defs>' + P.map((p) => `<linearGradient id="fvg${p.i}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:${p.col}"/><stop offset="1" style="stop-color:${p.col};stop-opacity:0"/></linearGradient>`).join('') + '</defs>';
+  const sm = (pts) => pts.map((q, i) => i ? `C${(pts[i - 1][0] + q[0]) / 2},${pts[i - 1][1]} ${(pts[i - 1][0] + q[0]) / 2},${q[1]} ${q[0]},${q[1]}` : `M${q[0]},${q[1]}`).join(' ');
+  P.forEach((p) => { const pts = p.cum.map((c, i) => [x(i), y(c)]); s += `<path class="fv-area" fill="url(#fvg${p.i})" d="${sm(pts)} L${x(R)},${y(mn)} L${x(0)},${y(mn)}Z"/><path class="fv-path" data-k="${p.i}" style="stroke:${p.col}" d="${sm(pts)}"/>`; });
+  BEST.forEach((k, r) => { if (k >= 0) s += `<circle class="fv-out" cx="${x(r + 1)}" cy="${y(P[k].cum[r + 1])}" r="4.5" style="transition-delay:${1.1 + r * Math.min(.08, 1 / R)}s"/>`; });
+  P.forEach((p) => { s += `<circle class="fv-end" cx="${x(R)}" cy="${y(p.cum[R])}" r="6" style="fill:${p.col}"/>`; });
+  s += `<line class="fv-scrub" id="fvSc" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/><rect class="fv-hit" x="${L}" y="0" width="${W - L - Rr}" height="${H}"/>`;
+  // povzetki
+  let lead = null, lch = 0, takeR = 0; for (let i = 1; i <= R; i++) { const l = P.reduce((b, p) => (p.cum[i] > b.cum[i] ? p : b)); if (lead && l !== lead) { lch++; takeR = i; } lead = l; }
+  let best = { val: -1e9 }; P.forEach((p) => p.d.forEach((val, r) => { if (val > best.val) best = { val, p, r: r + 1 }; }));
+  const wins = P.map((p) => ({ p, n: BEST.filter((k) => k === p.i).length })).sort((a, b) => b.n - a.n)[0];
+  const lead1 = ord[0];
+  const mom = [['Vodstvo', lch ? lch + '× zamenjano' : 'Ves čas isti', takeR ? esc(lead1.name) + ' je na vrh prišel v ' + takeR + '. rundi in ostal tam.' : esc(lead1.name) + ' je vodil od začetka do konca.'], ['Najboljša runda', esc(best.p.name) + ' ' + sgn(best.val), best.r + '. runda'], ['Največ zmaganih rund', esc(wins.p.name) + ' · ' + wins.n + '×', 'od ' + R + ' rund']];
+  // cekini (premaknjeni iz spodnje tabele v razprto vrstico)
+  const a = v.me && v.me.award; const rc = a ? `<div class="fv-rc"><button class="fv-rc-h" type="button"><span>Ti si dobil</span><b><span class="coin">Q</span><span class="fv-cn">0</span><svg class="fv-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></b></button><div class="fv-rc-l"><div>${a.parts.map((q) => `<div class="row"><span>${esc(q.label)}</span><b>+${q.n}</b></div>`).join('')}${a.limited ? '<p class="nt">Danes so bile že 3 igre brez prijateljev, zato za to ni cekinov.</p>' : a.solo ? '<p class="nt">Igra brez prijateljev: polovica cekinov.</p>' : ''}</div></div></div>` : '';
+  box.innerHTML = `<div class="fv-pod">${pod}</div><div class="fv-chart"><div class="fv-ch"><span class="mono">Točke skozi igro</span><div class="fv-leg">${P.map((p) => `<span><i style="background:${p.col}"></i>${esc(p.name.replace(' (avtomatsko)', ''))}</span>`).join('')}<span><i class="o"></i>zmaga runde</span></div></div><svg class="fv-svg" viewBox="0 0 ${W} ${H}">${s}</svg><div class="fv-tip"></div></div><div class="fv-mom">${mom.map(([t, b, c], i) => `<div class="fv-mo" style="animation-delay:${.9 + i * .1}s"><small>${t}</small><b>${b}</b><span>${c}</span></div>`).join('')}</div>${rc}`;
+  // animacije: točke na stopničkah, risanje črt, cekini
+  const cnt = (el, to, ms) => { const t0 = performance.now(); const st = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); };
+  $$('#finViz .fv-sc').forEach((e) => cnt(e, +e.dataset.to, 1100));
+  const svg = box.querySelector('.fv-svg'); svg.querySelectorAll('.fv-path').forEach((e, k) => { const len = e.getTotalLength(); e.style.strokeDasharray = len; e.style.strokeDashoffset = len; e.getBoundingClientRect(); e.style.transition = `stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1) ${k * .12}s`; e.style.strokeDashoffset = 0; });
+  requestAnimationFrame(() => svg.classList.add('in'));
+  fireAttach(box); syncAnims();
+  if (a) { setTimeout(() => cnt(box.querySelector('.fv-cn'), a.credited, 900), 900); const r = box.querySelector('.fv-rc'); r.querySelector('.fv-rc-h').onclick = () => r.classList.toggle('open'); }
+  // drsnik po rundah
+  const tip = box.querySelector('.fv-tip'), sc = svg.querySelector('#fvSc'), hit = svg.querySelector('.fv-hit');
+  const show = (ev) => { const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width; const i = Math.max(1, Math.min(R, Math.round((px - L) / ((W - L - Rr) / R)))); sc.setAttribute('x1', x(i)); sc.setAttribute('x2', x(i));
+    tip.innerHTML = `<div class="t">RUNDA ${i}</div>` + [...P].sort((p1, p2) => p2.cum[i] - p1.cum[i]).map((p) => `<div class="r"><i style="background:${p.col}"></i><span>${esc(p.name.replace(' (avtomatsko)', ''))}${BEST[i - 1] === p.i ? ' ♛' : ''}</span><b>${p.cum[i]}</b><em class="${p.d[i - 1] >= 0 ? 'p' : 'n'}">${sgn(p.d[i - 1])}</em></div>`).join('');
+    const tx = x(i) * r.width / W, ty = Math.min(...P.map((p) => y(p.cum[i]))) * r.height / H; tip.style.left = Math.max(100, Math.min(r.width - 90, tx)) + 14 + 'px'; tip.style.top = Math.max(120, ty + 14) + 'px'; tip.classList.add('on'); };
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', () => { tip.classList.remove('on'); sc.setAttribute('x1', -10); sc.setAttribute('x2', -10); });
 }
 function renderAward(v) {
   const a = v.me && v.me.award; const el = $('#finAw');

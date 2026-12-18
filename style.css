@@ -2216,3 +2216,53 @@ body.mob .fb-btn{right:14px;left:auto;width:38px}body.mob .fb-btn:hover{width:38
 /* v110: v igri in kampanji je gumb za predloge vedno razširjen (na računalniku) */
 body:not(.mob)[data-screen="game"] .fb-btn,body:not(.mob)[data-screen="camp"] .fb-btn{width:184px}
 body:not(.mob)[data-screen="game"] .fb-btn .lbl,body:not(.mob)[data-screen="camp"] .fb-btn .lbl{opacity:1}
+/* ================= v113: potek igre na zaključnem zaslonu (računalnik) ================= */
+.fin-in.viz{max-width:none;width:min(820px,calc(100vw - 48px));padding:28px 30px 24px;max-height:calc(100dvh - 24px);overflow-y:auto}
+.fin-in.viz .fin-aw{display:none}
+.fin-in.viz h2{font-size:34px;margin-bottom:2px}.fin-in.viz>p{margin-bottom:4px}
+.fin-viz:empty{display:none}
+.fv-pod{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:16px 0 6px}
+.fv-pd{width:150px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:fvUp .6s cubic-bezier(.2,.9,.25,1.05) both}
+.fv-pd .avw{--s:46px}.fv-pd.w .avw{--s:58px}
+.fv-pd.w .avw>.av{box-shadow:0 0 0 3px var(--ink2),0 0 0 5px #f0c35a,0 0 30px rgba(240,195,90,.45)}
+.fv-pd b{font:700 14px var(--poppins);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fv-sc{font:800 22px var(--poppins);font-variant-numeric:tabular-nums}
+.fv-blk{width:100%;border-radius:12px 12px 4px 4px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line2);display:grid;place-items:center;font:800 18px var(--poppins);color:var(--mute)}
+.fv-pd.w .fv-blk{background:linear-gradient(180deg,rgba(240,195,90,.22),rgba(240,195,90,.04));border-color:rgba(240,195,90,.5);color:#f0c35a}
+.fv-crown{font-size:20px;line-height:1;color:#f0c35a;filter:drop-shadow(0 0 8px rgba(240,195,90,.6));animation:fvBob 2.4s ease-in-out infinite}
+@keyframes fvBob{50%{transform:translateY(-3px)}}
+@keyframes fvUp{from{opacity:0;transform:translateY(14px)}}
+.fv-chart{position:relative;margin-top:14px;border-radius:18px;background:rgba(0,0,0,.18);border:1px solid var(--line);padding:14px 14px 8px;text-align:left}
+.fv-ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.fv-leg{display:flex;gap:12px;flex-wrap:wrap}.fv-leg span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim)}.fv-leg i{width:10px;height:10px;border-radius:50%}.fv-leg i.o{width:7px;height:7px;background:#f0c35a}
+.fv-svg{width:100%;height:auto;display:block;overflow:visible}
+.fv-gl{stroke:rgba(255,255,255,.06)}.fv-gx{fill:var(--mute);font:600 10px var(--mono)}
+.fv-goal{stroke:rgba(240,195,90,.5);stroke-dasharray:5 5}.fv-goalt{fill:rgba(240,195,90,.85);font:700 10px var(--mono)}
+.fv-path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fv-area{opacity:.1}
+.fv-out{fill:#f0c35a;stroke:var(--ink2);stroke-width:2;opacity:0;transition:opacity .3s}
+.fv-end{stroke:var(--ink2);stroke-width:2;opacity:0;transition:opacity .3s 1.5s}
+.fv-svg.in .fv-out,.fv-svg.in .fv-end{opacity:1}
+.fv-scrub{stroke:rgba(255,255,255,.25);stroke-width:1}.fv-hit{fill:transparent;cursor:crosshair}
+.fv-tip{position:absolute;pointer-events:none;min-width:172px;background:rgba(14,11,12,.96);border:1px solid var(--line2);border-radius:12px;padding:9px 11px;font-size:12.5px;box-shadow:0 12px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .15s;transform:translate(-50%,-105%);z-index:3}
+.fv-tip.on{opacity:1}.fv-tip .t{font:700 11px var(--mono);color:var(--mute);margin-bottom:5px;letter-spacing:.08em}
+.fv-tip .r{display:flex;align-items:center;gap:7px;padding:2px 0}.fv-tip .r i{width:8px;height:8px;border-radius:50%;flex:none}.fv-tip .r span{flex:1;color:var(--dim);white-space:nowrap}.fv-tip .r b{font-variant-numeric:tabular-nums}
+.fv-tip .r em{font-style:normal;font-size:11.5px;width:40px;text-align:right}.fv-tip .r em.p{color:var(--pos)}.fv-tip .r em.n{color:#f2a39c}
+.fv-mom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;text-align:left}
+.fv-mo{border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);padding:11px 12px;animation:fvUp .5s both}
+.fv-mo small{display:block;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.fv-mo b{display:block;font:700 15px var(--poppins);margin-top:4px}.fv-mo span{font-size:12.5px;color:var(--dim)}
+.fv-rc{margin:12px 0 18px;border-radius:16px;border:1px solid rgba(240,195,90,.3);background:linear-gradient(180deg,rgba(240,195,90,.07),rgba(240,195,90,.02));text-align:left}
+.fv-rc-h{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:12px 14px;cursor:pointer;color:var(--fg);font:500 13.5px var(--sans,inherit)}
+.fv-rc-h span:first-child{color:var(--dim)}
+.fv-rc-h b{display:flex;align-items:center;gap:8px;font:800 22px var(--poppins);color:#f6d98b;font-variant-numeric:tabular-nums}.fv-rc-h b .coin{width:22px;height:22px;font-size:11px}
+.fv-chev{transition:transform .3s;color:var(--mute)}.fv-rc.open .fv-chev{transform:rotate(180deg)}
+.fv-rc-l{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s}.fv-rc.open .fv-rc-l{grid-template-rows:1fr}.fv-rc-l>div{overflow:hidden;padding:0 14px}
+.fv-rc-l .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}.fv-rc-l .row b{font-family:var(--mono);color:#f6d98b}
+.fv-rc-l .nt{font-size:12px;color:var(--mute);margin:8px 0 10px}
+.fv-rc.open .fv-rc-l>div{padding-bottom:8px}
+@media (prefers-reduced-motion:reduce){.fv-pd,.fv-mo,.fv-crown{animation:none}.fv-path{transition:none!important;stroke-dasharray:none!important}}
+.fin-in.viz{padding:22px 28px 20px}.fin-in.viz h2{font-size:30px;margin:4px 0 0}
+.fv-pod{margin:10px 0 4px}.fv-pd{gap:4px}.fv-sc{font-size:19px}.fv-blk{font-size:15px}
+.fv-mo{padding:9px 12px}.fv-rc{margin:10px 0 14px}.fv-rc-h{padding:9px 14px}
+@media (max-height:820px){.fin-in.viz{padding:16px 24px 14px}.fin-in.viz h2{font-size:26px}.fv-blk{display:none}.fv-pd .avw{--s:38px}.fv-pd.w .avw{--s:46px}.fv-crown{font-size:16px}.fv-mo span{display:none}.fv-chart{margin-top:8px;padding:10px 12px 6px}.fv-mom{margin-top:8px}.fv-rc{margin:8px 0 10px}}

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=81">
+<link rel="stylesheet" href="style.css?v=82">
 <script defer src="/track.js?v=2"></script>
 </head>
 <body data-screen="boot">
@@ -171,7 +171,7 @@
 
 <div class="toast" id="toast"></div>
 <div class="pause" id="pause" hidden><div class="pause-in"><span class="mono pz-a">Admin je dal pavzo</span><span class="mono pz-c">Kampanja</span><h2>Pavza</h2><p class="pz-a">Čas stoji. Ko admin klikne Nadaljuj, gremo naprej.</p><p class="pz-c">Čas stoji, boti čakajo. Ko klikneš Nadaljuj, igraš naprej. Če zapreš zavihek, se igra konča in ne šteje.</p><button class="btn pri" id="bResume" hidden>Nadaljuj</button></div></div>
-<div class="fin" id="fin" hidden><div class="fin-in"><span class="mono">Konec igre</span><h2 id="finT"></h2><p id="finP"></p><div class="fin-stars" id="finStars"></div><div class="fin-pot" id="finPot"></div><div class="fin-aw" id="finAw"></div><div class="fin-btns"><button class="btn" id="finNext" hidden>Naslednji nivo</button><button class="btn pri" id="finBack">Nazaj na sobe</button></div></div></div>
+<div class="fin" id="fin" hidden><div class="fin-in"><span class="mono">Konec igre</span><h2 id="finT"></h2><p id="finP"></p><div class="fin-stars" id="finStars"></div><div class="fin-viz" id="finViz"></div><div class="fin-pot" id="finPot"></div><div class="fin-aw" id="finAw"></div><div class="fin-btns"><button class="btn" id="finNext" hidden>Naslednji nivo</button><button class="btn pri" id="finBack">Nazaj na sobe</button></div></div></div>
 <div class="log" id="log" hidden>
   <div class="log-card">
     <span class="mono" id="logSub">Dnevnik</span>
@@ -224,7 +224,7 @@
 </aside>
 <div class="fb-big" id="fbBig" hidden><div class="fb-hint">Obkroži, kje je težava</div><div class="fb-bw" id="fbBW"><img id="fbBI" alt=""><canvas id="fbBC"></canvas></div><div class="fb-bb"><button type="button" class="btn" id="fbClr">Pobriši</button><button type="button" class="btn fb-ok" id="fbOk">Končano</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-<script type="module" src="app.js?v=106"></script>
+<script type="module" src="app.js?v=107"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="zap" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"><animate attributeName="seed" values="1;9;4;12;7;2" dur=".5s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
 </body>
 </html>
