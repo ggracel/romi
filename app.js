@@ -1555,9 +1555,12 @@ const fbTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(
 async function fbCapture() { const f = $('#campF'); const inCamp = document.body.dataset.screen === 'camp' && f && f.contentWindow;
   const win = inCamp ? f.contentWindow : window, doc = win.document, w = win.innerWidth, hgt = win.innerHeight;
   const lib = await fbLib(win);
-  const opt = { quality: .78, pixelRatio: Math.min(1, 1280 / w), width: w, height: hgt, backgroundColor: '#0b0909', canvasWidth: Math.round(w * Math.min(1, 1280 / w)), canvasHeight: Math.round(hgt * Math.min(1, 1280 / w)),
+  const k = Math.max(.5, Math.min(window.devicePixelRatio || 1, 2000 / w)); const opt = { quality: .86, pixelRatio: k, width: w, height: hgt, backgroundColor: '#0b0909',
     style: { transform: 'none' }, ...(!inCamp && FB.font ? { fontEmbedCSS: FB.font } : {}), filter: (n) => !(n.classList && (n.classList.contains('fb-btn') || n.classList.contains('fb-dr') || n.classList.contains('fb-big') || n.id === 'toast')) };
-  try { return await fbTimeout(lib.toJpeg(doc.body, opt), 9000); } catch (_) { return await fbTimeout(lib.toJpeg(doc.body, { ...opt, skipFonts: true }), 7000); } }
+  let s; try { s = await fbTimeout(lib.toJpeg(doc.body, opt), 9000); } catch (_) { s = await fbTimeout(lib.toJpeg(doc.body, { ...opt, skipFonts: true }), 7000); }
+  // strežnik sprejme do 2,5 MB; če je slika prevelika, jo zmanjšamo
+  if (s && s.length > 2300000) s = await fbTimeout(lib.toJpeg(doc.body, { ...opt, quality: .72, pixelRatio: k * .75 }), 9000);
+  return s; }
 function fbCtx() { const v = S.view || {}; const sc = document.body.dataset.screen; const ver = ((document.querySelector('script[src*="app.js"]') || {}).src || '').match(/v=(\d+)/);
   const ua = navigator.userAgent; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'brskalnik';
   const os = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'drugo';
