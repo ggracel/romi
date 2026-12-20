@@ -6,6 +6,7 @@ const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnbmloZGxwcmpxcGF3dnB6bnN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3ODAwODAsImV4cCI6MjEwMTM1NjA4MH0.HQgn-5op-0BYAMllyE3rbhwlLPILxvl1OVnqXau_33g';
 const MOCK = new URLSearchParams(location.search).has('mock');
 const COLORS = ['var(--teal)', 'var(--warn)', 'var(--pos)', 'var(--viol)'];
+const MH = { mv: 'home', inst: null }; // prva stran za telefon (v114)
 const $ = (s) => document.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const red = (s) => s === '♥' || s === '♦';
@@ -221,6 +222,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'mhome', mobonly: 1, a: 'ics', k: 'Novo', t: 'Nova prva stran', d: 'Vse je zdaj na enem zaslonu: Igraj, Kampanja, Dnevni izziv, avtomat, lestvica in naloge. V Profilu lahko Romi dodaš na domači zaslon, da se odpre kot aplikacija.', c: 'rgba(70,190,197,.30)' },
   { id: 'potek', desk: 1, a: 'pod', k: 'Novo', t: 'Potek igre na koncu', d: 'Ko se igra konča, zdaj vidiš graf točk skozi vse runde. Z miško greš čez graf in vidiš, kdo je imel koliko v vsaki rundi. Cekine, ki si jih dobil, razpreš s klikom.', c: 'rgba(240,195,90,.30)' },
   { id: 'gard', desk: 1, a: 'ics', k: 'Trgovina', t: 'Trgovina je zdaj garderoba', d: 'Na računalniku zdaj po trgovini listaš kot po omari: zgoraj izbereš sekcijo, v sredini vrtiš z miško, koleščkom ali puščicami. Desno kupiš, spodaj vidiš, kaj trenutno nosiš.', c: 'rgba(240,195,90,.30)' },
   { id: 'surprise', a: 'tbl', k: 'Trgovina', t: 'Nov zvok: Surprise!', d: 'V trgovini je nov zvok za odpiranje. Kupiš ga za 400 cekinov, slišijo ga vsi za mizo, ko položiš prvo kombinacijo.', c: 'rgba(70,190,197,.30)' },
@@ -254,7 +256,7 @@ function newsSeen() { if (S.news && S.news._u === (S.user ? S.user.id : null)) r
   const seen = new Set([...dev, ...((s && s.seen) || []), ...((m && m.seen) || [])]);
   for (const o of [s, m]) if (o && NEWS_OLD[o.id]) NEWS_OLD[o.id].forEach((k) => seen.add(k));
   const out = { id: NEWS.id, f: { ...((m && m.f) || {}), ...((s && s.f) || {}) }, seen: [...seen], _u: uid }; if (uid) S.news = out; return out; }
-const newsSlides = () => { if (!S.user) return []; const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && (!x.pc || innerWidth > 900) && !s.seen.includes(x.id)); };
+const newsSlides = () => { if (!S.user) return []; const s = newsSeen(); return NEWS.slides.filter((x) => (!x.hub || hubOn()) && (!x.desk || hubOn()) && (!x.pc || innerWidth > 900) && (!x.mobonly || document.body.classList.contains('mob')) && !s.seen.includes(x.id)); };
 function newsSaw(ids) { const s = newsSeen(); let ch = false; for (const k of ids) if (!s.seen.includes(k)) { s.seen.push(k); ch = true; } if (ch) newsSave(); }
 let nSaveT; function newsSave() { const s = S.news || newsSeen(); const uid = S.user ? S.user.id : null; try { localStorage.setItem(NEWS_DEV, JSON.stringify(s.seen)); if (uid) localStorage.setItem('romi-news-' + uid, JSON.stringify({ id: s.id, f: s.f, seen: s.seen })); } catch (_) {}
   clearTimeout(nSaveT); nSaveT = setTimeout(() => { if (MOCK || !sb) return; sb.auth.updateUser({ data: { romi_news: { id: NEWS.id, f: s.f, seen: s.seen } } }).catch(() => {}); }, 800); }
@@ -530,7 +532,7 @@ async function loadRooms() {
   renderRooms(); ensureLooks((S.allPlayers || []).filter((p) => !p.is_bot).map((p) => p.user_id)).then((ch) => { if (ch && document.body.dataset.screen === 'lobby') renderRooms(); });
 }
 async function enterLobby() {
-  unwake(); document.body.classList.remove('menu-open'); show('lobby'); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
+  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
   loadCamp().then(() => renderToday()); loadWallet(); giftCheck();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
@@ -538,7 +540,7 @@ async function enterLobby() {
   // dnevni izziv (zasebna soba) po osvežitvi strani: vrni se v igro
   if (mine && !MOCK) { const { data: pr } = await sb.from('romi_rooms').select('*').eq('id', mine.room_id).maybeSingle(); if (pr && pr.private && pr.status === 'playing') { S.room = pr; subscribeRoom(pr.id, () => refreshRoom()); startGame(); } }
 }
-function renderRooms() { renderRooms0(); fireAttach($('#rooms')); syncAnims(); hubData(); }
+function renderRooms() { renderRooms0(); fireAttach($('#rooms')); syncAnims(); hubData(); mhRender(); }
 function renderRooms0() {
   const el = $('#rooms'); const uid = S.user.id;
   const cards = S.rooms.map((r) => { const ps = S.allPlayers.filter((p) => p.room_id === r.id).sort((a, b) => a.seat - b.seat); const mine = ps.some((p) => p.user_id === uid); const adminName = ps.find((p) => p.user_id === r.admin)?.name || '?';
@@ -1459,7 +1461,7 @@ async function renderToday() {
   el.innerHTML = `<div class="td-hi"><div><h2>${esc(head[0])}</h2><p>${head[1]}</p></div><div class="rew"><div class="rew-h"><span class="mono">Dnevni avtomat · ${w.streak || 0} ${(w.streak || 0) === 1 ? 'dan' : (w.streak || 0) === 2 ? 'dneva' : 'dni'} zapored</span>${avail ? `<button class="btn pri" id="bClaim">Zavrti avtomat</button>` : '<span class="small-note">Danes zavrteno, pridi jutri</span>'}</div><div class="rds">${cells}</div></div></div><div class="td-row">${chal}${tcard}</div>${camp}`;
   const b = $('#bDaily'); if (b) b.onclick = startDaily;
   const bc = $('#bClaim'); if (bc) bc.onclick = () => showDailyReward(info.nextDaily);
-  $('#bCamp').onclick = openCampaign; hubData();
+  $('#bCamp').onclick = openCampaign; hubData(); mhRender();
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
@@ -1585,7 +1587,7 @@ async function loadLeaderboard() {
   let rows = [];
   if (MOCK) rows = [{ name: 'Gašper', points: 1240, games: 6, wins: 3, user_id: 'me' }, { name: 'Jaka', points: 980, games: 6, wins: 2, user_id: 'b1' }, { name: 'Nejc', points: 410, games: 3, wins: 1, user_id: 'b2' }];
   else { const { data } = await sb.from('romi_stats').select('*').order('points', { ascending: false }).limit(20); rows = data || []; }
-  S.lbRows = rows; hubData();
+  S.lbRows = rows; hubData(); mhRender();
   if (!rows.length) { el.innerHTML = '<span class="small-note">Še ni zaključenih iger. Štejejo samo igre, odigrane do 500 točk.</span>'; return; }
   el.innerHTML = '<ol class="lbl">' + rows.map((r, i) => `<li class="${r.user_id === S.user?.id ? 'you' : ''} ${i < 3 ? 'top' + (i + 1) : ''}"><span class="lb-rank">${i + 1}</span>${avHTML(r.name, COLORS[i % 4], frameOf(r.user_id), 'lb' + i)}<span class="lb-name">${esc(r.name)}<small>${r.games} ${r.games === 1 ? 'igra' : r.games === 2 ? 'igri' : r.games < 5 ? 'igre' : 'iger'} · ${r.wins} ${r.wins === 1 ? 'zmaga' : r.wins === 2 ? 'zmagi' : r.wins > 2 && r.wins < 5 ? 'zmage' : 'zmag'}</small></span><span class="lb-pts">${r.points}<small>točk</small></span></li>`).join('') + '</ol><p class="lb-note">Štejejo samo igre, odigrane do 500 točk.</p>';
   fireAttach(el); syncAnims(); if (!S.lbLooks) { S.lbLooks = true; ensureLooks(rows.map((r) => r.user_id)).then((ch) => { S.lbLooks = false; if (ch) loadLeaderboard(); }); }
@@ -1731,3 +1733,50 @@ function gdBind() { const fl = $('#gdFlow'); let x0 = null, i0 = 0, moved = 0;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); gdGo(GD.idx + (e.key === 'ArrowRight' ? 1 : -1)); }
     else if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#mShop').hidden = true; } }, true);
   addEventListener('resize', () => { if ($('#mShop').hidden) return; if (gdOn() !== $('#mShop').classList.contains('gd-on')) { $('#mShop').classList.toggle('gd-on', gdOn()); renderShop(); } else if (gdOn()) gdPlace(true); }); }
+
+/* ================= v114: prva stran za telefon (štirje gumbi) in namestitev na domači zaslon ================= */
+const MH_IC = { cards: '<rect x="3" y="5" width="11" height="15" rx="2"/><rect x="10" y="3" width="11" height="15" rx="2"/>', live: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.8 6 5.5"/>', map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', medal: '<circle cx="12" cy="9" r="6"/><path d="M9 14.5 7.5 21l4.5-2.5 4.5 2.5-1.5-6.5"/>', slot: '<rect x="4" y="5" width="13" height="14" rx="2"/><path d="M8 5v14M13 5v14M20 8v6"/>', lb: '<path d="M4 20V10h5v10M9.5 20V4h5v16M15 20v-7h5v7"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 8v6M9.5 11.500 12 14l2.500-2.500"/>' };
+const mhOn = () => document.body.classList.contains('mob');
+const mhStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); MH.inst = e; mhRender(); });
+addEventListener('appinstalled', () => { MH.inst = null; mhRender(); });
+function mhGo(v) { MH.mv = v; mhRender(); window.scrollTo(0, 0); const l = $('section[data-view="lobby"]'); if (l) l.scrollTop = 0; }
+async function mhInstall() { if (MH.inst) { MH.inst.prompt(); try { await MH.inst.userChoice; } catch (_) {} MH.inst = null; mhRender(); return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); toast(ios ? 'V Safariju tapni Deli (kvadrat s puščico) in izberi "Dodaj na začetni zaslon".' : 'V meniju brskalnika (tri pike) izberi "Dodaj na začetni zaslon" ali "Namesti aplikacijo".'); }
+function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mhBody'), chip = $('#coinChip'); if (!sec || !body || !S.user) return;
+  if (!mhOn()) { sec.removeAttribute('data-mv'); if (chip.parentNode.id === 'mhTop') $('.topbtns').insertBefore(chip, $('.topbtns a')); return; }
+  if (chip.parentNode.id !== 'mhTop') $('#mhTop').insertBefore(chip, $('#mhAv'));
+  sec.dataset.mv = MH.mv; $('#mhAv').innerHTML = avHTML(myName(), COLORS[0], frameOf(S.user.id), 'mhav'); fireAttach($('#mhAv'));
+  $$('#mnav button').forEach((b) => b.classList.toggle('on', b.dataset.n === (MH.mv === 'profile' ? 'profile' : 'home')));
+  $('#msubT').textContent = { rooms: 'Sobe', daily: 'Dnevni izziv', tasks: 'Dnevne naloge', lb: 'Lestvica', profile: 'Profil' }[MH.mv] || '';
+  const nm = esc(myName().split(' ')[0]), info = S.walletInfo, w = (info && info.wallet) || S.wallet || {};
+  if (MH.mv === 'profile') { body.innerHTML = `<div class="mh-prof">${avHTML(myName(), COLORS[0], frameOf(S.user.id), 'mhpf')}<b>${esc(myName())}</b><span><span class="coin">Q</span>${w.coins ?? 0} cekinov</span></div>
+      ${mhStandalone() ? '' : `<button class="mh-row" data-a="install"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.phone}</svg></span><span><b>Dodaj Romi na domači zaslon</b><small>odpre se kot aplikacija, čez cel zaslon</small></span></button>`}
+      <button class="mh-row" data-a="set"><span><b>Nastavitve</b><small>zvok, velikost kart, miza</small></span></button><a class="mh-row" href="https://foqs.si/hub"><span><b>foqs. Hub</b><small>ostale foqs. aplikacije</small></span></a><button class="mh-row" data-a="out"><span><b>Odjava</b></span></button>`; fireAttach(body); syncAnims(); return; }
+  if (MH.mv !== 'home') { body.innerHTML = ''; return; }
+  const rooms = (S.rooms || []).length, mineRoom = (S.saved || []).length;
+  const C = S.camp || { stars: {}, total: 0 }, NL = E.CAMPAIGN.levels.length, won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length, nextLv = Math.min(NL, won + 1), nch = chOf(nextLv);
+  const dr = info && info.dailyResult, dDone = dr && dr.score != null, avail = info && info.dailyAvail, st = info ? (avail ? info.nextDaily.streak : (w.streak || 1)) : 0;
+  const tasks = (info && info.tasks) || [], nDone = tasks.filter((t) => t.claimed || t.progress >= t.target).length, canClaim = tasks.some((t) => !t.claimed && t.progress >= t.target);
+  const lb = S.lbRows || [], top = lb.slice(0, 3), myPl = lb.findIndex((r) => r.user_id === S.user.id) + 1, pod = top.length === 3 ? [top[1], top[0], top[2]] : top;
+  const pl = (n, a, b, c) => n === 1 ? a : n === 2 ? b : c;
+  body.innerHTML = `<h2 class="mh-hi">Ej ${nm}, kaj bo danes?</h2><div class="mh-tiles">
+    <button class="mh-tile" data-a="rooms" style="--c:#46BEC5"><i class="gl"></i><span class="ti"><svg viewBox="0 0 24 24">${MH_IC.cards}</svg></span><b>Igraj</b><span>${mineRoom ? 'čaka te shranjena igra' : rooms ? rooms + ' ' + pl(rooms, 'soba odprta', 'sobi odprti', rooms < 5 ? 'sobe odprte' : 'sob odprtih') : 'odpri svojo sobo'}</span></button>
+    <button class="mh-tile" data-a="live" style="--c:#ff7b6e"><i class="gl"></i><span class="bd">KMALU</span><span class="ti"><svg viewBox="0 0 24 24">${MH_IC.live}</svg></span><b>V živo</b><span>prave karte, točke tukaj</span></button>
+    <button class="mh-tile" data-a="camp" style="--c:#f0c35a"><i class="gl"></i><span class="ti"><svg viewBox="0 0 24 24">${MH_IC.map}</svg></span><b>Kampanja</b><span>${won >= NL ? 'lovi še zvezdice' : esc(nch.place) + ' · miza ' + nextLv}</span><div class="pg"><i style="width:${Math.round(won / NL * 100)}%"></i></div></button>
+    <button class="mh-tile" data-a="daily" style="--c:#b28cf0"><i class="gl"></i>${info ? `<span class="bd">${dDone ? 'OPRAVLJENO' : dr ? 'NEDOKONČAN' : 'ŠE ČAKA'}</span>` : ''}<span class="ti"><svg viewBox="0 0 24 24">${MH_IC.medal}</svg></span><b>Dnevni izziv</b><span>${dDone ? 'tvoj rezultat: ' + dr.score : 'ista mešanica za vse'}</span></button></div>
+    <button class="mh-row ${avail ? 'hot' : ''}" data-a="spin"><span class="ri"><svg viewBox="0 0 24 24">${MH_IC.slot}</svg></span><span><b>${avail ? 'Potegni ročico' : 'Danes zavrteno'}</b><small>${info ? st + '. dan zapored' + (avail ? '' : ', pridi jutri') : 'dnevni avtomat'}</small></span><span class="d7">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<i class="${d < st || (d === st && !avail) ? 'on' : d === st ? 'now' : ''}"></i>`).join('')}</span></button>
+    <button class="mh-row" data-a="lb"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.lb}</svg></span><span><b>Lestvica</b><small>${myPl ? 'ti si ' + myPl + '.' : 'odigraj igro do 500'}</small></span><span class="pod">${pod.map((r) => `<span>${avHTML(r.name, COLORS[lb.indexOf(r) % 4], frameOf(r.user_id), 'mhl' + lb.indexOf(r))}<em>${r.points}</em></span>`).join('')}</span></button>
+    <button class="mh-row ${canClaim ? 'hot' : ''}" data-a="tasks"><span class="ring" style="--p:${tasks.length ? nDone / tasks.length : 0}"><span>${nDone}/${tasks.length || 3}</span></span><span><b>Dnevne naloge</b><small>${canClaim ? 'poberi nagrado' : nDone >= tasks.length && tasks.length ? 'vse opravljeno' : 'vsaka +15 cekinov'}</small></span></button>
+    ${mhStandalone() || localStorage.getItem('romi-inst-x') ? '' : `<div class="mh-row inst"><button data-a="install" class="in"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.phone}</svg></span><span><b>Dodaj Romi na domači zaslon</b><small>odpre se kot aplikacija</small></span></button><button data-a="instx" class="x" aria-label="Skrij">×</button></div>`}`;
+  fireAttach(body); syncAnims(); }
+$('#mh').addEventListener('click', (e) => { if (e.target.closest('#msubB')) return mhGo('home'); if (e.target.closest('#mhAv')) return mhGo('profile'); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, info = S.walletInfo;
+  if (a === 'rooms' || a === 'daily' || a === 'tasks' || a === 'lb') return mhGo(a);
+  if (a === 'live') return toast('Igre v živo pridejo z naslednjo posodobitvijo.');
+  if (a === 'camp') return openCampaign();
+  if (a === 'spin') return info && info.dailyAvail ? showDailyReward(info.nextDaily) : toast('Danes si že zavrtel. Jutri te čaka nov poteg.');
+  if (a === 'install') return mhInstall();
+  if (a === 'instx') { try { localStorage.setItem('romi-inst-x', '1'); } catch (_) {} return mhRender(); }
+  if (a === 'set') return $('#btnSize').click(); if (a === 'out') return $('#btnLogout').click(); });
+$('#mnav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.n; if (n === 'home') mhGo('home'); else if (n === 'profile') mhGo('profile'); else if (n === 'shop') openShop(); else if (n === 'hist') openHist(); };
+addEventListener('resize', () => { if (document.body.dataset.screen === 'lobby') mhRender(); });

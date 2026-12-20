@@ -1,0 +1,18 @@
+{
+  "name": "Romi",
+  "short_name": "Romi",
+  "description": "Romi - kartna igra za prijatelje.",
+  "id": "/romi/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0b0c",
+  "theme_color": "#141112",
+  "lang": "sl",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
