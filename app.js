@@ -223,6 +223,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'gdm', mobonly: 1, a: 'pod', k: 'Trgovina', t: 'Nova trgovina na telefonu', d: 'Trgovina je zdaj garderoba: zgoraj izbereš razdelek, s prstom listaš po vrtiljaku, spodaj vidiš, kaj trenutno nosiš. Učinek ali zvok preizkusiš s tapom na kartico v sredini.', c: 'rgba(240,195,90,.30)' },
   { id: 'live', a: 'ics', k: 'Novo', t: 'Igre v živo', d: 'Igrate s pravimi kartami, točke pa vpišete v Romi. Eden naredi mizo in pokaže kodo, ostali se pridružijo s svojim profilom. Ko soigralci potrdijo rezultat, gre igra na lestvico. Na telefonu: prva stran, V živo.', c: 'rgba(255,123,110,.30)' },
   { id: 'razcep', a: 'pod', k: 'Kampanja', t: 'Dve novi vasi: Višnja Gora in Bič', d: 'Po Graclu se pot razcepi. Izbereš sam, kam greš najprej: 7A Višnja Gora ali 7B Bič. V vsaki čaka 10 miz, močnejši nasprotniki in šef, ki ti za zmago da novo mizo in nov hrbet kart.', c: 'rgba(240,195,90,.30)' },
   { id: 'mhome', mobonly: 1, a: 'ics', k: 'Novo', t: 'Nova prva stran', d: 'Vse je zdaj na enem zaslonu: Igraj, Kampanja, Dnevni izziv, avtomat, lestvica in naloge. V Profilu lahko Romi dodaš na domači zaslon, da se odpre kot aplikacija.', c: 'rgba(70,190,197,.30)' },
@@ -1689,14 +1690,16 @@ const GD_CATS = [['back', 'Hrbti kart', '<rect x="5" y="3" width="14" height="18
 const GD_SLOT = { back: 'Hrbet', felt: 'Miza', frame: 'Okvir', fx: 'Učinek', snd: 'Zvok', face: 'Karte' };
 const GD_DESC = { back: 'Hrbet tvojih kart. Vidijo ga vsi za mizo, ko držiš karte.', felt: 'Tvoja miza. Vidijo jo vsi, ko gostiš sobo.', frame: 'Obroč okrog tvojega imena. Vidijo ga vsi za mizo.', fx: 'Kaj se zgodi, ko položiš prvo kombinacijo.', snd: 'Zvok, ko položiš prvo kombinacijo. Slišijo ga vsi za mizo.', face: 'Kako izgledajo tvoje karte. To vidiš samo ti.' };
 const GD_NEW = ['snd_surprise'];
-function gdOn() { return innerWidth > 900 && !document.body.classList.contains('mob'); }
+// garderoba je trgovina povsod; na telefonu dobi svojo postavitev (razred gd-m)
+function gdOn() { return true; }
+function gdM() { return innerWidth <= 900 || document.body.classList.contains('mob'); }
 function gdW() { return S.wallet || { coins: 0, owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic' }; }
 const gdOwn = (it) => gdW().owned.includes(it.id) || it.id.endsWith('_classic');
 const gdEq = (it) => (gdW()[it.kind] || 'classic') === it.id.split('_')[1];
 const gdLk = (it) => it.locked && !gdOwn(it);
 const gdRar = (it) => it.locked ? ['Šefovski', '#ff8f6b'] : !it.price ? ['Osnovno', '#9aa3a4'] : it.price <= 300 ? ['Navaden', '#9aa3a4'] : it.price <= 500 ? ['Redek', '#46BEC5'] : it.price <= 900 ? ['Epski', '#b28cf0'] : ['Legendaren', '#f0c35a'];
 const gdList = () => SHOP.filter((x) => x.kind === GD.cat);
-function renderGd() { const m = $('#mShop'); m.classList.add('gd-on'); setCoins(gdW().coins);
+function renderGd() { const m = $('#mShop'); m.classList.add('gd-on'); m.classList.toggle('gd-m', gdM()); setCoins(gdW().coins);
   if (!$('#gd')) $('#shopList').insertAdjacentHTML('afterend', '<div class="gd" id="gd"><div class="gd-fan" id="gdFan"></div><div class="gd-stage"><div class="gd-fw"><div class="gd-flow" id="gdFlow"></div><button class="gd-nav l" id="gdL" aria-label="Nazaj">‹</button><button class="gd-nav r" id="gdR" aria-label="Naprej">›</button></div><div class="gd-info" id="gdInfo"></div></div><div class="gd-load" id="gdLoad"></div></div>') || gdBind();
   gdFan(); gdFlow(GD.first); GD.first = false; gdLoad(); }
 function gdFan() { const R = [-9, -5, -1, 3, 7, 11];
@@ -1705,16 +1708,17 @@ function gdFlow(first) { const L = gdList(), fl = $('#gdFlow'); fl.querySelector
   L.forEach((it, j) => { const d = document.createElement('div'); d.className = 'gd-cv k-' + it.kind + (gdLk(it) ? ' lk' : ''); d.dataset.j = j; d.innerHTML = `<div class="gd-card"><div class="gd-pv">${shopPv(it)}</div>${gdLk(it) ? '<span class="gd-lkb">ZAKLENJENO</span>' : ''}<span class="gd-stamp">V LASTI</span></div>`; fl.appendChild(d); });
   if (first) GD.idx = Math.max(0, L.findIndex(gdEq)); GD.idx = Math.min(GD.idx, L.length - 1);
   fireAttach(fl); syncAnims(); gdPlace(true); }
-function gdPlace(quiet) { const L = gdList(), sp = Math.min(170, Math.max(120, innerWidth * .1));
+function gdPlace(quiet) { const L = gdList(), mm = gdM(), gs = mm ? (innerHeight >= 880 ? 1.38 : innerHeight >= 780 ? 1.24 : innerHeight >= 700 ? 1.06 : .86) : 1, sp = mm ? Math.min(innerWidth * .37, Math.max(96, innerWidth * .3) * gs) : Math.min(170, Math.max(120, innerWidth * .1)), far = mm ? 2 : 3;
+  $('#gdFlow').style.setProperty('--gs', gs);
   $$('#gdFlow .gd-cv').forEach((d) => { const o = +d.dataset.j - GD.idx, a = Math.abs(o); d.classList.toggle('c', !o);
-    d.style.transform = `translateX(${o * sp}px) translateZ(${-a * 120}px) rotateY(${!o ? 0 : o > 0 ? -38 : 38}deg) scale(${!o ? 1.06 : 1})`; d.style.opacity = a > 3 ? 0 : 1 - a * .18; d.style.zIndex = 50 - a; d.style.pointerEvents = a > 3 ? 'none' : ''; d.style.setProperty('--rc', gdRar(L[+d.dataset.j])[1]); });
+    d.style.transform = `translateX(${o * sp}px) translateZ(${-a * 120}px) rotateY(${!o ? 0 : o > 0 ? -38 : 38}deg) scale(${!o ? 1.06 : 1})`; d.style.opacity = a > far ? 0 : 1 - a * (mm ? .3 : .18); d.style.zIndex = 50 - a; d.style.pointerEvents = a > far ? 'none' : ''; d.style.setProperty('--rc', gdRar(L[+d.dataset.j])[1]); });
   $('#mShop .modal-in').style.setProperty('--rc', gdRar(L[GD.idx])[1]); gdInfo(); if (!quiet) gdTick(); }
 function gdInfo() { const L = gdList(), it = L[GD.idx], w = gdW(), [rn, rc] = gdRar(it), lk = gdLk(it), own = gdOwn(it), e = gdEq(it);
   const desc = lk ? 'Tega ne kupiš. ' + it.locked + '.' : it.note || GD_DESC[it.kind];
   let b; if (lk) b = '<button class="gd-big no" disabled>Zaklenjeno</button>'; else if (e) b = '<button class="gd-big on" disabled>✓ Uporabljaš</button>'; else if (own) b = '<button class="gd-big use" id="gdAct">Uporabi</button>';
   else if (w.coins < it.price) b = `<button class="gd-big no" disabled>Manjka še ${it.price - w.coins} cekinov</button><div class="gd-prog"><i style="width:${w.coins / it.price * 100}%"></i></div>`;
   else b = `<button class="gd-big buy" id="gdAct"><span class="coin">Q</span>Kupi za ${it.price}</button>`;
-  $('#gdInfo').innerHTML = `<div class="gd-tags"><span class="gd-rar" style="--rc:${rc}">${rn}</span>${GD_NEW.includes(it.id) ? '<span class="gd-rar" style="--rc:#46BEC5">Novo</span>' : ''}${own && !it.id.endsWith('_classic') ? '<span class="gd-own">✓ v lasti</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(desc)}</p>${b}<div class="gd-dots">${L.map((_, j) => `<i class="${j === GD.idx ? 'on' : ''}"></i>`).join('')}</div>${['snd', 'fx'].includes(it.kind) && it.id.indexOf('_classic') < 0 ? `<p class="gd-hint">Klikni kartico v sredini za ${it.kind === 'snd' ? 'poslušanje' : 'predogled'}.</p>` : ''}`;
+  $('#gdInfo').innerHTML = `<div class="gd-tags"><span class="gd-rar" style="--rc:${rc}">${rn}</span>${GD_NEW.includes(it.id) ? '<span class="gd-rar" style="--rc:#46BEC5">Novo</span>' : ''}${own && !it.id.endsWith('_classic') ? '<span class="gd-own">✓ v lasti</span>' : ''}</div><h3>${esc(it.name)}</h3><p>${esc(desc)}</p>${b}<div class="gd-dots">${L.map((_, j) => `<i class="${j === GD.idx ? 'on' : ''}"></i>`).join('')}</div>${['snd', 'fx'].includes(it.kind) && it.id.indexOf('_classic') < 0 ? `<p class="gd-hint">${gdM() ? 'Tapni' : 'Klikni'} kartico v sredini za ${it.kind === 'snd' ? 'poslušanje' : 'predogled'}.</p>` : ''}`;
   const a = $('#gdAct'); if (a) a.onclick = () => gdAct(it, own); }
 async function gdAct(it, own) { if (GD.busy) return; GD.busy = true; const cv = $(`#gdFlow .gd-cv[data-j="${GD.idx}"]`);
   try {
@@ -1729,7 +1733,7 @@ function gdLoad(pulse) { const w = gdW();
     return `<button class="gd-ls k-${k} ${k === GD.cat ? 'cur' : ''} ${pulse === k ? 'pulse' : ''}" data-k="${k}"><span class="t">${GD_SLOT[k]}</span><span class="m">${shopPv(it).replace(/data-(fx|osnd)="/g, 'data-x$1="')}</span><b>${esc(it.name)}</b></button>`; }).join('');
   fireAttach($('#gdLoad')); syncAnims(); }
 function gdGo(n) { const L = gdList(); const i = Math.max(0, Math.min(L.length - 1, n)); if (i === GD.idx) return; GD.idx = i; gdPlace(); }
-function gdCat(k) { if (k === GD.cat) return; GD.cat = k; gdFan(); gdFlow(true); gdLoad(); }
+function gdCat(k) { if (k === GD.cat) return; GD.cat = k; gdFan(); gdFlow(true); gdLoad(); if (gdM()) { const t = $('#gdFan .gd-tab.on'); if (t) t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } }
 function gdPreview(cv) { const f = cv.querySelector('[data-fx]'), s = cv.querySelector('[data-osnd]');
   if (f) playFx(f.dataset.fx, rectOf(f), 70);
   if (s && s.dataset.osnd !== 'classic') { if (!S.vol) return toast('Zvok imaš izklopljen. Vklopiš ga v nastavitvah.', 'bad'); audio(); playOsnd(s.dataset.osnd, true); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); } }
@@ -1746,13 +1750,13 @@ function gdBind() { const fl = $('#gdFlow'); let x0 = null, i0 = 0, moved = 0;
   $('#gdFan').onclick = (e) => { const b = e.target.closest('.gd-tab'); if (b) gdCat(b.dataset.k); };
   $('#gdLoad').onclick = (e) => { const b = e.target.closest('.gd-ls'); if (b) gdCat(b.dataset.k); };
   fl.addEventListener('pointerdown', (e) => { if (e.target.closest('.gd-nav') || e.button) return; x0 = e.clientX; i0 = GD.idx; moved = 0; });
-  addEventListener('pointermove', (e) => { if (x0 === null) return; const dx = e.clientX - x0; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) fl.classList.add('drag'); const n = i0 - Math.round(dx / 120); if (n !== GD.idx) gdGo(n); });
+  addEventListener('pointermove', (e) => { if (x0 === null) return; const dx = e.clientX - x0; moved = Math.max(moved, Math.abs(dx)); if (moved > 6) fl.classList.add('drag'); const n = i0 - Math.round(dx / (gdM() ? 72 : 120)); if (n !== GD.idx) gdGo(n); });
   addEventListener('pointerup', (e) => { if (x0 === null) return; fl.classList.remove('drag'); if (moved < 6) { const cv = e.target.closest && e.target.closest('.gd-cv'); if (cv) { const j = +cv.dataset.j; if (j === GD.idx) gdPreview(cv); else gdGo(j); } } x0 = null; });
   fl.addEventListener('wheel', (e) => { e.preventDefault(); if (Math.abs(e.deltaX) + Math.abs(e.deltaY) < 8 || fl.lock) return; fl.lock = 1; gdGo(GD.idx + ((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1)); setTimeout(() => (fl.lock = 0), 140); }, { passive: false });
   addEventListener('keydown', (e) => { if ($('#mShop').hidden || !$('#mShop').classList.contains('gd-on') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); gdGo(GD.idx + (e.key === 'ArrowRight' ? 1 : -1)); }
     else if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#mShop').hidden = true; } }, true);
-  addEventListener('resize', () => { if ($('#mShop').hidden) return; if (gdOn() !== $('#mShop').classList.contains('gd-on')) { $('#mShop').classList.toggle('gd-on', gdOn()); renderShop(); } else if (gdOn()) gdPlace(true); }); }
+  addEventListener('resize', () => { if ($('#mShop').hidden) return; $('#mShop').classList.toggle('gd-m', gdM()); gdPlace(true); }); }
 
 /* ================= v114: prva stran za telefon (štirje gumbi) in namestitev na domači zaslon ================= */
 const MH_IC = { cards: '<rect x="3" y="5" width="11" height="15" rx="2"/><rect x="10" y="3" width="11" height="15" rx="2"/>', live: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.8 6 5.5"/>', map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', medal: '<circle cx="12" cy="9" r="6"/><path d="M9 14.5 7.5 21l4.5-2.5 4.5 2.5-1.5-6.5"/>', slot: '<rect x="4" y="5" width="13" height="14" rx="2"/><path d="M8 5v14M13 5v14M20 8v6"/>', lb: '<path d="M4 20V10h5v10M9.5 20V4h5v16M15 20v-7h5v7"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 8v6M9.5 11.500 12 14l2.500-2.500"/>' };

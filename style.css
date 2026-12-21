@@ -2338,3 +2338,32 @@ body.mob .fb-btn svg{margin:0}
 body:not(.mob)[data-screen="game"] .fb-btn .nv,body:not(.mob)[data-screen="camp"] .fb-btn .nv{left:26px;right:auto;top:7px}
 .fb-btn.old{padding:0}
 body:not(.mob)[data-screen="game"] .fb-btn.old,body:not(.mob)[data-screen="camp"] .fb-btn.old{width:40px}
+/* ================= v117: garderoba na telefonu (ista trgovina, postavitev za palec) ================= */
+#mShop.gd-m{padding:0;place-items:stretch;background:#120f10}
+#mShop.gd-m .modal-in{width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;border:0;box-shadow:none;padding:calc(12px + env(safe-area-inset-top)) 0 0;display:flex;flex-direction:column;overflow:hidden;animation:none}
+#mShop.gd-m .shop-h{padding:0 16px;margin-bottom:8px;gap:10px;flex:none}#mShop.gd-m .shop-h h2{font-size:18px;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mShop.gd-m .shop-h>div{min-width:0}
+#mShop.gd-m .small-note{display:none}#mShop.gd-m .small-note.shop-game:not([hidden]){display:block;padding:0 16px;margin:0 0 6px;font-size:12px;flex:none}
+#mShop.gd-m #gd{flex:1;min-height:0;display:flex;flex-direction:column}
+#mShop.gd-m .gd-fan{justify-content:flex-start;gap:8px;overflow-x:auto;padding:4px 16px 10px;perspective:none;scrollbar-width:none;flex:none;-webkit-overflow-scrolling:touch}#mShop.gd-m .gd-fan::-webkit-scrollbar{display:none}
+#mShop.gd-m .gd-tab{flex:none;width:auto;height:44px;margin:0;padding:0 14px 0 12px;border-radius:99px;flex-direction:row;gap:8px;transform:none;box-shadow:none;background:#1b1617}
+#mShop.gd-m .gd-tab svg{width:18px;height:18px}#mShop.gd-m .gd-tab b{font-size:13px;white-space:nowrap}#mShop.gd-m .gd-tab small{font-size:10px}
+#mShop.gd-m .gd-tab.on{border-color:var(--teal);background:rgba(70,190,197,.14);box-shadow:0 0 0 1px var(--teal)}
+#mShop.gd-m .gd-stage{display:flex;flex-direction:column;flex:1;min-height:0;gap:0;align-items:stretch}
+#mShop.gd-m .gd-fw{flex:1;min-height:190px;display:flex}
+#mShop.gd-m .gd-flow{flex:1;height:auto;min-height:190px;touch-action:pan-y;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
+#mShop.gd-m .gd-cv{width:150px;height:206px;margin:-103px 0 0 -75px;scale:var(--gs,1)}
+#mShop.gd-m .gd-cv.k-back .card.back{--cw:100px;--ch:141px}#mShop.gd-m .gd-cv.k-face .card{--cw:92px;--ch:129px}
+#mShop.gd-m .gd-cv.k-felt .felt-pv{width:132px;height:98px}#mShop.gd-m .gd-cv.k-felt .felt-pv .card{--cw:40px;--ch:56px}
+#mShop.gd-m .gd-cv.k-frame .avw{--s:80px}#mShop.gd-m .gd-cv.k-fx .fxi{transform:scale(1.7)}#mShop.gd-m .gd-cv.k-snd .sndi{transform:scale(1.8)}
+#mShop.gd-m .gd-stamp{font-size:22px;border-width:3px;padding:3px 11px}
+#mShop.gd-m .gd-nav{display:none}
+#mShop.gd-m .gd-info{flex:none;border-radius:22px 22px 0 0;border-width:1px 0 0;padding:14px 16px 12px;background:rgba(22,18,19,.97)}
+#mShop.gd-m .gd-info h3{font-size:21px;margin:6px 0 2px}#mShop.gd-m .gd-info>p{min-height:0;margin:0 0 10px;font-size:13px}
+#mShop.gd-m .gd-big{height:52px}#mShop.gd-m .gd-dots{margin-top:10px}#mShop.gd-m .gd-hint{margin-top:8px}
+#mShop.gd-m .gd-load{flex:none;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:6px;margin:0;padding:8px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #2a2324;background:#120f10;scrollbar-width:none}#mShop.gd-m .gd-load::-webkit-scrollbar{display:none}
+#mShop.gd-m .gd-lt{display:none}
+#mShop.gd-m .gd-ls{flex:none;width:82px;padding:6px 7px;border-radius:12px}#mShop.gd-m .gd-ls:hover{transform:none}
+#mShop.gd-m .gd-ls .m{height:34px;margin:3px 0}#mShop.gd-m .gd-ls b{font-size:11px}
+#mShop.gd-m .gd-ls .card.back,#mShop.gd-m .gd-ls .card{--cw:22px;--ch:31px}#mShop.gd-m .gd-ls .felt-pv{width:54px;height:32px;border-radius:8px}#mShop.gd-m .gd-ls .felt-pv .card{--cw:13px;--ch:18px}
+#mShop.gd-m .gd-ls .avw{--s:26px}#mShop.gd-m .gd-ls .fxi{transform:scale(.55)}#mShop.gd-m .gd-ls .sndi{transform:scale(.6)}
+@media (max-height:700px){#mShop.gd-m .gd-info>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#mShop.gd-m .gd-hint{display:none}}
