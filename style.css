@@ -2408,3 +2408,21 @@ body:not(.mob) .game .table>.gtb{position:absolute;inset:-6.8% -2%;z-index:0;poi
 body.t3d.t-gracel:not(.mob) .game .table .center{translate:var(--gcx,0px) var(--gcy,calc(var(--th,560px) * .018));transition:translate 1.3s cubic-bezier(.65,0,.2,1)}
 body.t3d.t-gracel:not(.mob) .game .table.top3 .center{translate:0 0}
 body.t3d.t-gracel:not(.mob) .game .table.noanim .center{transition:none}
+
+/* v119: ozadje na telefonu "Q in karte" (namesto mreže črt). Samo telefon, v igri ostane miza. */
+.mbg{display:none}
+body.mob:not([data-screen=game]) #bg canvas{display:none}
+body.mob:not([data-screen=game]) #bg::after{opacity:0}
+body.mob:not([data-screen=game]) .mbg{display:block;position:absolute;inset:0;overflow:hidden;background:linear-gradient(165deg,#1b1718 0,#141112 55%,#0f1717 100%)}
+.mbg>div{position:absolute}
+.mbg-l{inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.012) 0 1px,transparent 1px 22px)}
+.mbg-c{left:-8%;top:5%;width:60%;aspect-ratio:1}
+.mbg-c i{position:absolute;left:30%;top:10%;width:46%;aspect-ratio:5/7;border-radius:9%;border:1.5px solid rgba(70,190,197,.16);background:linear-gradient(160deg,rgba(70,190,197,.05),transparent 60%);transform-origin:50% 120%;transform:rotate(var(--a));animation:mbgFan 10s ease-in-out infinite}
+.mbg-g{right:-30%;bottom:-6%;width:110%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(70,190,197,.16),transparent 62%);animation:mbgGlow 7s ease-in-out infinite}
+.mbg-q{right:-34%;bottom:-9%;width:118%;aspect-ratio:640/586;background:var(--teal);opacity:.085;-webkit-mask:url(backs/q-mask.png) center/contain no-repeat;mask:url(backs/q-mask.png) center/contain no-repeat;animation:mbgQ 7s ease-in-out infinite}
+.mbg-s{inset:0;background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.045) 50%,transparent 58%) 0 0/300% 100%;animation:mbgSheen 11s ease-in-out infinite}
+@keyframes mbgQ{0%,100%{opacity:.07;transform:scale(1)}50%{opacity:.11;transform:scale(1.025)}}
+@keyframes mbgGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes mbgFan{0%,100%{transform:rotate(var(--a))}50%{transform:rotate(calc(var(--a) * 1.18))}}
+@keyframes mbgSheen{0%,55%{background-position:140% 0}100%{background-position:-40% 0}}
+@media (prefers-reduced-motion:reduce){.mbg *{animation:none!important}}
