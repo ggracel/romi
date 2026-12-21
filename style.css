@@ -2367,3 +2367,44 @@ body:not(.mob)[data-screen="game"] .fb-btn.old,body:not(.mob)[data-screen="camp"
 #mShop.gd-m .gd-ls .card.back,#mShop.gd-m .gd-ls .card{--cw:22px;--ch:31px}#mShop.gd-m .gd-ls .felt-pv{width:54px;height:32px;border-radius:8px}#mShop.gd-m .gd-ls .felt-pv .card{--cw:13px;--ch:18px}
 #mShop.gd-m .gd-ls .avw{--s:26px}#mShop.gd-m .gd-ls .fxi{transform:scale(.55)}#mShop.gd-m .gd-ls .sndi{transform:scale(.6)}
 @media (max-height:700px){#mShop.gd-m .gd-info>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#mShop.gd-m .gd-hint{display:none}}
+/* ================= v118: Graclova miza, ki se odziva na igro (računalnik) ================= */
+body.t-gracel:not(.mob) .game .table{box-shadow:0 30px 80px rgba(0,0,0,.55);border:0}
+body.t-gracel:not(.mob) .game .table::before{display:none}
+body:not(.mob) .game .table>.gtb{position:absolute;inset:-6.8% -2%;z-index:0;pointer-events:none;display:block;isolation:isolate}
+.gtb>img,.gtb>.gt-fx,.gtb>.gt-sweep{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gt-rim{opacity:.62;animation:gtBreath 6s ease-in-out infinite;transition:filter .8s,opacity .6s}
+@keyframes gtBreath{50%{opacity:.84}}
+.gtb.g-me .gt-rim{animation:gtMine 1.6s ease-in-out infinite}
+@keyframes gtMine{0%,100%{opacity:.78}50%{opacity:1}}
+.gtb.g-opp .gt-rim{animation-duration:4s}
+.gtb.g-gr .gt-rim{filter:hue-rotate(-140deg) saturate(1.4) brightness(1.05);animation:gtBreath 2.4s ease-in-out infinite}
+.gtb.g-hot .gt-rim{filter:hue-rotate(-170deg) saturate(1.7) brightness(1.05);animation:gtBreath 1.2s ease-in-out infinite}
+.gtb.g-vio .gt-rim{filter:hue-rotate(88deg) saturate(1.3) brightness(1.15);opacity:1}
+.gtb.g-surge .gt-rim{animation:gtSurge 1.2s ease-out 1}
+@keyframes gtSurge{0%{opacity:1;filter:brightness(1.7)}100%{opacity:.7}}
+.gtb.g-flash .gt-rim{animation:gtFlash 1.8s ease-out 1}
+@keyframes gtFlash{0%{opacity:1;filter:hue-rotate(-140deg) saturate(1.3) brightness(1.3)}100%{opacity:.7;filter:hue-rotate(-140deg) saturate(1.3)}}
+.gt-halo{position:absolute;left:26.687%;top:13.132%;width:46.5%;height:74.34%;mix-blend-mode:screen;pointer-events:none}
+.gt-halo img{width:100%;height:100%;display:block;opacity:.4;animation:gtHb 8s ease-in-out infinite;transition:filter .8s}
+@keyframes gtHb{50%{opacity:.6;transform:scale(1.015)}}
+.gtb.g-gr .gt-halo img{filter:hue-rotate(-140deg) saturate(1.3);animation-duration:2.8s}
+.gtb.g-hot .gt-halo img{filter:hue-rotate(-170deg) saturate(1.5);animation-duration:1.6s}
+.gtb.g-vio .gt-halo img{filter:hue-rotate(88deg) saturate(1.3)}
+.gt-halo.g-pull img{animation:gtPull 1s cubic-bezier(.5,0,.2,1)}
+@keyframes gtPull{0%{transform:scale(1);opacity:.5}35%{transform:scale(.9);opacity:.85}100%{transform:scale(1);opacity:.4}}
+.gt-halo.g-flare img{animation:gtFlare 1.4s ease-out}
+@keyframes gtFlare{0%{opacity:.9;transform:scale(.97);filter:hue-rotate(-140deg) brightness(1.3)}100%{opacity:.4;transform:scale(1.06)}}
+.gt-fx{overflow:visible}.gt-fx img{position:absolute;pointer-events:none;will-change:transform,opacity}
+@property --gta{syntax:'<angle>';inherits:false;initial-value:0deg}
+.gt-sweep{opacity:0;background:conic-gradient(from var(--gta),transparent 0 80%,rgba(255,255,255,.95) 91%,transparent 100%);-webkit-mask:url(backs/gr/rim.webp) center/100% 100% no-repeat;mask:url(backs/gr/rim.webp) center/100% 100% no-repeat;filter:brightness(1.5)}
+.gtb.g-sweep .gt-sweep{animation:gtSweep 2.2s cubic-bezier(.4,0,.3,1) 1}
+@keyframes gtSweep{0%{opacity:0;--gta:-90deg}12%{opacity:1}85%{opacity:1}100%{opacity:0;--gta:630deg}}
+.gt-ring{position:absolute;width:9%;aspect-ratio:1;margin:-4.5% 0 0 -4.5%;border-radius:50%;border:2px solid rgba(140,235,240,.8);animation:gtRing .9s ease-out forwards;pointer-events:none}
+@keyframes gtRing{from{transform:scale(.4);opacity:.9}to{transform:scale(2.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gt-rim,.gt-halo img,.gt-sweep,.gt-ring{animation:none!important}}
+.felt-pv.f-gracel{background:#081719 url(backs/gr/base-s.webp) center/108% 118% no-repeat;position:relative;border-color:transparent;overflow:hidden}
+.felt-pv.f-gracel::after{content:"";position:absolute;inset:0;background:url(backs/gr/rim-s.webp) center/108% 118% no-repeat;animation:gtBreath 3s ease-in-out infinite;pointer-events:none}
+/* kupček in odložene stojijo pokonci, krog pa leži na nagnjeni mizi: v nagnjenem pogledu ju spustimo točno v sredino kroga, kot se vidi na zaslonu (izmerjeno) */
+body.t3d.t-gracel:not(.mob) .game .table .center{translate:var(--gcx,0px) var(--gcy,calc(var(--th,560px) * .018));transition:translate 1.3s cubic-bezier(.65,0,.2,1)}
+body.t3d.t-gracel:not(.mob) .game .table.top3 .center{translate:0 0}
+body.t3d.t-gracel:not(.mob) .game .table.noanim .center{transition:none}

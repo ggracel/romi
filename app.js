@@ -223,6 +223,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
   { id: 'gdm', mobonly: 1, a: 'pod', k: 'Trgovina', t: 'Nova trgovina na telefonu', d: 'Trgovina je zdaj garderoba: zgoraj izbereš razdelek, s prstom listaš po vrtiljaku, spodaj vidiš, kaj trenutno nosiš. Učinek ali zvok preizkusiš s tapom na kartico v sredini.', c: 'rgba(240,195,90,.30)' },
   { id: 'live', a: 'ics', k: 'Novo', t: 'Igre v živo', d: 'Igrate s pravimi kartami, točke pa vpišete v Romi. Eden naredi mizo in pokaže kodo, ostali se pridružijo s svojim profilom. Ko soigralci potrdijo rezultat, gre igra na lestvico. Na telefonu: prva stran, V živo.', c: 'rgba(255,123,110,.30)' },
   { id: 'razcep', a: 'pod', k: 'Kampanja', t: 'Dve novi vasi: Višnja Gora in Bič', d: 'Po Graclu se pot razcepi. Izbereš sam, kam greš najprej: 7A Višnja Gora ali 7B Bič. V vsaki čaka 10 miz, močnejši nasprotniki in šef, ki ti za zmago da novo mizo in nov hrbet kart.', c: 'rgba(240,195,90,.30)' },
@@ -905,6 +906,7 @@ function meldObj(m) { return { cards: m.cards.map((x) => ({ c: parse(x.c), by: x
 
 function render(prev) {
   const v = S.view; if (!v) return;
+  setTimeout(() => gtSync(v, prev), 0);
   const myTurn = v.turn === v.me.seat && v.phase !== 'roundEnd' && v.status === 'playing';
   const cs = selCards(); const val3 = validate(cs);
   $('#gRound').textContent = v.round; $('#gGoal').textContent = v.daily ? '1 runda' : v.goal;
@@ -1688,7 +1690,7 @@ fbVis();
 const GD = { cat: 'back', idx: 0, first: true, ac: null, busy: false };
 const GD_CATS = [['back', 'Hrbti kart', '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3"/>'], ['felt', 'Mize', '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M9 12h6"/>'], ['frame', 'Okvirji', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>'], ['fx', 'Učinki', '<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'], ['snd', 'Zvoki', '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'], ['face', 'Karte', '<rect x="3" y="5" width="11" height="15" rx="2"/><rect x="10" y="3" width="11" height="15" rx="2"/>']];
 const GD_SLOT = { back: 'Hrbet', felt: 'Miza', frame: 'Okvir', fx: 'Učinek', snd: 'Zvok', face: 'Karte' };
-const GD_DESC = { back: 'Hrbet tvojih kart. Vidijo ga vsi za mizo, ko držiš karte.', felt: 'Tvoja miza. Vidijo jo vsi, ko gostiš sobo.', frame: 'Obroč okrog tvojega imena. Vidijo ga vsi za mizo.', fx: 'Kaj se zgodi, ko položiš prvo kombinacijo.', snd: 'Zvok, ko položiš prvo kombinacijo. Slišijo ga vsi za mizo.', face: 'Kako izgledajo tvoje karte. To vidiš samo ti.' };
+const GD_DESC = { back: 'Hrbet tvojih kart. Vidijo ga vsi za mizo, ko držiš karte.', felt: 'Tvoja miza. Vidiš jo samo ti, vsak soigralec igra na svoji.', frame: 'Obroč okrog tvojega imena. Vidijo ga vsi za mizo.', fx: 'Kaj se zgodi, ko položiš prvo kombinacijo.', snd: 'Zvok, ko položiš prvo kombinacijo. Slišijo ga vsi za mizo.', face: 'Kako izgledajo tvoje karte. To vidiš samo ti.' };
 const GD_NEW = ['snd_surprise'];
 // garderoba je trgovina povsod; na telefonu dobi svojo postavitev (razred gd-m)
 function gdOn() { return true; }
@@ -1757,6 +1759,68 @@ function gdBind() { const fl = $('#gdFlow'); let x0 = null, i0 = 0, moved = 0;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); gdGo(GD.idx + (e.key === 'ArrowRight' ? 1 : -1)); }
     else if (e.key === 'Escape') { e.stopImmediatePropagation(); $('#mShop').hidden = true; } }, true);
   addEventListener('resize', () => { if ($('#mShop').hidden) return; $('#mShop').classList.toggle('gd-m', gdM()); gdPlace(true); }); }
+
+/* ================= v118: Graclova miza, ki se odziva na igro (samo računalnik; slike se naložijo le igralcu s to mizo) ================= */
+const GT = { el: null, drift: 0, hotT: 0 };
+const GT_SP = [[150, 145, 1], [168, 127, 0], [65, 65, 0], [63, 64, 1], [135, 127, 1], [136, 133, 0], [144, 111, 1], [59, 57, 0], [127, 102, 0], [108, 85, 1], [63, 62, 1], [141, 137, 0], [61, 61, 0], [61, 62, 1]].map(([w, h, g], i) => ({ u: 'backs/gr/s' + i + '.webp', w, h, g }));
+const gtR = (a, b) => a + Math.random() * (b - a), gtPick = (l) => l[Math.floor(Math.random() * l.length)];
+const gtList = (gold, big) => GT_SP.filter((s) => !!s.g === !!gold && (big ? s.w < 150 : s.w < 100));
+function gtOn() { const b = document.body.classList; return b.contains('t-gracel') && !b.contains('mob') && document.body.dataset.screen === 'game'; }
+function gtEnsure() { const tb = $('.game .table'); if (!tb) return null; let el = tb.querySelector(':scope > .gtb');
+  if (!gtOn()) { if (el) { el.remove(); const c = tb.querySelector('.center'); if (c) { c.style.removeProperty('--gcx'); c.style.removeProperty('--gcy'); c.style.transition = ''; } GT.key = ''; GT.cy = undefined; } clearInterval(GT.drift); GT.drift = 0; GT.el = null; return null; }
+  if (!el) { el = document.createElement('div'); el.className = 'gtb'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<img class="gt-base" src="backs/gr/base.webp" alt=""><div class="gt-halo"><img src="backs/gr/halo.webp" alt=""></div><img class="gt-rim" src="backs/gr/rim.webp" alt=""><i class="gt-sweep"></i><div class="gt-fx"></div>'; tb.insertBefore(el, tb.firstChild); }
+  GT.el = el; if (!GT.drift) GT.drift = setInterval(gtDrift, 2600); return el; }
+// položaj elementa na mizi v odstotkih sloja (sloj sega malo čez mizo, zato premik)
+function gtPos(el) { const tb = $('.game .table'); if (!el || !tb) return [50, 50]; let x = el.offsetWidth / 2, y = el.offsetHeight / 2, n = el, k = 0; while (n && n !== tb && k++ < 12) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } if (n !== tb) return [50, 50];
+  const W = tb.offsetWidth, H = tb.offsetHeight; return [(x + W * .02) / (W * 1.04) * 100, (y + H * .068) / (H * 1.136) * 100]; }
+function gtSpark(list, x, y, k) { const fx = GT.el && GT.el.querySelector('.gt-fx'); if (!fx || !list.length) return null; const s = gtPick(list), im = document.createElement('img'); im.src = s.u; im.alt = ''; const q = (k || 1) * (GT.el.offsetWidth / 1060);
+  im.style.cssText = `width:${s.w * .5 * q}px;left:${x}%;top:${y}%;margin:${-s.h * .25 * q}px 0 0 ${-s.w * .25 * q}px`; fx.appendChild(im); return im; }
+function gtDrift() { if (document.hidden || !GT.el || !GT.el.isConnected || RM()) return; const im = gtSpark(gtList(Math.random() > .75), gtR(14, 86), gtR(18, 82), .55); if (!im) return;
+  im.animate([{ opacity: 0, transform: 'translate(0,0) scale(.6)' }, { opacity: .5, offset: .35 }, { opacity: 0, transform: `translate(${gtR(-40, 40)}px,${gtR(-30, -60)}px) scale(1)` }], { duration: gtR(4000, 7000), easing: 'ease-in-out' }).onfinish = () => im.remove(); }
+function gtBurst(x, y, n, gold, spread) { for (let i = 0; i < n; i++) { const im = gtSpark(gtList(gold), x, y, gtR(.45, .7)); if (!im) return; const an = gtR(0, 6.28), d = gtR(spread * .4, spread);
+  im.animate([{ opacity: 0, transform: 'translate(0,0) scale(.3) rotate(0)' }, { opacity: 1, offset: .2 }, { opacity: 0, transform: `translate(${Math.cos(an) * d}px,${Math.sin(an) * d * .7}px) scale(1.1) rotate(${gtR(-60, 60)}deg)` }], { duration: gtR(900, 1500), delay: i * 25, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => im.remove(); } }
+const gtCls = (el, c, ms) => { if (!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); if (ms) setTimeout(() => el.classList.remove(c), ms); };
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// posamezni odzivi mize; o = { at: [x%, y%] } kjer je smiselno
+function gtEv(name, o) { const el = GT.el; if (!el || !el.isConnected) return; o = o || {}; const at = o.at || [50, 50], halo = el.querySelector('.gt-halo'), fx = el.querySelector('.gt-fx');
+  if (name === 'lay') gtBurst(at[0], at[1], 6, false, 70);
+  else if (name === 'add') gtBurst(at[0], at[1], 3, false, 46);
+  else if (name === 'joker') { gtBurst(at[0], at[1], 5, true, 56); gtCls(el, 'g-vio', 1500); }
+  else if (name === 'pile') { gtCls(halo, 'g-pull', 1000); for (let i = 0; i < 6; i++) { const an = gtR(0, 6.28), d = gtR(110, 170), im = gtSpark(gtList(false), at[0], at[1], .6); if (!im) break; im.animate([{ opacity: 0, transform: `translate(${Math.cos(an) * d}px,${Math.sin(an) * d * .6}px) scale(1)` }, { opacity: 1, offset: .4 }, { opacity: 0, transform: 'translate(0,0) scale(.2)' }], { duration: 900, delay: i * 30, easing: 'cubic-bezier(.5,0,.8,.4)' }).onfinish = () => im.remove(); } }
+  else if (name === 'discard') { const r = document.createElement('i'); r.className = 'gt-ring'; r.style.left = at[0] + '%'; r.style.top = at[1] + '%'; fx.appendChild(r); setTimeout(() => r.remove(), 1000); }
+  else if (name === 'open') { gtCls(el, 'g-surge', 1200); gtBurst(at[0], at[1], 8, false, 90); }
+  else if (name === 'deal') gtCls(el, 'g-sweep', 2300);
+  else if (name === 'win') { gtCls(el, 'g-flash', 1900); gtCls(halo, 'g-flare', 1400); for (let i = 0; i < 9; i++) { const im = gtSpark(gtList(true), at[0] + gtR(-8, 8), at[1] - 4, gtR(.45, .65)); if (!im) break; im.animate([{ opacity: 0, transform: 'translateY(0)' }, { opacity: .9, offset: .25 }, { opacity: 0, transform: `translate(${gtR(-30, 30)}px,${gtR(-160, -240)}px)` }], { duration: gtR(1500, 2200), delay: i * 90, easing: 'cubic-bezier(.2,.6,.3,1)' }).onfinish = () => im.remove(); } }
+  else if (name === 'gamewin') { gtCls(el, 'g-flash', 1900); gtCls(el, 'g-sweep', 2300); gtCls(halo, 'g-flare', 1400); [[22, 30], [78, 30], [50, 50], [26, 72], [74, 72]].forEach(([x, y], i) => setTimeout(() => gtBurst(x, y, 7, i % 2 === 0, 110), i * 260)); } }
+// kupček in odložene stojijo pokonci, krog pa leži na nagnjeni mizi. Zato izmerimo, kje se krog vidi na zaslonu, in kupčka premaknemo točno v njegovo sredino (za vsako velikost zaslona posebej).
+function gtCentre(n) { const tb = $('.game .table'), g = GT.el, c = tb && tb.querySelector('.center'); if (!g || !g.isConnected || !c || !T3D() || tb.classList.contains('top3')) return;
+  const p = document.createElement('i'); p.style.cssText = 'position:absolute;width:0;height:0'; g.appendChild(p); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let k = 0; k < 36; k++) { const an = k / 36 * 6.2832; p.style.left = (792 + Math.cos(an) * 189) / 1586 * 100 + '%'; p.style.top = (499 + Math.sin(an) * 189) / 992 * 100 + '%'; const b = p.getBoundingClientRect(); x0 = Math.min(x0, b.left); x1 = Math.max(x1, b.left); y0 = Math.min(y0, b.top); y1 = Math.max(y1, b.top); } p.remove();
+  const d = $('#pDeck'), s = $('#disStack') && $('#disStack').parentElement; if (!d || !s) return; const A = d.getBoundingClientRect(), B = s.getBoundingClientRect(); if (!A.width || !B.width) return;
+  const dx = (x0 + x1) / 2 - (Math.min(A.left, B.left) + Math.max(A.right, B.right)) / 2, dy = (y0 + y1) / 2 - (Math.min(A.top, B.top) + Math.max(A.bottom, B.bottom)) / 2;
+  if ((Math.abs(dx) < .5 && Math.abs(dy) < .5) || n > 5) { c.style.transition = ''; return; }
+  const kx = (tb.getBoundingClientRect().width / tb.offsetWidth) || 1; GT.cx = (GT.cx || 0) + dx / kx; GT.cy = (GT.cy === undefined ? tb.offsetHeight * .018 : GT.cy) + dy / .66;
+  c.style.transition = 'none'; c.style.setProperty('--gcx', GT.cx.toFixed(1) + 'px'); c.style.setProperty('--gcy', GT.cy.toFixed(1) + 'px'); requestAnimationFrame(() => gtCentre(n + 1)); }
+function gtFit() { const tb = $('.game .table'); if (!tb || !GT.el) return; const key = tb.style.getPropertyValue('--tw') + '|' + tb.style.getPropertyValue('--th') + '|' + innerWidth + 'x' + innerHeight; if (key === GT.key && GT.cy !== undefined) return;
+  if (tb.classList.contains('top3')) return; GT.key = key; GT.cx = 0; GT.cy = undefined; const c = tb.querySelector('.center'); if (c) { c.style.transition = 'none'; c.style.removeProperty('--gcx'); c.style.removeProperty('--gcy'); } clearTimeout(GT.ct); setTimeout(() => gtCentre(0), 80); GT.ct = setTimeout(() => gtCentre(0), 1700);
+  if (!GT.te) { GT.te = 1; tb.addEventListener('transitionend', (e) => { if (e.target === tb && GT.el) { GT.key = ''; setTimeout(gtFit, 60); } }); } }
+// stanje (kdo je na potezi, nevarnost) in dogodki iz razlike med prejšnjim in novim pogledom
+function gtSync(v, prev) { const el = gtEnsure(); if (!el || !v) return; gtFit(); const live = v.status === 'playing' && v.phase !== 'roundEnd', tp = v.players[v.turn] || {}, mine = v.turn === v.me.seat;
+  const boss = live && !mine && tp.bot && /^(Gracl|Gracel)/.test(tp.name || ''); const hot = live && v.players.some((p) => p.seat !== v.me.seat && !p.left && p.handCount > 0 && p.handCount <= 2) && v.turnsInRound >= v.playersCount;
+  el.classList.toggle('g-me', live && mine); el.classList.toggle('g-gr', !!boss); el.classList.toggle('g-opp', live && !mine && !boss); el.classList.toggle('g-hot', hot && !boss);
+  if (!prev || !prev.players) return; const zone = (s) => gtPos(($(`.game .zone[data-seat="${s}"] .zh`)) || null), mid = () => gtPos($('#disStack') || $('#pDis'));
+  if (prev.round !== v.round && v.round >= 1) return gtEv('deal');
+  if (v.status === 'finished' && prev.status !== 'finished' && !v.abandoned) return gtEv('gamewin');
+  if (v.phase === 'roundEnd' && prev.phase !== 'roundEnd' && v.roundEnd) return gtEv('win', { at: zone(v.roundEnd.winner) });
+  const fresh = (v.log || []).filter((l) => !(prev.log || []).some((q) => q.t === l.t && q.m === l.m));
+  const meldAt = () => { const n = v.melds.length; let i = n - 1; for (let k = 0; k < n; k++) { const a = v.melds[k], b = prev.melds[k]; if (!b || a.cards.length !== b.cards.length || a.cards.some((c, j) => c.c !== b.cards[j].c)) { i = k; break; } } const m = $(`.game .table [data-mi="${i}"]`) || $$('.game .table .meld')[i]; return m ? gtPos(m) : [50, 50]; };
+  fresh.forEach((l, j) => { const d = j * 220; const go = (n, o) => setTimeout(() => gtEv(n, o), d);
+    if (/pobere cel kupček|vzel cel kupček/.test(l.m)) go('pile', { at: mid() });
+    else if (/zamenja jokerja|zamenjal/.test(l.m)) go('joker', { at: meldAt() });
+    else if (/ polož(i|il) /.test(l.m)) { const pn = v.players.find((p) => l.m.startsWith(p.name + ' ')); const first = pn && prev.players[pn.seat] && !prev.players[pn.seat].opened && pn.opened; go(first ? 'open' : 'lay', { at: meldAt() }); }
+    else if (/ doda(l)? /.test(l.m)) go('add', { at: meldAt() });
+    else if (/(vrže|zavrgel) karto\.$/.test(l.m)) go('discard', { at: mid() }); }); }
+window.__gt = (n, o) => { if (n === 'state') { const el = gtEnsure(); if (el) ['me', 'gr', 'opp', 'hot'].forEach((c) => el.classList.toggle('g-' + c, c === o)); return; } gtEv(n, o); };
 
 /* ================= v114: prva stran za telefon (štirje gumbi) in namestitev na domači zaslon ================= */
 const MH_IC = { cards: '<rect x="3" y="5" width="11" height="15" rx="2"/><rect x="10" y="3" width="11" height="15" rx="2"/>', live: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.8 6 5.5"/>', map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', medal: '<circle cx="12" cy="9" r="6"/><path d="M9 14.5 7.5 21l4.5-2.5 4.5 2.5-1.5-6.5"/>', slot: '<rect x="4" y="5" width="13" height="14" rx="2"/><path d="M8 5v14M13 5v14M20 8v6"/>', lb: '<path d="M4 20V10h5v10M9.5 20V4h5v16M15 20v-7h5v7"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 8v6M9.5 11.500 12 14l2.500-2.500"/>' };
