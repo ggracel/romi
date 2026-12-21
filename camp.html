@@ -617,6 +617,7 @@ function setData(d){ DATA=d; stars=d.stars||{}; NL=d.lv.length; NC=d.ch.length; 
   else if(jw){ const seg=$(`.road .seg[data-to="${jw+1}"]`), tok=$('#tok'); tok.style.left=NODE[jw][0]+'px'; tok.style.top=NODE[jw][1]+'px'; if(seg&&lvPrev(jw+1)===jw) seg.style.strokeDashoffset=seg.getTotalLength(); if(DATA.lv[jw-1].boss) opens(DATA.lv[jw-1].ch).forEach(c=>{ const dm=$(`.dim[data-c="${c}"]`); if(dm){ dm.hidden=false; dm.classList.remove('gone'); } }); setTimeout(()=>advance(jw),700); } }
 addEventListener('message',(e)=>{ if(e.source!==parent) return; const m=e.data||{}; if(m.t==='data'&&m.d&&m.d.lv) setData(m.d); if(m.t==='coins'){ coins=m.v; $('#coins').textContent=coins; } });
 parent.postMessage({t:'ready'},'*');
+addEventListener('pointerup',()=>{ try{ parent.postMessage({t:'tap'},'*'); }catch(_){} },true);
 
 </script>
 </body>

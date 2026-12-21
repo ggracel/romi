@@ -2426,3 +2426,6 @@ body.mob:not([data-screen=game]) .mbg{display:block;position:absolute;inset:0;ov
 @keyframes mbgFan{0%,100%{transform:rotate(var(--a))}50%{transform:rotate(calc(var(--a) * 1.18))}}
 @keyframes mbgSheen{0%,55%{background-position:140% 0}100%{background-position:-40% 0}}
 @media (prefers-reduced-motion:reduce){.mbg *{animation:none!important}}
+
+/* v120: kartice na prvi strani se animirajo samo ob prihodu, ne ob vsakem osveženem podatku */
+.mh-nopop .mh-tile{animation:none}

@@ -1,6 +1,6 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
 import * as E from './engine.js?v=40';
-import * as LV from './live.js?v=1';
+import * as LV from './live.js?v=2';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -224,6 +224,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
   { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
+  { id: 'hb', mobonly: 1, a: 'pod', k: 'Telefon', t: 'Poteg nazaj zdaj deluje', d: 'Poteg z roba te vrne en korak nazaj: zapre okno ali te pelje na prejšnji zaslon. V igri te prej vpraša, na prvi strani pa aplikacijo zapre šele drugi poteg.', c: 'rgba(70,190,197,.30)' },
   { id: 'mbg', mobonly: 1, a: 'pod', k: 'Videz', t: 'Novo ozadje na telefonu', d: 'Mrežo črt je zamenjalo mirno ozadje z velikim foqs Q v kotu in obrisi kart. V igri ostane tvoja miza.', c: 'rgba(70,190,197,.30)' },
   { id: 'gdm', mobonly: 1, a: 'pod', k: 'Trgovina', t: 'Nova trgovina na telefonu', d: 'Trgovina je zdaj garderoba: zgoraj izbereš razdelek, s prstom listaš po vrtiljaku, spodaj vidiš, kaj trenutno nosiš. Učinek ali zvok preizkusiš s tapom na kartico v sredini.', c: 'rgba(240,195,90,.30)' },
   { id: 'live', a: 'ics', k: 'Novo', t: 'Igre v živo', d: 'Igrate s pravimi kartami, točke pa vpišete v Romi. Eden naredi mizo in pokaže kodo, ostali se pridružijo s svojim profilom. Ko soigralci potrdijo rezultat, gre igra na lestvico. Na telefonu: prva stran, V živo.', c: 'rgba(255,123,110,.30)' },
@@ -543,7 +544,7 @@ function lvBadge() { const l = S.live || {}; return l.pending ? '<span class="bd
 function liveSync() { if (!S.user) return; LV.check().then((st) => { S.live = st; if (document.body.dataset.screen === 'lobby') { renderRooms0(); mhRender(); } }).catch(() => {});
   let lc = null; try { lc = new URLSearchParams(location.search).get('live'); } catch (_) {} if (lc && !S.liveParam) { S.liveParam = 1; try { history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); } catch (_) {} LV.open({ code: lc }); } }
 async function enterLobby() {
-  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); liveSync(); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
+  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; MH.pop = true; MH.hk = null; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); liveSync(); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
   loadCamp().then(() => renderToday()); loadWallet(); giftCheck();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
@@ -1512,10 +1513,11 @@ function campData() { const C = S.camp || { stars: {} }; const nm = myName() || 
 addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentWindow) return; const m = e.data || {};
   if (m.t === 'ready') { CAMP.ready = true; if (document.body.dataset.screen === 'camp') campData(); }
   if (m.t === 'play' && document.body.dataset.screen === 'camp') startCampaign(+m.n);
+  if (m.t === 'tap') hbTop();
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=10' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=11' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();
@@ -1829,7 +1831,7 @@ const mhOn = () => document.body.classList.contains('mob');
 const mhStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); MH.inst = e; mhRender(); });
 addEventListener('appinstalled', () => { MH.inst = null; mhRender(); });
-function mhGo(v) { MH.mv = v; mhRender(); window.scrollTo(0, 0); const l = $('section[data-view="lobby"]'); if (l) l.scrollTop = 0; }
+function mhGo(v) { MH.mv = v; MH.pop = true; MH.hk = null; mhRender(); window.scrollTo(0, 0); const l = $('section[data-view="lobby"]'); if (l) l.scrollTop = 0; }
 async function mhInstall() { if (MH.inst) { MH.inst.prompt(); try { await MH.inst.userChoice; } catch (_) {} MH.inst = null; mhRender(); return; }
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); toast(ios ? 'V Safariju tapni Deli (kvadrat s puščico) in izberi "Dodaj na začetni zaslon".' : 'V meniju brskalnika (tri pike) izberi "Dodaj na začetni zaslon" ali "Namesti aplikacijo".'); }
 function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mhBody'), chip = $('#coinChip'); if (!sec || !body || !S.user) return;
@@ -1841,15 +1843,15 @@ function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mh
   const nm = esc(myName().split(' ')[0]), info = S.walletInfo, w = (info && info.wallet) || S.wallet || {};
   if (MH.mv === 'profile') { body.innerHTML = `<div class="mh-prof">${avHTML(myName(), COLORS[0], frameOf(S.user.id), 'mhpf')}<b>${esc(myName())}</b><span><span class="coin">Q</span>${w.coins ?? 0} cekinov</span></div>
       ${mhStandalone() ? '' : `<button class="mh-row" data-a="install"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.phone}</svg></span><span><b>Dodaj Romi na domači zaslon</b><small>odpre se kot aplikacija, čez cel zaslon</small></span></button>`}
-      <button class="mh-row" data-a="set"><span><b>Nastavitve</b><small>zvok, velikost kart, miza</small></span></button><a class="mh-row" href="https://foqs.si/hub"><span><b>foqs. Hub</b><small>ostale foqs. aplikacije</small></span></a><button class="mh-row" data-a="out"><span><b>Odjava</b></span></button>`; fireAttach(body); syncAnims(); return; }
-  if (MH.mv !== 'home') { body.innerHTML = ''; return; }
+      <button class="mh-row" data-a="set"><span><b>Nastavitve</b><small>zvok, velikost kart, miza</small></span></button><a class="mh-row" href="https://foqs.si/hub"><span><b>foqs. Hub</b><small>ostale foqs. aplikacije</small></span></a><button class="mh-row" data-a="out"><span><b>Odjava</b></span></button>`; MH.hk = null; fireAttach(body); syncAnims(); return; }
+  if (MH.mv !== 'home') { MH.hk = null; body.innerHTML = ''; return; }
   const rooms = (S.rooms || []).length, mineRoom = (S.saved || []).length;
   const C = S.camp || { stars: {}, total: 0 }, NL = E.CAMPAIGN.levels.length, won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length, nextLv = campNextLv(C.stars) || NL, nch = chOf(nextLv);
   const dr = info && info.dailyResult, dDone = dr && dr.score != null, avail = info && info.dailyAvail, st = info ? (avail ? info.nextDaily.streak : (w.streak || 1)) : 0;
   const tasks = (info && info.tasks) || [], nDone = tasks.filter((t) => t.claimed || t.progress >= t.target).length, canClaim = tasks.some((t) => !t.claimed && t.progress >= t.target);
   const lb = S.lbRows || [], top = lb.slice(0, 3), myPl = lb.findIndex((r) => r.user_id === S.user.id) + 1, pod = top.length === 3 ? [top[1], top[0], top[2]] : top;
   const pl = (n, a, b, c) => n === 1 ? a : n === 2 ? b : c;
-  body.innerHTML = `<h2 class="mh-hi">Ej ${nm}, kaj bo danes?</h2><div class="mh-tiles">
+  const H = `<h2 class="mh-hi">Ej ${nm}, kaj bo danes?</h2><div class="mh-tiles">
     <button class="mh-tile" data-a="rooms" style="--c:#46BEC5"><i class="gl"></i><span class="ti"><svg viewBox="0 0 24 24">${MH_IC.cards}</svg></span><b>Igraj</b><span>${mineRoom ? 'čaka te shranjena igra' : rooms ? rooms + ' ' + pl(rooms, 'soba odprta', 'sobi odprti', rooms < 5 ? 'sobe odprte' : 'sob odprtih') : 'odpri svojo sobo'}</span></button>
     <button class="mh-tile" data-a="live" style="--c:#ff7b6e"><i class="gl"></i>${lvBadge()}<span class="ti"><svg viewBox="0 0 24 24">${MH_IC.live}</svg></span><b>V živo</b><span>prave karte, točke tukaj</span></button>
     <button class="mh-tile" data-a="camp" style="--c:#f0c35a"><i class="gl"></i><span class="ti"><svg viewBox="0 0 24 24">${MH_IC.map}</svg></span><b>Kampanja</b><span>${won >= NL ? 'lovi še zvezdice' : esc(nch.place) + ' · miza ' + nextLv}</span><div class="pg"><i style="width:${Math.round(won / NL * 100)}%"></i></div></button>
@@ -1858,6 +1860,11 @@ function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mh
     <button class="mh-row" data-a="lb"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.lb}</svg></span><span><b>Lestvica</b><small>${myPl ? 'ti si ' + myPl + '.' : 'odigraj igro do 500'}</small></span><span class="pod">${pod.map((r) => `<span>${avHTML(r.name, COLORS[lb.indexOf(r) % 4], frameOf(r.user_id), 'mhl' + lb.indexOf(r))}<em>${r.points}</em></span>`).join('')}</span></button>
     <button class="mh-row ${canClaim ? 'hot' : ''}" data-a="tasks"><span class="ring" style="--p:${tasks.length ? nDone / tasks.length : 0}"><span>${nDone}/${tasks.length || 3}</span></span><span><b>Dnevne naloge</b><small>${canClaim ? 'poberi nagrado' : nDone >= tasks.length && tasks.length ? 'vse opravljeno' : 'vsaka +15 cekinov'}</small></span></button>
     ${mhStandalone() || localStorage.getItem('romi-inst-x') ? '' : `<div class="mh-row inst"><button data-a="install" class="in"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.phone}</svg></span><span><b>Dodaj Romi na domači zaslon</b><small>odpre se kot aplikacija</small></span></button><button data-a="instx" class="x" aria-label="Skrij">×</button></div>`}`;
+  if (MH.hk === H && body.firstChild) return; // podatki se niso spremenili: nič ne rišemo, da kartice ne utripajo
+  const pop = MH.pop !== false; MH.pop = false; MH.hk = H; const lv = (r) => [...r.children].flatMap((c) => (c.classList.contains('mh-tiles') ? [...c.children] : [c]));
+  if (!pop && body.firstChild && MH.parts) { const tmp = document.createElement('div'); tmp.innerHTML = H; const nl = lv(tmp), ol = lv(body); // zamenjamo samo tisto kartico ali vrstico, ki se je res spremenila
+    if (nl.length === ol.length && nl.length === MH.parts.length) { nl.forEach((n, i) => { const s = n.outerHTML; if (s === MH.parts[i]) return; n.style.animation = 'none'; ol[i].replaceWith(n); MH.parts[i] = s; }); fireAttach(body); syncAnims(); return; } }
+  body.innerHTML = H; MH.parts = lv(body).map((n) => n.outerHTML);
   fireAttach(body); syncAnims(); }
 $('#mh').addEventListener('click', (e) => { if (e.target.closest('#msubB')) return mhGo('home'); if (e.target.closest('#mhAv')) return mhGo('profile'); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, info = S.walletInfo;
   if (a === 'rooms' || a === 'daily' || a === 'tasks' || a === 'lb') return mhGo(a);
@@ -1869,3 +1876,36 @@ $('#mh').addEventListener('click', (e) => { if (e.target.closest('#msubB')) retu
   if (a === 'set') return $('#btnSize').click(); if (a === 'out') return $('#btnLogout').click(); });
 $('#mnav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.n; if (n === 'home') mhGo('home'); else if (n === 'profile') mhGo('profile'); else if (n === 'shop') openShop(); else if (n === 'hist') openHist(); };
 addEventListener('resize', () => { if (document.body.dataset.screen === 'lobby') mhRender(); });
+
+/* ---------- v120: sistemski "nazaj" na telefonu (poteg z roba ali tipka nazaj) ----------
+   Telefon ob potegu nazaj stopi en korak po zgodovini strani. Ker je vsa aplikacija ena stran, je brez tega poteg aplikacijo zaprl.
+   Ob vsakem dotiku zato dodamo v zgodovino prazen korak (največ HB_MAX). Ko telefon enega porabi, sami pogledamo, kaj je odprto,
+   in zapremo najvišjo stvar. Nič se ne naloži na novo: naslov strani ostane isti, zamenja se samo prikaz. */
+const HB = { d: 0, drain: false }, HB_MAX = 4;
+try { HB.d = (history.state && history.state.rb) || 0; } catch (_) {}
+const hbOn = () => document.body.classList.contains('mob');
+function hbTop() { if (!hbOn() || HB.drain || HB.d >= HB_MAX) return; try { history.pushState({ rb: HB.d + 1 }, ''); HB.d++; } catch (_) {} }
+addEventListener('pointerup', hbTop, true); addEventListener('keydown', hbTop, true);
+function hbVis(el) { return !!el && !el.hidden && el.getClientRects().length > 0; }
+/* zapre najvišjo odprto stvar ali stopi en zaslon nazaj. Vrne false, ko smo že čisto na začetku. */
+function hbBack() { const scr = document.body.dataset.screen, q = (s) => $(s);
+  if (hbVis(q('#fbBig'))) { q('#fbBig').hidden = true; return true; }
+  if (q('#fbDr') && q('#fbDr').classList.contains('on')) { fbClose(); return true; }
+  if (hbVis(q('#spinW'))) { toast('Avtomat zapreš z gumbom na njem.'); return true; }
+  for (const [m, x] of [['#mSize', '#sizeX'], ['#mShop', '#shopX'], ['#mDaily', null]]) { if (hbVis(q(m))) { if (x && q(x)) q(x).click(); else q(m).hidden = true; return true; } }
+  const nw = q('#newsCard.news-modal'); if (nw) { const b = nw.querySelector('.nw-skip'); if (b) { b.click(); return true; } }
+  if (LV.back()) return true;
+  if (hbVis(q('#sortPop'))) { sortPop(false); return true; }
+  if (document.body.classList.contains('menu-open')) { document.body.classList.remove('menu-open'); return true; }
+  if (scr === 'game') { if (hbVis(q('#log')) && hbVis(q('#logClose'))) { q('#logClose').click(); return true; } if (hbVis(q('#fin'))) { q('#finBack').click(); return true; } q('#bQuit').click(); return true; }
+  if (scr === 'camp') { try { const w = CAMP.f && CAMP.f.contentWindow, d = w && w.document; if (d && (d.querySelector('#sheet.on') || d.querySelector('#lbd.on'))) { w.closeSheet(); return true; } } catch (_) {} enterLobby(); return true; }
+  if (scr === 'hist') { enterLobby(); return true; }
+  if (scr === 'resume') { q('#rsBack').click(); return true; }
+  if (scr === 'create') { q('#btnBack').click(); return true; }
+  if (scr === 'lobby' && MH.mv !== 'home') { mhGo('home'); return true; }
+  return false; }
+addEventListener('popstate', (e) => { const d = (e.state && e.state.rb) || 0; HB.d = d; if (HB.drain) { if (!d) HB.drain = false; return; } if (!hbOn()) return;
+  if (hbBack()) return;
+  // prva stran ali prijava: povemo, da naslednji poteg zapre aplikacijo, in izpraznimo svoje korake, da ga telefon res izvede
+  toast('Še enkrat nazaj za izhod'); if (d > 0) { HB.drain = true; try { history.go(-d); } catch (_) { HB.drain = false; } setTimeout(() => { HB.drain = false; }, 1200); } });
+window.__hb = HB;
