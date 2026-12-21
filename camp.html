@@ -260,6 +260,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @media (max-height:760px) and (min-width:901px){.dock{bottom:20px;padding:10px 12px}.dock h2{font-size:19px;margin-bottom:5px}}
 @media (max-width:1500px) and (min-width:901px){.link{width:16px}.stop{padding-right:8px;gap:7px}.stop b{font-size:12.5px}.stop .dot{width:26px;height:26px;font-size:12px}}
 @media (max-width:1100px) and (min-width:901px){.stop small{display:none}}
+/* v115: pri veliko vaseh se že premagane skrčijo v kljukico, da je vrstica vedno cela vidna */
+@media (min-width:901px){.route.many .stop.done:not(.on)>span:last-child{display:none}.route.many .stop.done:not(.on){padding-right:6px}.route.many .link{width:14px}}
 .demo{white-space:nowrap}
 @media (max-width:900px){
   .top{flex-wrap:wrap}.logo{margin-right:auto}.route{order:5;width:100%;justify-content:flex-start;padding-top:16px}
@@ -348,8 +350,8 @@ body:not(.mapv) .cmap,body:not(.mapv) .mctl{display:none}body.mapv .world{displa
 <div class="toast" id="toast"></div>
 <script>
 let DATA = null;
-const BOT = {1:['začetnik','A dvojka je joker? Vedno pozabim.','Igra na srečo in rad vrže dobro karto.'],2:['rekreativec','Kar mi paše, poberem.','Pobere karto, ki mu paše, in zamenja dvojko na mizi.'],3:['gostilniški mojster','Kupček počaka name.','Pobere cel kupček, ko se mu splača. Ne vrže ti kart, ki jih zbiraš.'],4:['profesionalec','Vem, katero karto čakaš.','Šteje karte, si zapomni tvoje mete in dvojke hrani do konca.'],5:['legenda','Vem, kaj si pobral.','Pomni vse, kar pobereš z odloženih, in rad konča rundo v eni potezi.']};
-const BOSSQ='Pri moji mizi še nihče ni zmagal zlahka.', BOSSQX={Gracl:'To je moja igra, lik. Nimaš šans.',Gracel:'To je moja igra, lik. Nimaš šans.'};
+const BOT = {1:['začetnik','A dvojka je joker? Vedno pozabim.','Igra na srečo in rad vrže dobro karto.'],2:['rekreativec','Kar mi paše, poberem.','Pobere karto, ki mu paše, in zamenja dvojko na mizi.'],3:['gostilniški mojster','Kupček počaka name.','Pobere cel kupček, ko se mu splača. Ne vrže ti kart, ki jih zbiraš.'],4:['profesionalec','Vem, katero karto čakaš.','Šteje karte, si zapomni tvoje mete in dvojke hrani do konca.'],5:['legenda','Vem, kaj si pobral.','Pomni vse, kar pobereš z odloženih, in rad konča rundo v eni potezi.'],6:['velemojster','Vidim, kdaj si tik pred koncem.','Pobere karto, ki sestavi kombinacijo v roki, in se znebi dragih kart, ko je kdo blizu konca.']};
+const BOSSQ='Pri moji mizi še nihče ni zmagal zlahka.', BOSSQX={Gracl:'To je moja igra, lik. Nimaš šans.',Gracel:'To je moja igra, lik. Nimaš šans.','Polžar':'Meni se nikamor ne mudi. Tebi pa bo zmanjkalo kart.',Mimi:'Pri meni se plača na koncu. Ti boš plačal v točkah.'};
 const COL = ['#e8b463','#b28cf0','#5ad8ae','#e8788a','#7fb8f0','#f0a07a'];
 const SCENE = [
   {sky:['#3a2416','#b0643a','#f2b36b'],far:'#5b3524',near:'#2c1a14',acc:'#ffcf7a',night:0},
@@ -376,12 +378,19 @@ const frS = (f,n)=> f.s[n]||0;
 let coins=0, chSel=1, W=0, H=0, CW=0, cam=0, camT=0, NODE={};
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, mob=()=>innerWidth<=900; let NC=4;
-const ini=(n)=>n.replace(/^(Učitelj|Maček|Ribič|Gasilec|Lisjak|Sosed|Lovec|Žagar|Čolnar|Jamar|Čebelar|Igralka|Sprevodnik|Brat|Soseda|Trener|DJ) /,'').slice(0,1);
-const cur=()=>{ for(const l of DATA.lv) if(!stars[l.n]) return l.n; return NL+1; };
+const ini=(n)=>n.replace(/^(Učitelj|Maček|Ribič|Gasilec|Lisjak|Sosed|Lovec|Žagar|Čolnar|Jamar|Čebelar|Igralka|Sprevodnik|Brat|Soseda|Trener|DJ|Furman|Perica|Vodnjakar|Pisar|Kopalka|Reševalec|Grof|Stražar|Kolesar|Železničar|Poveljnik|Harmonikar|Picopek|Monter|Gonjač|Kovač|Vinogradnik|Kletar|Konjar|Folklornica) /,'').slice(0,1);
+/* razcep: vas se odpre po šefu vasi pred njo (after), prva miza vasi čaka na tega šefa */
+const prevC=(c)=>{ const x=DATA.ch[c-1]; return x.after!==undefined?x.after:c-1; };
+const lab=(c)=>DATA.ch[c-1].label||c;
+const lvPrev=(n)=>{ const l=DATA.lv[n-1], c=DATA.ch[l.ch-1]; if(n!==c.from) return n-1; const pc=prevC(l.ch); return pc?DATA.ch[pc-1].to:0; };
+const lvOpen=(n)=>{ const q=lvPrev(n); return !q||!!stars[q]; };
+const opens=(c)=>DATA.ch.filter(x=>prevC(x.n)===c).map(x=>x.n);
+let PREF=0;
+const cur=()=>{ const a=DATA.lv.filter(l=>!stars[l.n]&&lvOpen(l.n)); if(!a.length) return NL+1; const ip=PREF&&a.find(l=>l.ch===PREF); if(ip) return ip.n; const st=a.filter(l=>l.n!==DATA.ch[l.ch-1].from); return (st.length?st[st.length-1]:a[0]).n; };
 const esc=(t)=>String(t).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const chOpen=(c)=>c===1||!!stars[DATA.ch[c-2].to];
+const chOpen=(c)=>{ const q=prevC(c); return !q||!!stars[DATA.ch[q-1].to]; };
 const lvOf=(c)=>DATA.lv.filter(l=>l.ch===c), gotOf=(c)=>lvOf(c).reduce((a,l)=>a+(stars[l.n]||0),0), wonOf=(c)=>lvOf(c).filter(l=>stars[l.n]).length;
-const pip=(v)=>`<span class="pips ${v>=4?'max':v>=3?'hot':''}">${[1,2,3,4,5].map(i=>`<i class="${i<=v?'on':''}"></i>`).join('')}</span>`;
+const pip=(v)=>`<span class="pips ${v>=4?'max':v>=3?'hot':''}">${[1,2,3,4,5,6].slice(0,v>5?6:5).map(i=>`<i class="${i<=v?'on':''}"></i>`).join('')}</span>`;
 const st3=(s)=>`<span class="star">${'★'.repeat(s)}</span><span class="st0">${'★'.repeat(3-s)}</span>`;
 const hx=(h)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(a,b,t)=>{ const A=hx(a),B=hx(b); return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -408,16 +417,16 @@ function build(){ const w=$('#world'); W=w.clientWidth; H=w.clientHeight; CW=mob
   // pot: en sam SVG čez vsa poglavja
   NODE={}; DATA.lv.forEach((l,idx)=>{ const p=PATHS[(l.ch-1)%PATHS.length][idx%10]; const y=mob()?33+(p[1]-23)/38*27:p[1]; NODE[l.n]=[(l.ch-1)*CW+p[0]/100*CW, y/100*H]; });
   const seg=(a,b)=>`M${a[0]} ${a[1]} C${a[0]+(b[0]-a[0])*.5} ${a[1]} ${a[0]+(b[0]-a[0])*.5} ${b[1]} ${b[0]} ${b[1]}`;
-  let r=''; for(let n=2;n<=NL;n++) r+=`<path class="base" d="${seg(NODE[n-1],NODE[n])}"/>`; for(let n=2;n<=NL;n++) r+=`<path class="seg" data-to="${n}" d="${seg(NODE[n-1],NODE[n])}"/>`;
+  const adj=(n)=>lvPrev(n)===n-1; let r=''; for(let n=2;n<=NL;n++) if(adj(n)) r+=`<path class="base" d="${seg(NODE[n-1],NODE[n])}"/>`; for(let n=2;n<=NL;n++) if(adj(n)) r+=`<path class="seg" data-to="${n}" d="${seg(NODE[n-1],NODE[n])}"/>`;
   h+=`<svg class="road" id="road" viewBox="0 0 ${NC*CW} ${H}" style="width:${NC*CW}px">${r}</svg><div class="nodes" id="nodes">`+
     DATA.lv.map(l=>`<button class="node${l.boss?' boss':''}" data-n="${l.n}" style="left:${NODE[l.n][0]}px;top:${NODE[l.n][1]}px" aria-label="Miza ${l.n}, ${esc(l.t)}"></button>`).join('')+
     FR.map((f,i)=>`<span class="fp" data-f="${i}" style="background:${f.c}" title="${esc(f.n)}">${esc(f.n[0])}</span>`).join('')+`<div class="tok" id="tok">${esc(MEI)}</div></div>`;
   pan.innerHTML=h; paint(); }
 function paint(){ const c=cur();
-  $$('.node').forEach(b=>{ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, lk=!s&&n!==c;
+  $$('.node').forEach(b=>{ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, lk=!s&&!lvOpen(n);
     b.classList.toggle('done',!!s); b.classList.toggle('cur',n===c); b.classList.toggle('lk',lk); b.classList.toggle('perf',s===3);
     b.innerHTML=(l.boss?'<span class="crown">♛</span>':'')+n+(s?`<span class="st">${'★'.repeat(s)}<s>${'★'.repeat(3-s)}</s></span>`:''); });
-  $$('.road .seg').forEach(p=>{ const to=+p.dataset.to, L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=(stars[to]||to===c)?0:L; });
+  $$('.road .seg').forEach(p=>{ const to=+p.dataset.to, L=p.getTotalLength(); p.style.strokeDasharray=L; p.style.strokeDashoffset=(stars[to]||lvOpen(to))?0:L; });
   const tok=$('#tok'); if(c<=NL){ tok.hidden=false; tok.style.left=NODE[c][0]+'px'; tok.style.top=NODE[c][1]+'px'; } else tok.hidden=true;
   $$('.fp').forEach((e,i)=>{ const f=FR[i], p=NODE[Math.min(NL,f.at)]; e.style.left=p[0]+'px'; e.style.top=p[1]+'px'; e.style.marginLeft=(-44-i*4)+'px'; });
   $('#starTot').textContent=Object.values(stars).reduce((a,b)=>a+b,0); $('#starMax').textContent=NL*3; }
@@ -425,12 +434,12 @@ function paint(){ const c=cur();
 /* pot po vaseh (zgoraj) in spodnja vrstica */
 function route(){ const c0=cur(), here=c0<=NL?DATA.lv[c0-1].ch:0;
   $('#route').innerHTML=DATA.ch.map((c,i)=>{ const done=!!stars[c.to], open=chOpen(c.n);
-    return (i?`<span class="link"><i style="width:${stars[DATA.ch[i-1].to]?100:wonOf(i)/10*100}%"></i></span>`:'')+`<button class="stop ${c.n===chSel?'on':''} ${done?'done':c.n===here?'here':''} ${open?'':'lk'}" data-c="${c.n}">${c.n===here?'<span class="pin">'+esc(MEI)+'</span>':''}<span class="dot">${done?'✓':c.n}</span><span><b>${esc(c.place)}</b><small>${open?'★ '+gotOf(c.n)+'/30':'zaprto'}</small></span></button>`; }).join('')+
-    `<span class="link"><i style="width:${wonOf(NC)/10*100}%"></i></span><button class="stop soon" disabled><span class="dot">${NC+1}</span><span><b>${esc(DATA.soon||'Kmalu')}</b><small>kmalu</small></span></button>`;
-  const on=$('#route .stop.on'); if(on&&mob()) on.scrollIntoView({inline:'center',block:'nearest'}); }
+    const q=prevC(c.n); return (i?`<span class="link"><i style="width:${q&&stars[DATA.ch[q-1].to]?100:q?wonOf(q)/10*100:0}%"></i></span>`:'')+`<button class="stop ${c.n===chSel?'on':''} ${done?'done':c.n===here?'here':''} ${open?'':'lk'}" data-c="${c.n}" title="${esc(c.place)}">${c.n===here?'<span class="pin">'+esc(MEI)+'</span>':''}<span class="dot">${done?'✓':lab(c.n)}</span><span><b>${esc(c.place)}</b><small>${open?'★ '+gotOf(c.n)+'/30':'zaprto'}</small></span></button>`; }).join('')+
+    (DATA.soon?`<span class="link"><i style="width:${wonOf(NC)/10*100}%"></i></span><button class="stop soon" disabled><span class="dot">${NC+1}</span><span><b>${esc(DATA.soon)}</b><small>kmalu</small></span></button>`:'');
+  $('#route').classList.toggle('many',NC>6); const on=$('#route .stop.on'); if(on&&mob()) on.scrollIntoView({inline:'center',block:'nearest'}); else if(on){ const R=$('#route'), a=on.offsetLeft-R.offsetLeft; if(a<R.scrollLeft||a+on.offsetWidth>R.scrollLeft+R.clientWidth) R.scrollLeft=Math.max(0,a-40); } }
 const rwHTML=(c)=>(c.rw||[]).map(r=>`<div class="rwi ${r.got?'got':''}"><span class="rwc"><img src="backs/${r.img}.webp" alt="" loading="lazy"></span><span><small>${r.k==='boss'?'Za šefa':r.k==='boss3'?'Šef s 3 zvezdicami':'Vse zvezdice · '+gotOf(c.n)+'/30'}</small><b>${esc(r.name)}</b>${r.got?'<em>že imaš</em>':''}</span></div>`).join('');
 function dock(){ const c=DATA.ch[chSel-1], lv=lvOf(chSel), open=chOpen(chSel), v=lv.flatMap(l=>l.b.map(b=>b[1])), n=cur(), nl=DATA.lv[n-1], B=board(), me=B.findIndex(r=>r.me);
-  $('#dk1').innerHTML=`<div class="k">Poglavje ${c.n} od ${NC} · ${c.place}</div><h2>${c.venue}</h2><div class="prog"><i style="width:${gotOf(chSel)/30*100}%"></i></div><div class="psm">${open?`<span class="star">★</span> ${gotOf(chSel)} od 30 · ${wonOf(chSel)} od 10 miz · do stopnje ${BOT[Math.max(...v)][0]}`:`Odpre se, ko premagaš šefa na mizi ${DATA.ch[chSel-2].to}.`}</div>`;
+  $('#dk1').innerHTML=`<div class="k">Poglavje ${lab(c.n)} · ${c.place}</div><h2>${c.venue}</h2><div class="prog"><i style="width:${gotOf(chSel)/30*100}%"></i></div><div class="psm">${open?`<span class="star">★</span> ${gotOf(chSel)} od 30 · ${wonOf(chSel)} od 10 miz · do stopnje ${BOT[Math.max(...v)][0]}`:`Odpre se, ko premagaš šefa na mizi ${DATA.ch[prevC(chSel)-1].to}.`}</div>`;
   $('#rw').innerHTML=rwHTML(c);
   $('#cta').innerHTML=nl?`<small>${nl.ch===chSel?'Na vrsti':'Nadaljuj v kraju '+DATA.ch[nl.ch-1].place}</small><b>${nl.n}. ${nl.t}</b>`:'<small>Kampanja</small><b>Vse mize so odigrane</b>';
   $('#lbmini').innerHTML=B.slice(0,3).map((r,i)=>`<span class="pd p${i+1} ${r.me?'me':''}"><span class="pav" style="background:${r.c}">${esc(r.n[0])}</span><b>${r.me?'Ti':esc(r.n)}</b><em>★ ${r.t}</em><i>${i+1}</i></span>`).join(''); }
@@ -467,7 +476,7 @@ const tip=$('#tip');
 const others=(n)=>FR.map(f=>({f,s:frS(f,n)}));
 function showTip(b){ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, locked=b.classList.contains('lk'), o=others(n).filter(x=>x.s);
   tip.innerHTML=`<div class="h">Miza ${n}${l.boss?' · '+l.boss+' poglavja':''}</div><div class="t">${esc(l.t)}</div>`+l.b.map(([nm,v],k)=>`<div class="opp"><span class="av" style="background:${COL[(n+k)%COL.length]}">${ini(nm)}</span><span class="nm">${esc(nm)}<small>${BOT[v][0]}</small></span>${pip(v)}</div>`).join('')+
-   `<div class="row"><span>${s?'Tvoj rezultat':locked?'Zaklenjeno':'Nagrada prvič'}</span><b>${s?st3(s):locked?'najprej miza '+(n-1):l.c+' cekinov'}</b></div><div class="row"><span>Drugi</span><b>${o.length?o.slice(0,4).map(x=>`<span class="mi" style="background:${x.f.c}">${esc(x.f.n[0])}</span>${x.s}★`).join(' '):'še nihče'}</b></div>`;
+   `<div class="row"><span>${s?'Tvoj rezultat':locked?'Zaklenjeno':'Nagrada prvič'}</span><b>${s?st3(s):locked?'najprej miza '+lvPrev(n):l.c+' cekinov'}</b></div><div class="row"><span>Drugi</span><b>${o.length?o.slice(0,4).map(x=>`<span class="mi" style="background:${x.f.c}">${esc(x.f.n[0])}</span>${x.s}★`).join(' '):'še nihče'}</b></div>`;
   const r=b.getBoundingClientRect(); let x=r.right+14, y=r.top-10; if(x+280>innerWidth) x=r.left-284; if(y+tip.offsetHeight>innerHeight-120) y=innerHeight-tip.offsetHeight-120; tip.style.left=x+'px'; tip.style.top=Math.max(84,y)+'px'; tip.classList.add('on'); }
 document.addEventListener('pointerover',e=>{ const b=e.target.closest('.node,.tb'); if(b&&!drag&&!(mv>6&&mp.size)&&matchMedia('(hover:hover)').matches) showTip(b); });
 document.addEventListener('pointerout',e=>{ if(e.target.closest('.node,.tb')) tip.classList.remove('on'); });
@@ -485,7 +494,7 @@ function openSheet(n){ const l=DATA.lv[n-1], c=DATA.ch[l.ch-1], s=stars[n]||0; t
   sheet.classList.add('on'); scrim.classList.add('on'); $('.x',sheet).onclick=closeSheet; bindHold(n); }
 function closeSheet(){ sheet.classList.remove('on'); scrim.classList.remove('on'); $('#lbd').classList.remove('on'); }
 scrim.onclick=closeSheet;
-$('#pan').addEventListener('click',e=>{ const b=e.target.closest('.node'); if(!b||(drag&&drag.m>6)) return; if(b.classList.contains('lk')) return toast('Najprej odigraj mizo '+(+b.dataset.n-1)+'.'); openSheet(+b.dataset.n); });
+$('#pan').addEventListener('click',e=>{ const b=e.target.closest('.node'); if(!b||(drag&&drag.m>6)) return; if(b.classList.contains('lk')) return toast('Najprej odigraj mizo '+lvPrev(+b.dataset.n)+'.'); openSheet(+b.dataset.n); });
 function bindHold(lvN){ const b=$('#hold'), f=$('.fill',b); let a=null;
   const start=(e)=>{ e.preventDefault(); if(a) return; a=f.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:750,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}); b.classList.add('go'); a.onfinish=()=>{ a=null; deal(b.getBoundingClientRect()); setTimeout(()=>{ closeSheet(); parent.postMessage({t:'play',n:lvN},'*'); },600); }; };
   const stop=()=>{ if(!a) return; const p=(a.currentTime||0)/750; a.cancel(); a=null; b.classList.remove('go'); f.animate([{transform:`scaleX(${p})`},{transform:'scaleX(0)'}],{duration:260,easing:'cubic-bezier(.34,1.56,.64,1)'}); };
@@ -504,13 +513,15 @@ $('#lbl').addEventListener('click',e=>{ const r=e.target.closest('.lbrow'); if(!
 function sparks(x,y,n,col){ if(RM) return; for(let k=0;k<n;k++){ const s=document.createElement('i'); s.className='spark'; s.style.cssText=`left:${x}px;top:${y}px;background:${col[k%col.length]}`; document.body.appendChild(s); const a=Math.random()*Math.PI*2, d=60+Math.random()*120;
   s.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(${Math.random()*540}deg)`,opacity:0}],{duration:700+Math.random()*500,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=()=>s.remove(); } }
 /* po zmagi žeton prehodi pot; po šefu pot teče naprej v naslednjo vas in kamera gre z njim */
-function advance(n){ const l=DATA.lv[n-1], nx=n+1, b=$(`.node[data-n="${n}"]`), seg=$(`.road .seg[data-to="${nx}"]`), tok=$('#tok'), from=[NODE[n][0]+'px',NODE[n][1]+'px'], cross=l.boss&&nx<=NL;
-  const r=b.getBoundingClientRect(); sparks(r.left+r.width/2,r.top+r.height/2,18,['#46BEC5','#f0c35a','#fff']); if(!seg) return;
-  if(cross){ const d=$(`.dim[data-c="${l.ch+1}"]`); if(d){ d.hidden=false; d.classList.remove('gone'); void d.offsetWidth; d.classList.add('gone'); } toast(DATA.ch[l.ch].place+': nova vas je odprta. Pot gre naprej.'); }
+function advance(n){ const l=DATA.lv[n-1], op=l.boss?opens(l.ch):[], nx=l.boss?(op.length?DATA.ch[op[0]-1].from:0):n+1, b=$(`.node[data-n="${n}"]`), seg=nx&&$(`.road .seg[data-to="${nx}"]`), tok=$('#tok'), from=[NODE[n][0]+'px',NODE[n][1]+'px'], cross=l.boss&&op.length>0;
+  const r=b.getBoundingClientRect(); sparks(r.left+r.width/2,r.top+r.height/2,18,['#46BEC5','#f0c35a','#fff']);
+  if(cross){ op.forEach(c=>{ const d=$(`.dim[data-c="${c}"]`); if(d){ d.hidden=false; d.classList.remove('gone'); void d.offsetWidth; d.classList.add('gone'); } }); toast(openMsg(op)); }
+  if(!seg){ paint(); return; }
   const L=seg.getTotalLength(), T=RM?1:(cross?1900:950), t0=performance.now(); tok.style.left=from[0]; tok.style.top=from[1]; seg.style.strokeDashoffset=L;
   const step=(t)=>{ const p=Math.min(1,(t-t0)/T), e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2, pt=seg.getPointAtLength(L*e); tok.style.left=pt.x+'px'; tok.style.top=pt.y+'px'; seg.style.strokeDashoffset=L*(1-e);
     if(cross||mob()) camT=clamp(pt.x-W*(mob()?.5:.45),0,camMax());
     if(p<1) requestAnimationFrame(step); else { const nb=$(`.node[data-n="${nx}"]`); nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); if(cross&&!mob()) camTo(l.ch*CW); } }; requestAnimationFrame(step); }
+const openMsg=(op)=>op.length>1?'Razcep: odprti sta '+op.map(c=>DATA.ch[c-1].place).join(' in ')+'. Izberi, kam greš najprej.':DATA.ch[op[0]-1].place+': nova vas je odprta. Pot gre naprej.';
 $('#back').onclick=()=>parent.postMessage({t:'back'},'*');
 let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!DATA) return; viewMode(); if(NEWV()){ mBuild(); focusLevel(Math.min(NL,cur())); return; } build(); focusLevel(Math.min(NL,cur())); cam=camT; lastCam=-1; },150); });
 
@@ -521,10 +532,10 @@ const MPL={Ambrus:[4100,3350,'church','#46BEC5'],Zagradec:[3200,3050,'bridge','#
   'Višnja Gora':[2300,1000,'castle','#9fd0ff'],Grosuplje:[1400,650,'town','#9fd0ff'],Ljubljana:[500,450,'town','#9fd0ff'],'Bič':[4500,1150,'pump','#ffb36b'],Trebnje:[5450,1500,'town','#ffb36b'],'Novo mesto':[5900,2400,'town','#ffb36b']};
 const MFUT=[['Višnja Gora','Ivančna Gorica','Pot v Ljubljano'],['Grosuplje','Višnja Gora','Pot v Ljubljano'],['Ljubljana','Grosuplje','Pot v Ljubljano'],['Bič','Ivančna Gorica','Pot v Novo mesto'],['Trebnje','Bič','Pot v Novo mesto'],['Novo mesto','Trebnje','Pot v Novo mesto']];
 const MSTART=[5000,3650], MR=400, Mr=262, MY=.86;
-let ISL=[], MT={}, mc={x:0,y:0,z:.6}, mv=0, mLift=0;
+let ISL=[], MT={}, mc={x:0,y:0,z:.6}, mv=0, mLift=[];
 function mrnd(seed){ let a=seed; return ()=>{ a=(a*16807)%2147483647; return a/2147483647; }; }
 function islands(){ const L=[]; const byPlace={};
-  DATA.ch.forEach((c,i)=>{ const q=MPL[c.place]||[4100-i*700,3350-i*380,'town','#46BEC5']; const o={id:'c'+c.n,ch:c.n,place:c.place,venue:c.venue,x:q[0],y:q[1],ic:q[2],col:q[3],real:1,prev:i?'c'+(c.n-1):null}; L.push(o); byPlace[c.place]=o; });
+  DATA.ch.forEach((c,i)=>{ const q=MPL[c.place]||[4100-i*700,3350-i*380,'town','#46BEC5']; const o={id:'c'+c.n,ch:c.n,place:c.place,venue:c.venue,x:q[0],y:q[1],ic:q[2],col:q[3],real:1,prev:prevC(c.n)?'c'+prevC(c.n):null}; L.push(o); byPlace[c.place]=o; });
   MFUT.forEach(([pl,from,lab])=>{ if(byPlace[pl]) { byPlace[pl].tag=lab; return; } const q=MPL[pl], f=byPlace[from]; if(!q||!f) return; const o={id:'f'+pl,place:pl,venue:'',x:q[0],y:q[1],ic:q[2],col:q[3],real:0,prev:f.id,tag:lab}; L.push(o); byPlace[pl]=o; });
   return L; }
 const isl=(id)=>ISL.find(i=>i.id===id);
@@ -545,18 +556,18 @@ function mBuild(){ ISL=islands(); MT={}; mGeo(); const r=mrnd(11); let g='',rd='
     if(t.real){ const dd2=pth([t.e,...t.pts,t.o]); rd+=`<path class="mroad" d="${dd2}" stroke="rgba(0,0,0,.35)" stroke-width="30"/><path class="mroad" d="${dd2}" stroke="rgba(255,255,255,.08)" stroke-width="18"/>`; lit+=`<path class="mroad mlit" data-c="${t.ch}" stroke="${t.col}" stroke-width="7"/>`; }
     const nm=t.split?`left:${t.x+MR+40}px;top:${t.y+40}px`:`left:${t.x}px;top:${t.y-MR*MY-70}px`;
     h+=`<div class="mplq" style="left:${t.x}px;top:${t.y+14}px;color:${t.col}"><div class="ic"><svg viewBox="0 0 64 64">${MIC[t.ic]}</svg></div>${op?`<div class="ss">★ ${gotOf(t.ch)} / ${lvOf(t.ch).length*3}</div>`:''}</div>
-      <div class="mnm ${t.split?'side':''}" style="${nm};color:${t.real?'#fff':'#6d7d7e'}"><i style="color:${t.col}">${t.real?'Poglavje '+t.ch:esc(t.tag||'')}</i><b>${esc(t.place)}</b><span style="color:${t.col}">${esc(t.venue||'')}</span></div>`;
+      <div class="mnm ${t.split?'side':''}" style="${nm};color:${t.real?'#fff':'#6d7d7e'}"><i style="color:${t.col}">${t.real?'Poglavje '+lab(t.ch):esc(t.tag||'')}</i><b>${esc(t.place)}</b><span style="color:${t.col}">${esc(t.venue||'')}</span></div>`;
     if(t.split){ const arms=ISL.filter(o=>o.prev===t.id).sort((a,b)=>a.x-b.x); h+=`<div class="msign ${arms.some(o=>o.real&&chOpen(o.ch))?'':'off'}" style="left:${(t.o.x+150)|0}px;top:${(t.o.y+10)|0}px"><div class="post"></div><div class="arm a1">◂ ${esc(arms[0].place)}</div>${arms[1]?`<div class="arm a2">${esc(arms[1].place)} ▸</div>`:''}</div>`; }
-    if(!(t.real&&chOpen(t.ch))||(t.real&&t.ch===mLift)){ const f=mrnd((t.ch||t.place.length)*97+3); let c=''; for(let i=0;i<8;i++){ const s=240+f()*300,a=f()*6.28,d=f()*330; c+=`<i style="left:${(Math.cos(a)*d-s*.7)|0}px;top:${(Math.sin(a)*d*.7-s/2)|0}px;width:${(s*1.4)|0}px;height:${s|0}px;--d:${(7+f()*6).toFixed(1)}s;--dx:${((f()-.5)*80)|0}px;--dy:${((f()-.5)*40)|0}px"></i>`; } h+=`<div class="mfog" data-fog="${t.id}" style="left:${t.x}px;top:${t.y}px">${c}</div>`; } });
+    if(!(t.real&&chOpen(t.ch))||(t.real&&mLift.includes(t.ch))){ const f=mrnd((t.ch||t.place.length)*97+3); let c=''; for(let i=0;i<8;i++){ const s=240+f()*300,a=f()*6.28,d=f()*330; c+=`<i style="left:${(Math.cos(a)*d-s*.7)|0}px;top:${(Math.sin(a)*d*.7-s/2)|0}px;width:${(s*1.4)|0}px;height:${s|0}px;--d:${(7+f()*6).toFixed(1)}s;--dx:${((f()-.5)*80)|0}px;--dy:${((f()-.5)*40)|0}px"></i>`; } h+=`<div class="mfog" data-fog="${t.id}" style="left:${t.x}px;top:${t.y}px">${c}</div>`; } });
   h+=DATA.lv.map(l=>{ const p=MT[l.n]; return p?`<button class="tb ${l.boss?'boss':''}" data-n="${l.n}" style="left:${p.x|0}px;top:${p.y|0}px" aria-label="Miza ${l.n}, ${esc(l.t)}"></button>`:''; }).join('');
   h+=FR.map((f,i)=>`<span class="fp" data-f="${i}" style="background:${f.c}" title="${esc(f.n)}">${esc(f.n[0])}</span>`).join('')+`<div id="mtok">${esc(MEI)}</div>`;
   $('#cw').innerHTML=`<svg viewBox="0 0 6400 3800"><defs><radialGradient id="mb1"><stop offset="0" stop-color="#0a1f22" stop-opacity=".7"/><stop offset="1" stop-color="#0a1f22" stop-opacity="0"/></radialGradient><radialGradient id="mb2"><stop offset="0" stop-color="#173a3a" stop-opacity=".55"/><stop offset="1" stop-color="#173a3a" stop-opacity="0"/></radialGradient></defs>${g}${rd}${lit}</svg>${h}`;
   mPaint(); }
 function mPaint(){ const c=cur();
-  $$('#cw .tb').forEach(b=>{ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, lk=!s&&n!==c;
+  $$('#cw .tb').forEach(b=>{ const n=+b.dataset.n, l=DATA.lv[n-1], s=stars[n]||0, lk=!s&&!lvOpen(n);
     b.classList.toggle('done',!!s); b.classList.toggle('cur',n===c); b.classList.toggle('lk',lk);
     b.innerHTML=(l.boss?'<span class="cr">♛</span>':'')+n+(s?`<span class="st">${'★'.repeat(s)}<s>${'★'.repeat(3-s)}</s></span>`:''); });
-  ISL.filter(t=>t.real).forEach(t=>{ const lv=lvOf(t.ch); const k=lv.filter(l=>stars[l.n]||l.n===c).length; const el=$(`#cw .mlit[data-c="${t.ch}"]`); if(el) el.setAttribute('d',k?pth([t.e,...t.pts.slice(0,k)]):'M0,0');
+  ISL.filter(t=>t.real).forEach(t=>{ const lv=lvOf(t.ch); const k=lv.filter(l=>stars[l.n]||lvOpen(l.n)).length; const el=$(`#cw .mlit[data-c="${t.ch}"]`); if(el) el.setAttribute('d',k?pth([t.e,...t.pts.slice(0,k)]):'M0,0');
     const lk=$(`#cw .mlink[data-i="${t.id}"]`); if(lk&&chOpen(t.ch)){ lk.setAttribute('stroke',t.col); lk.setAttribute('stroke-width','7'); lk.removeAttribute('stroke-dasharray'); } });
   const tok=$('#mtok'); if(c<=NL&&MT[c]){ tok.hidden=false; tok.style.left=MT[c].x+'px'; tok.style.top=MT[c].y+'px'; } else tok.hidden=true;
   $$('#cw .fp').forEach((e,i)=>{ const p=MT[Math.min(NL,FR[i].at)]; if(!p) return; e.style.left=(p.x-i*6)+'px'; e.style.top=p.y+'px'; });
@@ -583,26 +594,27 @@ const mUp=e=>{ mp.delete(e.pointerId); if(mp.size<2) mpin=null; if(!mp.size){ cm
 cm.addEventListener('pointerup',mUp); cm.addEventListener('pointercancel',mUp);
 let mwT; cm.addEventListener('wheel',e=>{ e.preventDefault(); tip.classList.remove('on'); const d=e.deltaMode===1?e.deltaY*33:e.deltaY; const r=cm.getBoundingClientRect(); $('#cw').classList.remove('ease');
   mZoomAt(Math.exp(-clamp(d,-120,120)*(e.ctrlKey?.012:.004)),e.clientX-r.left,e.clientY-r.top); clearTimeout(mwT); mwT=setTimeout(mSettle,200); },{passive:false});
-cm.addEventListener('click',e=>{ const b=e.target.closest('.tb'); if(!b||mv>6) return; if(b.classList.contains('lk')) return toast('Najprej odigraj mizo '+(+b.dataset.n-1)+'.'); openSheet(+b.dataset.n); });
+cm.addEventListener('click',e=>{ const b=e.target.closest('.tb'); if(!b||mv>6) return; if(b.classList.contains('lk')) return toast('Najprej odigraj mizo '+lvPrev(+b.dataset.n)+'.'); openSheet(+b.dataset.n); });
 $('#mzi').onclick=()=>{ mEase(); mZoomAt(1.3,MW()/2,MH()/2); }; $('#mzo').onclick=()=>{ mEase(); mZoomAt(1/1.3,MW()/2,MH()/2); };
 $('#mall').onclick=()=>{ mEase(); mc.z=mzMin(); mClamp(); mApply(); }; $('#mme').onclick=()=>focusLevel(Math.min(NL,cur()));
 function mGoCh(c){ const t=isl('c'+c); if(t) mCenter(t.x,t.y-30,Math.max(mc.z,mIslZ())); }
 function mFocus(n){ const l=DATA.lv[n-1], t=l&&isl('c'+l.ch); if(t) return mCenter(t.x,t.y-40,Math.max(mc.z,mIslZ())); const p=MT[n]; if(p) mCenter(p.x,p.y,Math.max(mc.z,mIslZ())); }
 /* po zmagi: žeton gre na naslednjo mizo, po šefu se megla nad naslednjo vasjo dvigne */
-function mAdvance(n){ const l=DATA.lv[n-1], nx=n+1, cross=l.boss&&nx<=NL, b=$(`#cw .tb[data-n="${n}"]`);
+function mAdvance(n){ const l=DATA.lv[n-1], op=l.boss?opens(l.ch):[], cross=l.boss&&op.length>0, nx=l.boss?(op.length===1?DATA.ch[op[0]-1].from:0):n+1, b=$(`#cw .tb[data-n="${n}"]`);
   if(b){ const r=b.getBoundingClientRect(); sparks(r.left+r.width/2,r.top+r.height/2,18,['#46BEC5','#f0c35a','#fff']); }
   const tok=$('#mtok'); if(MT[n]){ tok.style.transition='none'; tok.style.left=MT[n].x+'px'; tok.style.top=MT[n].y+'px'; void tok.offsetWidth; tok.style.transition=''; }
-  setTimeout(()=>{ mPaint(); if(cross){ const t=isl('c'+(l.ch+1)), f=t&&$(`#cw .mfog[data-fog="${t.id}"]`); if(f) f.classList.add('gone'); toast(DATA.ch[l.ch].place+': nova vas je odprta. Pot gre naprej.'); mFocus(nx); }
-    setTimeout(()=>{ const nb=$(`#cw .tb[data-n="${nx}"]`); if(nb){ nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); } },cross?1200:900); },500); }
+  setTimeout(()=>{ mPaint(); if(cross){ op.forEach(c=>{ const f=$(`#cw .mfog[data-fog="c${c}"]`); if(f) f.classList.add('gone'); }); toast(openMsg(op));
+      if(op.length>1){ const ts=[isl('c'+l.ch),...op.map(c=>isl('c'+c))].filter(Boolean), xs=ts.map(t=>t.x), ys=ts.map(t=>t.y); mCenter((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,clamp(Math.min(MW()/(Math.max(...xs)-Math.min(...xs)+1100),(MH()-230)/(Math.max(...ys)-Math.min(...ys)+1000)),mzMin(),.85)); } else mFocus(nx); }
+    setTimeout(()=>{ (nx?[nx]:op.map(c=>DATA.ch[c-1].from)).forEach(k=>{ const nb=$(`#cw .tb[data-n="${k}"]`); if(nb){ nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); } }); },cross?1200:900); },500); }
 function viewMode(){ document.body.classList.toggle('mapv',NEWV()); }
 /* podatki pridejo iz igre */
 let started=false;
 function setData(d){ DATA=d; stars=d.stars||{}; NL=d.lv.length; NC=d.ch.length; coins=d.coins||0; MEI=(d.me||'G').slice(0,1).toUpperCase(); $('#coins').textContent=coins;
   FR=(d.top||[]).slice(0,6).map((t,i)=>{ const s=t.stars||{}; let at=NL+1; for(const l of d.lv) if(!s[l.n]){ at=l.n; break; } return {n:t.name||'Igralec',c:COL[i%COL.length],s,at}; });
-  closeSheet(); tip.classList.remove('on'); viewMode(); const jw0=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; mLift=jw0&&DATA.lv[jw0-1].boss?DATA.lv[jw0-1].ch+1:0; if(NEWV()) mBuild(); else build(); mLift=0; const jw=d.justWon&&stars[d.justWon]&&cur()===d.justWon+1?d.justWon:0; const n=Math.min(NL,jw||cur()); chSel=DATA.lv[n-1].ch; if(NEWV()){ const t=isl('c'+DATA.lv[n-1].ch); mc.z=mIslZ(); if(t){ mc.x=MW()/2-t.x*mc.z; mc.y=(MH()-150+80)/2-(t.y-40)*mc.z; mClamp(); mApply(); } } else { focusLevel(n); cam=camT; lastCam=-1; } route(); dock(); if(NEWV()){ $('#prev').disabled=chSel<=1; $('#nextc').disabled=chSel>=NC; }
+  closeSheet(); tip.classList.remove('on'); viewMode(); PREF=d.pref||0; const fresh=(w)=>{ if(!w||!stars[w]) return 0; const l=DATA.lv[w-1], nx=l.boss?opens(l.ch).map(c=>DATA.ch[c-1].from):[w+1]; return nx.length&&nx.every(k=>k<=NL&&!stars[k])?w:0; }; const jw0=fresh(d.justWon); mLift=jw0&&DATA.lv[jw0-1].boss?opens(DATA.lv[jw0-1].ch):[]; if(NEWV()) mBuild(); else build(); mLift=[]; const jw=jw0; const n=Math.min(NL,jw||cur()); chSel=DATA.lv[n-1].ch; if(NEWV()){ const t=isl('c'+DATA.lv[n-1].ch); mc.z=mIslZ(); if(t){ mc.x=MW()/2-t.x*mc.z; mc.y=(MH()-150+80)/2-(t.y-40)*mc.z; mClamp(); mApply(); } } else { focusLevel(n); cam=camT; lastCam=-1; } route(); dock(); if(NEWV()){ $('#prev').disabled=chSel<=1; $('#nextc').disabled=chSel>=NC; }
   if(!started){ started=true; requestAnimationFrame(frame); }
-  if(jw&&jw<NL&&NEWV()){ setTimeout(()=>mAdvance(jw),700); }
-  else if(jw&&jw<NL){ const seg=$(`.road .seg[data-to="${jw+1}"]`), tok=$('#tok'); tok.style.left=NODE[jw][0]+'px'; tok.style.top=NODE[jw][1]+'px'; if(seg) seg.style.strokeDashoffset=seg.getTotalLength(); const dm=DATA.lv[jw-1].boss&&$(`.dim[data-c="${DATA.lv[jw-1].ch+1}"]`); if(dm){ dm.hidden=false; dm.classList.remove('gone'); } setTimeout(()=>advance(jw),700); } }
+  if(jw&&NEWV()){ setTimeout(()=>mAdvance(jw),700); }
+  else if(jw){ const seg=$(`.road .seg[data-to="${jw+1}"]`), tok=$('#tok'); tok.style.left=NODE[jw][0]+'px'; tok.style.top=NODE[jw][1]+'px'; if(seg&&lvPrev(jw+1)===jw) seg.style.strokeDashoffset=seg.getTotalLength(); if(DATA.lv[jw-1].boss) opens(DATA.lv[jw-1].ch).forEach(c=>{ const dm=$(`.dim[data-c="${c}"]`); if(dm){ dm.hidden=false; dm.classList.remove('gone'); } }); setTimeout(()=>advance(jw),700); } }
 addEventListener('message',(e)=>{ if(e.source!==parent) return; const m=e.data||{}; if(m.t==='data'&&m.d&&m.d.lv) setData(m.d); if(m.t==='coins'){ coins=m.v; $('#coins').textContent=coins; } });
 parent.postMessage({t:'ready'},'*');
 

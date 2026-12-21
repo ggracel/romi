@@ -182,9 +182,12 @@ export const CAMPAIGN = {
     { n: 4, place: 'Krka', venue: 'Pri starem mlinu', from: 31, to: 40 },
     { n: 5, place: 'Muljava', venue: 'Bar pri Lili', from: 41, to: 50 },
     { n: 6, place: 'Ivančna Gorica', venue: 'Rezidenca na Partizanski', from: 51, to: 60 },
+    // razcep: obe vasi se odpreta po Graclu (after: 6) in se igrata v poljubnem vrstnem redu
+    { n: 7, label: '7A', after: 6, place: 'Višnja Gora', venue: 'Zlati polž', from: 61, to: 70 },
+    { n: 8, label: '7B', after: 6, place: 'Bič', venue: "Gostilna pr' Mimi", from: 71, to: 80 },
   ],
   // naslednja postaja, ki še nima miz (na zemljevidu piše Kmalu)
-  soon: { place: 'Višnja Gora ali Bič' },
+  soon: null,
   levels: [
     { n: 1, ch: 1, title: 'Prvi obisk', bots: [['Micka', 1]], goal: 150, coins: 25 },
     { n: 2, ch: 1, title: 'Kavica s Francijem', bots: [['Franci', 1]], goal: 150, coins: 30 },
@@ -246,13 +249,41 @@ export const CAMPAIGN = {
     { n: 58, ch: 6, title: 'Stari znanci', bots: [['Downey', 5], ['Florjan', 5]], goal: 150, coins: 125 },
     { n: 59, ch: 6, title: 'Polna miza na Partizanski', bots: [['Žan', 5], ['Gloria', 5], ['Ksenja', 5]], goal: 150, coins: 130 },
     { n: 60, ch: 6, title: 'Šef: Gracl', bots: [['Gracl', 5], ['Downey', 5]], goal: 200, coins: 400, boss: 'šef' },
+    { n: 61, ch: 7, title: 'Prihod v Višnjo Goro', bots: [['Furman Tone', 5], ['Perica Micka', 5]], goal: 150, coins: 100 },
+    { n: 62, ch: 7, title: 'Pri mestnem vodnjaku', bots: [['Vodnjakar Lojz', 5]], goal: 150, coins: 105 },
+    { n: 63, ch: 7, title: 'Mestna pisarna', bots: [['Pisar Jakob', 5], ['Tone', 5]], goal: 150, coins: 110 },
+    { n: 64, ch: 7, title: 'Čebelarjev panj', bots: [['Čebelar Emil', 6]], goal: 150, coins: 115 },
+    { n: 65, ch: 7, title: 'Kozlovska sodba', bots: [['Drnulja', 6], ['Slamorezec', 5]], goal: 150, coins: 120 },
+    { n: 66, ch: 7, title: 'Na kopališču', bots: [['Kopalka Nuša', 6], ['Reševalec Bine', 5]], goal: 150, coins: 125 },
+    { n: 67, ch: 7, title: 'Stari grad', bots: [['Grof Višnjegorski', 6]], goal: 150, coins: 130 },
+    { n: 68, ch: 7, title: 'Straža pri mestnih vratih', bots: [['Stražar Jernej', 6], ['Jakob', 6]], goal: 150, coins: 135 },
+    { n: 69, ch: 7, title: 'Poln mestni trg', bots: [['Drnulja', 6], ['Slamorezec', 6], ['Emil', 6]], goal: 150, coins: 140 },
+    { n: 70, ch: 7, title: 'Šef: Polžar', bots: [['Polžar', 6], ['Grof', 6]], goal: 200, coins: 450, boss: 'šef', unlock: ['felt_polz', 'back_polz'] },
+    { n: 71, ch: 8, title: 'Prihod na Bič', bots: [['Kolesar Miha', 5], ['Štefka', 5]], goal: 150, coins: 100 },
+    { n: 72, ch: 8, title: 'Mimo pelje vlak', bots: [['Železničar Franc', 5]], goal: 150, coins: 105 },
+    { n: 73, ch: 8, title: 'Gasilski dom', bots: [['Poveljnik Lojze', 5], ['Angelca', 5]], goal: 150, coins: 110 },
+    { n: 74, ch: 8, title: 'Harmonika pod lipo', bots: [['Harmonikar Peter', 6]], goal: 150, coins: 115 },
+    { n: 75, ch: 8, title: 'Pica po službi', bots: [['Picopek Marko', 6], ['Monter Rok', 5]], goal: 150, coins: 120 },
+    { n: 76, ch: 8, title: 'Lovska koča', bots: [['Lovec Tine', 6], ['Gonjač Rudi', 5]], goal: 150, coins: 125 },
+    { n: 77, ch: 8, title: 'Kovačija', bots: [['Kovač Drago', 6]], goal: 150, coins: 130 },
+    { n: 78, ch: 8, title: 'Martinovanje', bots: [['Vinogradnik Polde', 6], ['Kletar Vinko', 6]], goal: 150, coins: 135 },
+    { n: 79, ch: 8, title: 'Polna gostilna', bots: [['Peter', 6], ['Konjar Jani', 6], ['Folklornica Ana', 6]], goal: 150, coins: 140 },
+    { n: 80, ch: 8, title: 'Šefica: Mimi', bots: [['Mimi', 6], ['Vinko', 6]], goal: 200, coins: 450, boss: 'šefica', unlock: ['felt_klet', 'back_bic'] },
   ],
 };
 // težavnost raste čez kampanjo: 1. poglavje stopnji 1-2 (šef 3), 2. poglavje 2-3, 3. poglavje 3-4, 4. poglavje 4
-const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4], 5: [4, 5], 6: [4, 5] };
+const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4], 5: [4, 5], 6: [4, 5], 7: [5, 6], 8: [5, 6] };
 // od 5. poglavja naprej igra tudi stopnja 5; nova poglavja (6, 7, ...) samodejno dobijo razpon zadnjega
-for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 6)]; const top = l.boss ? Math.min(l.ch >= 5 ? 5 : 4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
-export const BOT_LEVELS = { 1: 'začetnik', 2: 'rekreativec', 3: 'gostilniški mojster', 4: 'profesionalec', 5: 'legenda' };
+for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 8)]; const top = l.boss ? Math.min(l.ch >= 7 ? 6 : l.ch >= 5 ? 5 : 4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
+export const BOT_LEVELS = { 1: 'začetnik', 2: 'rekreativec', 3: 'gostilniški mojster', 4: 'profesionalec', 5: 'legenda', 6: 'velemojster' };
+// vrstni red kampanje: prva miza vasi se odpre, ko pade šef vasi pred njo (after), ostale po vrsti
+const chByN = (n) => CAMPAIGN.chapters.find((c) => c.n === n);
+export const chLabel = (c) => (c ? c.label || String(c.n) : '');
+export function campPrev(n) { const l = CAMPAIGN.levels[n - 1]; if (!l) return 0; const c = chByN(l.ch); if (n !== c.from) return n - 1; const pc = chByN(c.after !== undefined ? c.after : c.n - 1); return pc ? pc.to : 0; }
+export const campOpen = (stars, n) => { const p = campPrev(n); return !p || ((stars || {})[p] || 0) > 0; };
+// naslednja miza: najprej v želeni vasi (pref), sicer tam, kjer je igralec že začel, sicer prva odprta
+export function campNext(stars, pref) { const a = CAMPAIGN.levels.filter((l) => !(((stars || {})[l.n] || 0) > 0) && campOpen(stars, l.n)); if (!a.length) return null;
+  const ip = pref && a.find((l) => l.ch === pref); if (ip) return ip.n; const st = a.filter((l) => l.n !== chByN(l.ch).from); return (st.length ? st[st.length - 1] : a[0]).n; }
 // rezultat nivoja: zmaga = 1 zvezdica, zmaga za 50+ = 2, za 100+ = 3
 export function campaignResult(g) {
   if (!g.campaign || g.status !== 'finished' || g.abandoned || !g.finishedNaturally) return null;
@@ -562,12 +593,16 @@ export function botStep(g, now) {
   const others = g.players.filter((x) => x.seat !== seat && !x.left);
   const gone = lvl >= 5 ? new Set([...g.melds.flatMap((m) => m.cards.map((x) => x.c)), ...g.discard]) : null;
   const held = lvl >= 5 ? others.flatMap((x) => (g.tookAll || {})[x.seat] || []).filter((c) => !gone.has(c) && !isJ(c)).map(parse) : [];
+  // stopnja 6 (velemojster): bere nevarnost. Ko ima kdo 3 karte ali manj, neha čakati in se znebi točk v roki
+  const danger6 = lvl >= 6 && others.some((x) => x.hand.length <= 3);
   const feeds = (id) => { const c = parse(id); return held.some((t) => t.r === c.r || (t.s === c.s && Math.abs(RVH(t) - RVH(c)) <= 2)); };
   try {
     if (g.phase === 'draw') {
       const top = g.discard[g.discard.length - 1]; let from = 'deck';
       if (lvl >= 2 && top && !isJ(top)) { const L = findLay([...p.hand, top], lvl < 3, p.hand.length + 1 - keep()); if (L && L.some((c) => c.id === top)) from = 'top'; }
       if (lvl >= 3 && from === 'deck' && top && !isJ(top) && p.opened && fitsTable(top)) from = 'top';
+      // stopnja 6: vrhnjo karto vzame tudi, ko mu z dvema kartama iz roke sestavi kombinacijo, čeprav je še ne more položiti
+      if (lvl >= 6 && from === 'deck' && top && !isJ(top)) { const t = parse(top), nat = p.hand.filter((c) => !isJ(c)).map(parse); for (let a = 0; a < nat.length && from === 'deck'; a++) for (let b = a + 1; b < nat.length; b++) if (validate([nat[a], nat[b], t])) { from = 'top'; break; } }
       // cel kupček: samo če iz njega položi vsaj 3 karte več, kot bi jih sicer, in mu ne ostane preveč kart v roki
       if (lvl >= 3 && g.discard.length >= 2) {
         const aj = lvl < 3; const base = layCount(p.hand, aj, keep()); const all = layCount([...p.hand, ...g.discard], aj, keep());
@@ -592,14 +627,14 @@ export function botStep(g, now) {
         if (!canOut && !danger && near) break;
       }
       // 2) položi kombinacije (od stopnje 3 jokerje varčuje za konec)
-      let L = findLay(p.hand, lvl < 3, p.hand.length - keep());
+      let L = findLay(p.hand, lvl < 3 || danger6, p.hand.length - keep());
       if (!L && lvl >= 3 && p.hand.length <= 5) L = findLay(p.hand, true, p.hand.length - keep());
       if (L && jokerLeft(p.hand, L.map((c) => c.id))) L = findLay(p.hand, false, p.hand.length - keep());
       if (L && !jokerLeft(p.hand, L.map((c) => c.id))) { act(g, seat, { type: 'lay', ids: L.map((c) => c.id) }, now); return wait(BOT_T.move); }
       if (!p.opened) break;
       // 3) dodaj karte k obstoječim kombinacijam
       if (p.hand.length - 1 >= keep()) { const order = [...p.hand].sort((a, b) => (isJ(a) ? 1 : 0) - (isJ(b) ? 1 : 0));
-        for (const id of order) { if (isJ(id) && lvl >= 3 && p.hand.length > 3) continue; for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap === undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
+        for (const id of order) { if (isJ(id) && lvl >= 3 && p.hand.length > 3 && !danger6) continue; for (let mi = 0; mi < g.melds.length && !did; mi++) { const o = addOptions(meldOf(g.melds[mi]), parse(id)); if (o && o.swap === undefined) { try { act(g, seat, { type: 'add', meld: mi, id }, now); did = true; } catch (_e) { /* ni šlo */ } } } if (did) break; } }
       if (did) return wait(BOT_T.move);
     }
     const cantFinish = p.hand.length === 1 && (g.turnsInRound < g.players.length || isJ(p.hand[0]));
@@ -617,7 +652,7 @@ export function botStep(g, now) {
       const hDis = humans.flatMap((x) => (g.dis || {})[x.seat] || []).map(parse);
       const score = (id) => { const ps = partners(id); const inHand = ps.filter((x) => p.hand.includes(x)).length; const live = ps.filter((x) => !seen.has(x)).length;
         const c = parse(id); const coldForHuman = hDis.some((t) => t.r === c.r || (t.s === c.s && Math.abs(RVH(t) - RVH(c)) <= 1));
-        return inHand * 3 + live * .35 + (fitsTable(id) ? 6 : 0) + (helpsHuman(id) ? 5 : 0) + (lvl >= 5 && feeds(id) ? 7 : 0) - (coldForHuman ? 2 : 0) - val(c) * .25; };
+        return inHand * 3 + live * .35 + (fitsTable(id) ? (danger6 ? 12 : 6) : 0) + (helpsHuman(id) ? 5 : 0) + (lvl >= 5 && feeds(id) ? 7 : 0) - (coldForHuman ? 2 : 0) - val(c) * (danger6 ? .9 : .25); };
       pick = [...pool].sort((a, b) => score(a) - score(b))[0];
     }
     act(g, seat, { type: 'discard', id: pick }, now);

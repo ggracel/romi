@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=39';
+import * as E from './engine.js?v=40';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -95,7 +95,7 @@ if (!MOCK) {
       return { wallet: { ...w }, today: mDay(), dailyAvail: w.last_daily !== mDay(), nextDaily: { streak: w.streak >= 7 ? 1 : w.streak + 1, amount: 0 }, dailyResult: M.dailyResult, tasks, tasksBonus: { amount: 20, claimed: M.taskClaimed.includes('all') } }; }
     if (body.action === 'claim_task') { const ek = { play1: 'play1', lay3: 'lay', swap: 'swap' }[body.key]; const tg = { play1: 1, lay3: 3, swap: 1 }[body.key]; if ((M.taskProg[ek] || 0) < tg) throw new Error('Naloga še ni opravljena.'); if (M.taskClaimed.includes(ek)) throw new Error('To si že pobral.'); M.taskClaimed.push(ek); M.wallet.coins += 15; let bonus = 0; if (['play1', 'lay', 'swap'].every((k) => M.taskClaimed.includes(k)) && !M.taskClaimed.includes('all')) { M.taskClaimed.push('all'); bonus = 20; M.wallet.coins += 20; } return { claim: { ok: true, amount: 15, bonus }, wallet: { ...M.wallet } }; }
     if (body.action === 'campaign_info') { const tot = Object.values(M.camp).reduce((a, b) => a + b, 0); return { stars: { ...M.camp }, total: tot, top: [{ name: 'Jaka', total: 11, user_id: 'b1', stars: { 1: 3, 2: 2, 3: 3, 4: 2, 5: 1 } }, { name: 'Anžej', total: 20, user_id: 'b2', stars: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, 1 + (i * 5) % 3])) }, { name: 'Gašper', total: tot, user_id: 'me', stars: { ...M.camp } }].sort((a, b) => b.total - a.total) }; }
-    if (body.action === 'campaign_start') { const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (lv.n > 1 && !M.camp[lv.n - 1]) throw new Error('Najprej premagaj prejšnji nivo.'); const ps = [{ user_id: 'me', name: 'Gašper', seat: 0 }, ...lv.bots.map(([nm, l], i) => ({ user_id: 'c' + i, name: nm, seat: i + 1, is_bot: true, lvl: l }))];
+    if (body.action === 'campaign_start') { const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (!E.campOpen(M.camp, lv.n)) throw new Error('Najprej premagaj prejšnji nivo.'); const ps = [{ user_id: 'me', name: 'Gašper', seat: 0 }, ...lv.bots.map(([nm, l], i) => ({ user_id: 'c' + i, name: nm, seat: i + 1, is_bot: true, lvl: l }))];
       M.game = E.newGame(ps, body.noTimer ? 3600 : 90, lv.goal); M.game.campaign = lv.n; M.game.noTimer = !!body.noTimer; M.game.starter = 0; E.startRound(M.game, now);
       M.dailyRoom = { id: 'k' + lv.n, name: 'Kampanja · ' + lv.n + '. ' + lv.title, admin: 'me', turn_time: 90, goal: lv.goal, status: 'playing', private: true }; botPlay(); return { room: M.dailyRoom, view: JSON.parse(JSON.stringify(E.view(M.game, 0, now))) }; }
     if (body.action === 'feedback') { M.fb = M.fb || []; M.fb.push({ ...body, at: Date.now() }); return { ok: true, id: M.fb.length }; }
@@ -222,6 +222,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    A: pikice na novih stvareh (miška čez ali tap = videno), B: kartica "Novo" v glavnem meniju (enkrat), potem en teden kot oznaka "Novo".
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
+  { id: 'razcep', a: 'pod', k: 'Kampanja', t: 'Dve novi vasi: Višnja Gora in Bič', d: 'Po Graclu se pot razcepi. Izbereš sam, kam greš najprej: 7A Višnja Gora ali 7B Bič. V vsaki čaka 10 miz, močnejši nasprotniki in šef, ki ti za zmago da novo mizo in nov hrbet kart.', c: 'rgba(240,195,90,.30)' },
   { id: 'mhome', mobonly: 1, a: 'ics', k: 'Novo', t: 'Nova prva stran', d: 'Vse je zdaj na enem zaslonu: Igraj, Kampanja, Dnevni izziv, avtomat, lestvica in naloge. V Profilu lahko Romi dodaš na domači zaslon, da se odpre kot aplikacija.', c: 'rgba(70,190,197,.30)' },
   { id: 'potek', desk: 1, a: 'pod', k: 'Novo', t: 'Potek igre na koncu', d: 'Ko se igra konča, zdaj vidiš graf točk skozi vse runde. Z miško greš čez graf in vidiš, kdo je imel koliko v vsaki rundi. Cekine, ki si jih dobil, razpreš s klikom.', c: 'rgba(240,195,90,.30)' },
   { id: 'gard', desk: 1, a: 'ics', k: 'Trgovina', t: 'Trgovina je zdaj garderoba', d: 'Na računalniku zdaj po trgovini listaš kot po omari: zgoraj izbereš sekcijo, v sredini vrtiš z miško, koleščkom ali puščicami. Desno kupiš, spodaj vidiš, kaj trenutno nosiš.', c: 'rgba(240,195,90,.30)' },
@@ -508,9 +509,9 @@ function hubData() {
   const izBub = !dr ? `še ${hh} h ${mm} min · do <b>+75</b> <i class="qc">Q</i>` : dDone ? `Tvoj rezultat: <b>${dr.score}</b>` : 'Jutri nova mešanica';
   const rows = S.lbRows || []; const top = rows.slice(0, 3).map((r, i) => ({ name: r.name, pts: r.points, frame: frameOf(r.user_id), color: HUBC[i], html: avHTML(r.name, HUBC[i], frameOf(r.user_id), 'hub' + i) }));
   const myI = rows.findIndex((r) => r.user_id === S.user.id); const me = myI >= 0 ? { rank: myI + 1, pts: rows[myI].points } : null;
-  const C = S.camp || { stars: {} }; const L = E.CAMPAIGN.levels; const won = (n) => (C.stars[n] || 0) > 0; const nWon = L.filter((l) => won(l.n)).length; const next = Math.min(L.length, nWon + 1); const curCh = chOf(next);
+  const C = S.camp || { stars: {} }; const L = E.CAMPAIGN.levels; const won = (n) => (C.stars[n] || 0) > 0; const nWon = L.filter((l) => won(l.n)).length; const next = campNextLv(C.stars) || L.length; const curCh = chOf(next);
   const chS = Math.max(0, Math.min(E.CAMPAIGN.chapters.length - 4, curCh.n - 4)); const chs = E.CAMPAIGN.chapters.slice(chS, chS + 4);
-  const towns = chs.map((ch) => { const lv = L.filter((l) => l.ch === ch.n); const wn = lv.filter((l) => won(l.n)).length; const b = bossOf(ch); return { place: ch.place, state: wn === lv.length ? 'done' : ch.n === curCh.n ? 'now' : 'lock', won: wn, total: lv.length, boss: b && b.bots[0] ? b.bots[0][0] : '' }; });
+  const towns = chs.map((ch) => { const lv = L.filter((l) => l.ch === ch.n); const wn = lv.filter((l) => won(l.n)).length; const b = bossOf(ch); return { place: ch.place, state: wn === lv.length ? 'done' : ch.n === curCh.n || (wn > 0 && E.campOpen(C.stars, ch.from)) ? 'now' : 'lock', won: wn, total: lv.length, boss: b && b.bots[0] ? b.bots[0][0] : '' }; });
   const curI = Math.max(0, chs.findIndex((c) => c.n === curCh.n));
   const g = (S.hist || [])[0]; let last = 'še ni iger'; if (g) { const r = myRes(g); last = r.won ? 'zadnja: zmaga' : r.place ? 'zadnja: ' + r.place + '. mesto' : 'zadnja igra'; }
   const sub = { igraj: wait ? wait + ' ' + (wait === 1 ? 'soba čaka' : wait === 2 ? 'sobi čakata' : wait < 5 ? 'sobe čakajo' : 'sob čaka') : 'odpri novo sobo',
@@ -983,7 +984,7 @@ function render(prev) {
     $('#finT').textContent = v.abandoned ? 'Igra se je zaprla' : c && c.won ? 'Nivo ' + v.campaign + ' premagan!' : 'Tokrat ni šlo';
     $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Poskusi znova.' : c && c.won ? (lv.boss && c.stars ? (lv.boss === 'šefica' ? 'Šefica ' : 'Šef ') + esc(lv.bots[0][0]) + (lv.boss === 'šefica' ? ' je premagana!' : ' je premagan!') + ' Celo poglavje ' + chOf(lv.n).place + ' je tvoje.' : c.stars === 3 ? 'Popolno, vse tri zvezdice. Pravi gostilniški mojster!' : 'Bravo! Za več zvezdic zmagaj z večjo razliko.') : 'Tokrat zmaga ' + (w ? esc(w.name) : 'nasprotnik') + '. Nič hudega, naslednjič bo tvoja.';
     if (c) $('#finStars').innerHTML = '<span>' + [1, 2, 3].map((i) => `<i class="${i <= c.stars ? 'on' : ''}">★</i>`).join('') + '</span>' + (c.unlock ? '<p class="nt">Odklenjeno: ' + unlText(c.unlock) + '! Čaka te v trgovini.</p>' : '');
-    const nx = c && c.won && v.campaign < E.CAMPAIGN.levels.length ? v.campaign + 1 : null; $('#finNext').hidden = v.abandoned; $('#finNext').textContent = nx ? 'Naslednji nivo: ' + E.CAMPAIGN.levels[nx - 1].title : 'Poskusi znova'; $('#finNext').dataset.lv = nx || v.campaign; $('#fin').hidden = false; }
+    const bossW = c && c.won && lv.boss; const nx = c && c.won && !lv.boss ? v.campaign + 1 : null; $('#finNext').hidden = v.abandoned || !!bossW; $('#finNext').textContent = nx ? 'Naslednji nivo: ' + E.CAMPAIGN.levels[nx - 1].title : 'Poskusi znova'; $('#finNext').dataset.lv = nx || v.campaign; $('#fin').hidden = false; }
   else if (v.status === 'finished' && v.daily) { const mine = v.players[v.me.seat]; const order = [...v.players].sort((a, b) => b.score - a.score); const pl = order.findIndex((p) => p.seat === v.me.seat) + 1; $('#finT').textContent = v.abandoned ? 'Izziv ni dokončan' : pl === 1 ? 'Izziv je tvoj!' : 'Izziv je končan'; $('#finP').textContent = v.abandoned ? 'Dlje časa ni bilo nobene poteze, zato se je igra zaprla. Jutri te čaka nov izziv.' : 'Tvoj rezultat: ' + mine.score + ' točk · ' + pl + '. mesto od ' + v.players.length + '. Lestvico dneva najdeš v glavnem meniju.'; $('#fin').hidden = false; }
   else if (v.status === 'finished') { const w = v.abandoned ? null : v.players[v.winner]; $('#finT').textContent = w ? (w.seat === v.me.seat ? 'Zmaga je tvoja!' : w.name + ' zmaga!') : 'Igra je končana'; $('#finP').textContent = w ? w.score + ' točk · ' + v.round + ' rund' : v.abandoned ? 'Soba se je zaprla, ker nihče več ne igra.' : 'Admin je končal igro.'; $('#fin').hidden = false; }
   else $('#fin').hidden = true;
@@ -1263,6 +1264,8 @@ const SHOP = [
   { id: 'back_med', kind: 'back', name: 'Hrbet Med', price: 0, locked: 'Zberi vse zvezdice na Muljavi' },
   { id: 'back_krona', kind: 'back', name: 'Hrbet Krona', price: 0, locked: 'Zadeni 5 kron na zlatem avtomatu (7. dan zapored)' },
   { id: 'back_gracel', kind: 'back', name: 'Graclov hrbet', price: 0, locked: 'Premagaj šefa Gracla s 3 zvezdicami (Ivančna Gorica)' },
+  { id: 'back_polz', kind: 'back', name: 'Hrbet Polž', price: 0, locked: 'Premagaj šefa Polžarja (Višnja Gora)' },
+  { id: 'back_bic', kind: 'back', name: 'Hrbet Bič', price: 0, locked: 'Premagaj šefico Mimi (Bič)' },
   { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Velike številke, lažje za branje.' },
   { id: 'felt_classic', kind: 'felt', name: 'Klasična miza', price: 0 }, { id: 'felt_zelena', kind: 'felt', name: 'Zelena čoha', price: 250 },
   { id: 'felt_modra', kind: 'felt', name: 'Polnočno modra', price: 250 }, { id: 'felt_bordo', kind: 'felt', name: 'Bordo', price: 250 },
@@ -1270,6 +1273,8 @@ const SHOP = [
   { id: 'felt_karo', kind: 'felt', name: 'Gostilniški karo', price: 400 }, { id: 'felt_les', kind: 'felt', name: 'Hrastova miza', price: 450 },
   { id: 'felt_zvezdna', kind: 'felt', name: 'Zvezdna noč', price: 500 }, { id: 'felt_casino', kind: 'felt', name: 'Kazino', price: 700 },
   { id: 'felt_gracel', kind: 'felt', name: 'Graclova miza', price: 0, locked: 'Premagaj šefa Gracla (Ivančna Gorica)' },
+  { id: 'felt_polz', kind: 'felt', name: 'Višnjanski trg', price: 0, locked: 'Premagaj šefa Polžarja (Višnja Gora)' },
+  { id: 'felt_klet', kind: 'felt', name: 'Martinova klet', price: 0, locked: 'Premagaj šefico Mimi (Bič)' },
   { id: 'frame_classic', kind: 'frame', name: 'Brez okvirja', price: 0 }, { id: 'frame_neon', kind: 'frame', name: 'Neon', price: 250 }, { id: 'frame_gold', kind: 'frame', name: 'Zlat', price: 300 },
   { id: 'frame_wood', kind: 'frame', name: 'Lesen', price: 0, locked: 'Premagaj šefico Darinko (Marinča vas)' },
   { id: 'frame_ruleta', kind: 'frame', name: 'Ruleta', price: 800 }, { id: 'frame_fire', kind: 'frame', name: 'Ogenj', price: 900 }, { id: 'frame_volt', kind: 'frame', name: 'Elektrika', price: 1000 },
@@ -1279,7 +1284,7 @@ const SHOP = [
   { id: 'snd_classic', kind: 'snd', name: 'Brez zvoka', price: 0 }, { id: 'snd_karta', kind: 'snd', name: 'Karta', price: 150 }, { id: 'snd_pop', kind: 'snd', name: 'Pop', price: 200 }, { id: 'snd_svist', kind: 'snd', name: 'Švist', price: 300 }, { id: 'snd_prdec', kind: 'snd', name: 'Prdec', price: 400 }, { id: 'snd_surprise', kind: 'snd', name: 'Surprise!', price: 400 },
 ];
 const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko se odpreš (klikni sličico za predogled)', snd: 'Zvok, ko se odpreš (slišijo ga vsi za mizo, klikni sličico za poslušanje)' };
-const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel'];
+const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel', 'polz', 'klet'];
 const DAILY_REW = [10, 15, 20, 25, 30, 40, 80];
 /* okvir imena: obroč okrog krogca (frame = neon, gold, wood, ruleta, fire, volt, wave, opal, aurora, sunset) */
 const FRAMES = ['neon', 'gold', 'wood', 'ruleta', 'fire', 'volt', 'wave', 'opal', 'aurora', 'sunset'];
@@ -1456,8 +1461,8 @@ async function renderToday() {
   // pozdrav
   const head = avail ? ['Ej ' + nm + ', lepo te je videt!', 'Dnevni avtomat te že čaka. Potegni ročico, potem pa pokaži kartam, kdo je šef.'] : !dr ? ['Ej ' + nm + ', a greš na današnji izziv?', 'Ista mešanica kart za vse. Danes je lahko tvoj dan.'] : !allC ? ['Dobro ti gre, ' + nm + '!', 'Še malo do vseh nalog. Vsaka igra šteje.'] : ['Šef, ' + nm + '!', 'Za danes je vse opravljeno. Jutri pridi spet na avtomat, da niz ne pade.'];
   // kampanja
-  const C = S.camp || { stars: {}, total: 0 }; const NL = E.CAMPAIGN.levels.length; const won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length; const nextLv = Math.min(NL, won + 1); const nch = chOf(nextLv);
-  const camp = `<div class="tc campc"><div><span class="mono">Kampanja · Poglavje ${nch.n} - ${esc(nch.place)} · ${esc(nch.venue)}</span><h3>${won >= NL ? 'Vsa poglavja premagana! Lovi še vse zvezdice.' : won ? 'Nivo ' + nextLv + ' te čaka: ' + esc(E.CAMPAIGN.levels[nextLv - 1].title) : 'Preizkusi se na popotovanju po krajih, od gostilne do gostilne'}</h3><p>${won}/${NL} nivojev · <b class="st">★ ${C.total}/${NL * 3}</b></p></div><button class="btn pri" id="bCamp">${won ? 'Nadaljuj kampanjo' : 'Začni kampanjo'}</button></div>`;
+  const C = S.camp || { stars: {}, total: 0 }; const NL = E.CAMPAIGN.levels.length; const won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length; const nextLv = campNextLv(C.stars) || NL; const nch = chOf(nextLv);
+  const camp = `<div class="tc campc"><div><span class="mono">Kampanja · Poglavje ${E.chLabel(nch)} - ${esc(nch.place)} · ${esc(nch.venue)}</span><h3>${won >= NL ? 'Vsa poglavja premagana! Lovi še vse zvezdice.' : won ? 'Nivo ' + nextLv + ' te čaka: ' + esc(E.CAMPAIGN.levels[nextLv - 1].title) : 'Preizkusi se na popotovanju po krajih, od gostilne do gostilne'}</h3><p>${won}/${NL} nivojev · <b class="st">★ ${C.total}/${NL * 3}</b></p></div><button class="btn pri" id="bCamp">${won ? 'Nadaljuj kampanjo' : 'Začni kampanjo'}</button></div>`;
   el.innerHTML = `<div class="td-hi"><div><h2>${esc(head[0])}</h2><p>${head[1]}</p></div><div class="rew"><div class="rew-h"><span class="mono">Dnevni avtomat · ${w.streak || 0} ${(w.streak || 0) === 1 ? 'dan' : (w.streak || 0) === 2 ? 'dneva' : 'dni'} zapored</span>${avail ? `<button class="btn pri" id="bClaim">Zavrti avtomat</button>` : '<span class="small-note">Danes zavrteno, pridi jutri</span>'}</div><div class="rds">${cells}</div></div></div><div class="td-row">${chal}${tcard}</div>${camp}`;
   const b = $('#bDaily'); if (b) b.onclick = startDaily;
   const bc = $('#bClaim'); if (bc) bc.onclick = () => showDailyReward(info.nextDaily);
@@ -1465,12 +1470,15 @@ async function renderToday() {
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
-const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med', felt_gracel: 'Graclova miza', back_gracel: 'Graclov hrbet' };
+const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med', felt_gracel: 'Graclova miza', back_gracel: 'Graclov hrbet', felt_polz: 'miza Višnjanski trg', back_polz: 'hrbet Polž', felt_klet: 'miza Martinova klet', back_bic: 'hrbet Bič' };
 // nagrade kampanje, ki niso zapisane pri nivoju: hrbet šefa Muljave in hrbti za vse zvezdice v vasi (enako na strežniku)
 const CAMP_REW = { boss: { 50: 'back_pivo', 60: 'felt_gracel' }, boss3: { 60: 'back_gracel' }, perfect: { 2: 'back_lisjak', 4: 'back_jama', 5: 'back_med' } };
 const unlList = (u) => [].concat(u || []); const unlText = (u) => unlList(u).map((x) => BOSS_BACK[x] || 'novo nagrado').join(' in ');
 const ACC = { Markec: 'Markca', 'Joži': 'Joži', Darinka: 'Darinko', Florjan: 'Florjana', Gracel: 'Gracla', Gracl: 'Gracla' }; const acc = (n) => ACC[n] || n;
 const chOf = (n) => E.CAMPAIGN.chapters.find((c) => n >= c.from && n <= c.to);
+// po razcepu si igra zapomni, v kateri vasi si nazadnje igral, da te Nadaljuj pelje tja
+const CAMP_PREF = 'romi-camp-ch';
+function campNextLv(stars) { let pref = 0; try { pref = +localStorage.getItem(CAMP_PREF) || 0; } catch (_) {} return E.campNext(stars || {}, pref); }
 const bossOf = (ch) => E.CAMPAIGN.levels.find((l) => l.n === ch.to);
 async function loadCamp() { const r = await call({ action: 'campaign_info' }, { quiet: true }); if (r) S.camp = r; return r; }
 const CAMP = { f: null, ready: false, just: 0 };
@@ -1479,10 +1487,11 @@ function campData() { const C = S.camp || { stars: {} }; const nm = myName() || 
   const own = (S.wallet && S.wallet.owned) || [];
   const rwOf = (c) => { const b = E.CAMPAIGN.levels[c.to - 1]; const bi = [].concat(b.unlock || CAMP_REW.boss[b.n] || []); const out = [];
     const im = (id) => (id.startsWith('felt_') ? 'miza-' : '') + id.split('_')[1];
-    if (bi.length) out.push({ k: 'boss', img: im(bi[0]), name: unlText(bi), got: bi.every((x) => own.includes(x)) });
+    if (bi.length > 1 && bi.every((x) => /^(back|felt)_/.test(x))) bi.forEach((x) => out.push({ k: 'boss', img: im(x), name: BOSS_BACK[x], got: own.includes(x) }));
+    else if (bi.length) out.push({ k: 'boss', img: im(bi[0]), name: unlText(bi), got: bi.every((x) => own.includes(x)) });
     const b3 = CAMP_REW.boss3[b.n]; if (b3) out.push({ k: 'boss3', img: im(b3), name: BOSS_BACK[b3], got: own.includes(b3) });
     const pf = CAMP_REW.perfect[c.n]; if (pf) out.push({ k: 'full', img: pf.split('_')[1], name: BOSS_BACK[pf], got: own.includes(pf) }); return out; };
-  const d = { ch: E.CAMPAIGN.chapters.map((c) => ({ ...c, rw: rwOf(c) })), soon: (E.CAMPAIGN.soon || {}).place || '', stars: C.stars || {}, coins: S.wallet ? S.wallet.coins : 0, me: nm, justWon: CAMP.just || 0,
+  const d = { ch: E.CAMPAIGN.chapters.map((c) => ({ ...c, rw: rwOf(c) })), soon: (E.CAMPAIGN.soon || {}).place || '', stars: C.stars || {}, coins: S.wallet ? S.wallet.coins : 0, me: nm, justWon: CAMP.just || 0, pref: (() => { try { return +localStorage.getItem(CAMP_PREF) || 0; } catch (_) { return 0; } })(),
     lv: E.CAMPAIGN.levels.map((l) => ({ n: l.n, ch: l.ch, t: l.title, b: l.bots, g: l.goal, c: l.coins, boss: l.boss || null, u: l.unlock || CAMP_REW.boss[l.n] ? unlText(l.unlock || CAMP_REW.boss[l.n]) : null })),
     top: (C.top || []).filter((t) => t.user_id !== uid && t.total > 0).map((t) => ({ name: t.name, stars: t.stars || {} })) };
   CAMP.just = 0; campSend({ t: 'data', d }); }
@@ -1492,13 +1501,14 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=9' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=10' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();
 }
 async function startCampaign(n) {
   const r = await call({ action: 'campaign_start', level: n, noTimer: !(E.CAMPAIGN.levels[n - 1] || {}).boss }); if (!r || !r.room) return;
+  try { const cc = chOf(n); if (cc) localStorage.setItem(CAMP_PREF, cc.n); } catch (_) {}
   unsubscribeRoom(); S.room = r.room; S.players = []; S.lastCamp = n; if (!MOCK) subscribeRoom(r.room.id, () => refreshRoom()); startGame();
 }
 // prvi klik namig samo pripravi (3 s), šele drugi ga porabi: tako ga mimogrede ne klikneš
@@ -1755,7 +1765,7 @@ function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mh
       <button class="mh-row" data-a="set"><span><b>Nastavitve</b><small>zvok, velikost kart, miza</small></span></button><a class="mh-row" href="https://foqs.si/hub"><span><b>foqs. Hub</b><small>ostale foqs. aplikacije</small></span></a><button class="mh-row" data-a="out"><span><b>Odjava</b></span></button>`; fireAttach(body); syncAnims(); return; }
   if (MH.mv !== 'home') { body.innerHTML = ''; return; }
   const rooms = (S.rooms || []).length, mineRoom = (S.saved || []).length;
-  const C = S.camp || { stars: {}, total: 0 }, NL = E.CAMPAIGN.levels.length, won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length, nextLv = Math.min(NL, won + 1), nch = chOf(nextLv);
+  const C = S.camp || { stars: {}, total: 0 }, NL = E.CAMPAIGN.levels.length, won = E.CAMPAIGN.levels.filter((l) => (C.stars[l.n] || 0) > 0).length, nextLv = campNextLv(C.stars) || NL, nch = chOf(nextLv);
   const dr = info && info.dailyResult, dDone = dr && dr.score != null, avail = info && info.dailyAvail, st = info ? (avail ? info.nextDaily.streak : (w.streak || 1)) : 0;
   const tasks = (info && info.tasks) || [], nDone = tasks.filter((t) => t.claimed || t.progress >= t.target).length, canClaim = tasks.some((t) => !t.claimed && t.progress >= t.target);
   const lb = S.lbRows || [], top = lb.slice(0, 3), myPl = lb.findIndex((r) => r.user_id === S.user.id) + 1, pod = top.length === 3 ? [top[1], top[0], top[2]] : top;

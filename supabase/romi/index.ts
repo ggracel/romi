@@ -32,7 +32,7 @@ async function players(roomId) {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // trgovina: cene so samo na strežniku
 const SHOP = { back_classic: 0, face_classic: 0, felt_classic: 0, back_markec: 0, back_jozi: 0, back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250,
-  back_ember: 900, back_darinka: 0, back_krka: 0, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, back_pivo: 0, back_lisjak: 0, back_jama: 0, back_med: 0, back_proga: 0, back_vitraz: 0, back_polz: 0, back_krona: 0, back_gracel: 0, felt_gracel: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
+  back_ember: 900, back_darinka: 0, back_krka: 0, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, back_pivo: 0, back_lisjak: 0, back_jama: 0, back_med: 0, back_proga: 0, back_vitraz: 0, back_polz: 0, back_krona: 0, back_gracel: 0, felt_gracel: 0, back_bic: 0, felt_polz: 0, felt_klet: 0, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700,
   frame_classic: 0, frame_neon: 250, frame_gold: 300, frame_wood: 0, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_wave: 0, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000,
   fx_classic: 0, fx_sij: 300, fx_odmev: 400, fx_as: 400,
   snd_classic: 0, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400, snd_surprise: 400 };
@@ -52,7 +52,7 @@ async function campGrant(uid, stars) {
 // okvir imena, učinek in zvok ob odpiranju vidijo (slišijo) vsi za mizo: prebereta se ob začetku igre in ob vsaki novi rundi
 async function setLooks(g) {
   // šefi kampanje igrajo s svojim hrbtom kart
-  const BB = { Markec: "markec", "Joži": "jozi", Darinka: "darinka", Florjan: "krka", Downey: "pivo", Gracel: "gracel", Gracl: "gracel" };
+  const BB = { Markec: "markec", "Joži": "jozi", Darinka: "darinka", Florjan: "krka", Downey: "pivo", Gracel: "gracel", Gracl: "gracel", "Polžar": "polz", Mimi: "bic" };
   for (const p of g.players) if (p.bot && BB[p.name]) p.back = BB[p.name];
   const ids = g.players.filter((p) => !p.bot && !p.left && UUID.test(String(p.id))).map((p) => p.id); if (!ids.length) return;
   const { data } = await admin.from("romi_wallet").select("user_id,frame,fx,snd,back").in("user_id", ids);
@@ -257,7 +257,7 @@ Deno.serve(async (req) => {
     if (action === "campaign_start") {
       const lv = E.CAMPAIGN.levels.find((x) => x.n === +body.level); if (!lv) throw ue("Tega nivoja ni.");
       const { data: mine } = await admin.from("romi_campaign").select("stars").eq("user_id", uid).maybeSingle();
-      if (lv.n > 1 && !((mine?.stars || {})[lv.n - 1] > 0)) throw ue("Najprej premagaj prejšnji nivo.");
+      if (!E.campOpen(mine?.stars || {}, lv.n)) throw ue("Najprej premagaj prejšnji nivo.");
       const { data: busy } = await admin.from("romi_players").select("room_id, romi_rooms!inner(status)").eq("user_id", uid);
       if ((busy || []).some((x) => x.romi_rooms?.status === "playing")) throw ue("Najprej dokončaj igro, ki jo igraš.");
       await admin.from("romi_players").delete().eq("user_id", uid);

@@ -1762,7 +1762,6 @@ body.back-proga .card.back:not(.pvc)::before,.card.back.v-proga::before{backgrou
 body.back-proga .card.back:not(.pvc)::after,.card.back.v-proga::after{top:41%;clip-path:polygon(50% 0,86% 100%,14% 100%);background:linear-gradient(180deg,transparent 0 70%,rgba(130,255,245,.5) 82%,transparent 94%) 0 0/100% 30% repeat-y;animation:bkTie 1.9s linear infinite}
 body.back-vitraz .card.back:not(.pvc)::before,.card.back.v-vitraz::before{background:radial-gradient(46% 44% at 50% 52%,rgba(255,205,130,.26),transparent 70%);animation:bkPulse 4.6s ease-in-out infinite}
 body.back-vitraz .card.back:not(.pvc)::after,.card.back.v-vitraz::after{clip-path:ellipse(25% 41% at 50% 53%);background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.34) 50%,transparent 60%) 130% 0/300% 100% no-repeat;animation:bkSheen 6s cubic-bezier(.4,0,.2,1) infinite}
-body.back-polz .card.back:not(.pvc)::after,.card.back.v-polz::after{left:17%;top:27%;right:auto;bottom:auto;width:62%;height:auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 64%,rgba(255,255,255,.34) 76%,transparent 88%);-webkit-mask:radial-gradient(circle,#000 62%,transparent 70%);mask:radial-gradient(circle,#000 62%,transparent 70%);animation:bkSpin 5s linear infinite}
 body.back-med .card.back:not(.pvc)::before,.card.back.v-med::before{background:radial-gradient(44% 32% at 50% 43%,rgba(255,170,40,.28),transparent 70%);animation:bkPulse 3.6s ease-in-out infinite}
 body.back-med .card.back:not(.pvc)::after,.card.back.v-med::after{left:48%;top:86%;right:auto;bottom:auto;width:4.4%;height:4%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c0,#ffb321 45%,#b96a00);animation:bkDrop 3.6s cubic-bezier(.6,0,1,1) infinite}
 body.back-jama .card.back:not(.pvc)::before,.card.back.v-jama::before{background:radial-gradient(52% 34% at 50% 72%,rgba(60,235,225,.3),transparent 70%);animation:bkPulse 3.4s ease-in-out infinite}
@@ -2311,3 +2310,31 @@ body:not(.mob)[data-screen="game"] .fb-btn .lbl,body:not(.mob)[data-screen="camp
 .mnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--mute);background:none;border:0;cursor:pointer}.mnav button.on{color:var(--teal)}
 body.mob[data-screen="lobby"] .fb-btn{bottom:calc(86px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){.mh-tile,.mh-tile .gl,.mh-row .d7 i.now{animation:none}}
+
+/* v115: Višnja Gora in Bič. Hrbta Polž in Bič, mizi Višnjanski trg in Martinova klet */
+body.back-bic .card.back:not(.pvc),.card.back.v-bic{background:#0c0a0a url(backs/bic.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 18px rgba(0,0,0,.5);overflow:hidden}
+body.back-bic .card.back:not(.pvc)::before,.card.back.v-bic::before,body.back-bic .card.back:not(.pvc)::after,.card.back.v-bic::after{inset:0;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border:0;border-radius:inherit;box-shadow:none;background:none;content:"";position:absolute;pointer-events:none}
+body.back-bic .card.back:not(.pvc) .q,.card.back.v-bic .q{display:none}
+body.back-bic .card.back:not(.pvc)::before,.card.back.v-bic::before,body.back-polz .card.back:not(.pvc)::before,.card.back.v-polz::before{background:linear-gradient(105deg,transparent 40%,rgba(255,232,180,.2) 50%,transparent 60%) 0 0/260% 100%;animation:grSweep 8s ease-in-out infinite}
+body.back-bic .card.back:not(.pvc)::after,.card.back.v-bic::after,body.back-polz .card.back:not(.pvc)::after,.card.back.v-polz::after{right:auto;bottom:auto;height:auto;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,240,200,.85) 82%,transparent 94%);-webkit-mask:radial-gradient(circle closest-side,transparent 93%,#000 95.5%,#000 99%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 93%,#000 95.5%,#000 99%,transparent 100%);animation:bkSpin 6s linear infinite}
+body.back-bic .card.back:not(.pvc)::after,.card.back.v-bic::after{left:19.6%;top:28.9%;width:59%}
+body.back-polz .card.back:not(.pvc)::after,.card.back.v-polz::after{left:21.6%;top:29.2%;width:56.8%}
+body.t-polz[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#17261a,#060a07 75%)}
+body.t-klet[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#2b1215,#0a0506 75%)}
+body.t-polz:not(.mob) .game .table,body.t-klet:not(.mob) .game .table{background:none;box-shadow:none;border:0}
+body.t-polz:not(.mob) .game .table::before,body.t-klet:not(.mob) .game .table::before{inset:-4.5% -2.6%;border:0;border-radius:0;background:url(backs/stol-polz.webp) center/100% 100% no-repeat;filter:drop-shadow(0 26px 34px rgba(0,0,0,.6))}
+body.t-klet:not(.mob) .game .table::before{background-image:url(backs/stol-klet.webp)}
+body.t-polz.mob[data-screen=game] #bg{background:repeating-radial-gradient(circle at 50% 40%,rgba(210,170,70,.035) 0 2px,transparent 2px 38px),radial-gradient(90% 75% at 50% 42%,#1d4a1f 0,#133314 55%,#0a1c0b 100%)}
+body.t-klet.mob[data-screen=game] #bg{background:repeating-linear-gradient(60deg,rgba(255,200,170,.03) 0 1px,transparent 1px 34px),radial-gradient(90% 75% at 50% 42%,#6b1220 0,#480c16 55%,#27060c 100%)}
+.felt-pv.f-polz{background:#0a1c0b url(backs/stol-polz.webp) center/112% 118% no-repeat;border-color:transparent}
+.felt-pv.f-klet{background:#27060c url(backs/stol-klet.webp) center/112% 118% no-repeat;border-color:transparent}
+body.t-polz:not(.mob):not(.t3d) .game .table,body.t-klet:not(.mob):not(.t3d) .game .table{padding:50px 84px 44px}
+body.t-polz:not(.mob):not(.t3d) .game .table::before,body.t-klet:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
+/* v115: ikona gumba za predloge je točno na sredini kroga (telefon in strnjen gumb na namizju) */
+.fb-btn svg{margin-left:10px}
+.fb-btn .nv{left:auto;right:5px;top:5px}
+body.mob .fb-btn{padding:0;justify-content:center;width:40px;height:40px;border-radius:50%}body.mob .fb-btn:hover{width:40px}
+body.mob .fb-btn svg{margin:0}
+body:not(.mob)[data-screen="game"] .fb-btn .nv,body:not(.mob)[data-screen="camp"] .fb-btn .nv{left:26px;right:auto;top:7px}
+.fb-btn.old{padding:0}
+body:not(.mob)[data-screen="game"] .fb-btn.old,body:not(.mob)[data-screen="camp"] .fb-btn.old{width:40px}
