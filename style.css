@@ -2435,3 +2435,6 @@ body.mob:not([data-screen=game]) .mbg{display:block;position:absolute;inset:0;ov
 #snwB[hidden],#snwF[hidden]{display:none}
 .game .table>.snw-p{position:absolute!important;display:block!important;width:0;height:0;margin:0;padding:0;border:0;pointer-events:none;visibility:hidden;transform:none!important;z-index:auto!important}
 .sz-snow[hidden]{display:none!important}
+
+/* v123: na prvi strani je sneg nad mizo (okvir), a pod gumbi zgoraj in pod stransko ploščo */
+body.hubon[data-screen="lobby"] #snwF{z-index:4}
