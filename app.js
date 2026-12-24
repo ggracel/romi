@@ -224,6 +224,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
   { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
+  { id: 'sneg', desk: 1, a: 'tbl', k: 'Zima', t: 'Na mizi sneži', d: 'Do 10. januarja pada sneg in se nabira na robu mize in na gumbih. Z miško ga odpihneš. Če ti ni všeč, ga izklopiš v Nastavitvah. Vidiš ga samo ti.', c: 'rgba(234,244,246,.26)' },
   { id: 'hb', mobonly: 1, a: 'pod', k: 'Telefon', t: 'Poteg nazaj zdaj deluje', d: 'Poteg z roba te vrne en korak nazaj: zapre okno ali te pelje na prejšnji zaslon. V igri te prej vpraša, na prvi strani pa aplikacijo zapre šele drugi poteg.', c: 'rgba(70,190,197,.30)' },
   { id: 'mbg', mobonly: 1, a: 'pod', k: 'Videz', t: 'Novo ozadje na telefonu', d: 'Mrežo črt je zamenjalo mirno ozadje z velikim foqs Q v kotu in obrisi kart. V igri ostane tvoja miza.', c: 'rgba(70,190,197,.30)' },
   { id: 'gdm', mobonly: 1, a: 'pod', k: 'Trgovina', t: 'Nova trgovina na telefonu', d: 'Trgovina je zdaj garderoba: zgoraj izbereš razdelek, s prstom listaš po vrtiljaku, spodaj vidiš, kaj trenutno nosiš. Učinek ali zvok preizkusiš s tapom na kartico v sredini.', c: 'rgba(240,195,90,.30)' },
@@ -1909,3 +1910,79 @@ addEventListener('popstate', (e) => { const d = (e.state && e.state.rb) || 0; HB
   // prva stran ali prijava: povemo, da naslednji poteg zapre aplikacijo, in izpraznimo svoje korake, da ga telefon res izvede
   toast('Še enkrat nazaj za izhod'); if (d > 0) { HB.drain = true; try { history.go(-d); } catch (_) { HB.drain = false; } setTimeout(() => { HB.drain = false; }, 1200); } });
 window.__hb = HB;
+
+/* ---------- v121: sneg v igri (od 1. decembra do 10. januarja, samo računalnik) ----------
+   Sneg pada za mizo in se nabira na zgornjem zunanjem robu mize, na plošči z gumbi in na gumbih zgoraj.
+   Rob mize ni izračunan na pamet: v mizo postavimo 4 sonde, iz njihovih položajev na zaslonu dobimo preslikavo
+   (velja tudi za nagnjeno mizo), obliko zgornjega roba pa vzamemo iz CSS (zaobljen pravokotnik + zunanji obroč)
+   oziroma iz izmerjenega obrisa slike pri mizah, ki so slika. */
+const SNW_KEY = 'romi-snow'; S.snow = true; try { if (localStorage.getItem(SNW_KEY) === '0') S.snow = false; } catch (_) {}
+const SNW_FORCE = /[?&]snow=1/.test(location.search), SNW_RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const snwSeason = () => { if (SNW_FORCE) return true; const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 10); };
+const SNW = { on: false, fl: [], p: [], col: {}, t: 0, wind: 0, gust: 0, m: { x: -9999, y: -9999, vx: 0, vy: 0, on: false }, last: 0, lastCol: 0, hot: 0, W: 0, H: 0, D: 1, raf: 0 };
+// zgornji obris miz, ki so slika: delež višine slike na 61 enakomernih točkah po širini (izmerjeno iz datotek)
+const SNW_PROF = {"polz":[0.4657,0.344,0.2837,0.2376,0.1998,0.1643,0.1407,0.1217,0.1028,0.0887,0.078,0.0674,0.0556,0.0473,0.039,0.0343,0.0296,0.0248,0.0201,0.0154,0.013,0.0106,0.0083,0.0059,0.0035,0.0024,0.0012,0.0024,0.0024,0.0035,0.0035,0.0047,0.0047,0.0047,0.0059,0.0059,0.0071,0.0071,0.0083,0.0083,0.0118,0.0154,0.0189,0.0236,0.0284,0.0331,0.0402,0.0473,0.0567,0.0674,0.0792,0.0946,0.1099,0.1312,0.1525,0.1773,0.2069,0.2423,0.2896,0.3605,0.4693],"klet":[0.4776,0.355,0.283,0.2429,0.204,0.1722,0.1474,0.1274,0.1085,0.0943,0.0825,0.0696,0.0578,0.0472,0.0401,0.0354,0.0318,0.0271,0.0236,0.02,0.0165,0.0153,0.013,0.0118,0.0094,0.0083,0.0071,0.0047,0.0035,0.0024,0.0024,0.0035,0.0047,0.0059,0.0071,0.0094,0.0106,0.0118,0.013,0.0142,0.0165,0.0189,0.0224,0.0271,0.0307,0.0342,0.0389,0.046,0.0542,0.0684,0.0814,0.0955,0.1108,0.1297,0.1509,0.1757,0.2052,0.2406,0.2854,0.3809,0.4929],"gracel":[1.0,0.1941,0.1427,0.1096,0.0868,0.0708,0.0594,0.0514,0.0468,0.0468,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0457,0.0468,0.0479,0.0514,0.0594,0.0719,0.089,0.1107,0.1438,0.1963,1.0]};
+const snwWant = () => S.snow && snwSeason() && !SNW_RM && !document.body.classList.contains('mob') && document.body.dataset.screen === 'game';
+const snwR = (a, b) => a + Math.random() * (b - a);
+function snwMk(top) { const z = Math.random(), big = z > .92; return { x: snwR(-20, SNW.W + 20), y: top ? snwR(-40, -5) : snwR(0, SNW.H), z, r: big ? snwR(2.6, 4.2) : .7 + z * z * 2.4, vy: (.22 + z * .95) * (big ? 1.25 : 1), ph: snwR(0, 6.28), sw: snwR(.3, 1.2), vx: 0, vi: 0 }; }
+function snwSize() { SNW.W = innerWidth; SNW.H = innerHeight; SNW.D = Math.min(2, devicePixelRatio || 1); for (const c of [SNW.cb, SNW.cf]) { c.width = Math.round(SNW.W * SNW.D); c.height = Math.round(SNW.H * SNW.D); }
+  const n = Math.round(150 * Math.min(1.35, Math.max(.6, SNW.W / 1300))); SNW.fl = Array.from({ length: n }, () => snwMk(false)); SNW.lastCol = 0; }
+// preslikava ravnine mize na zaslon iz 4 parov točk
+function snwHom(s, d) { const A = [], B = []; for (let i = 0; i < 4; i++) { const [x, y] = s[i], [X, Y] = d[i]; A.push([x, y, 1, 0, 0, 0, -X * x, -X * y]); B.push(X); A.push([0, 0, 0, x, y, 1, -Y * x, -Y * y]); B.push(Y); }
+  for (let i = 0; i < 8; i++) { let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r; if (Math.abs(A[m][i]) < 1e-9) return null; [A[i], A[m]] = [A[m], A[i]]; [B[i], B[m]] = [B[m], B[i]];
+    for (let r = 0; r < 8; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; if (!f) continue; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; } }
+  const h = B.map((v, i) => v / A[i][i]); return (x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; }; }
+// zunanji obroč iz box-shadow (senca brez zamika in brez zameglitve), v px
+function snwSpread(el) { let s = 0; const bs = getComputedStyle(el).boxShadow; if (!bs || bs === 'none') return 0; for (const part of bs.split(/,(?![^(]*\))/)) { if (/inset/.test(part)) continue; const m = part.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+px/g); if (m && m.length === 4 && !parseFloat(m[0]) && !parseFloat(m[1]) && !parseFloat(m[2])) s = Math.max(s, parseFloat(m[3])); } return s; }
+function snwCollect() { const out = {}, keep = SNW.col, sc = Math.min(1.25, Math.max(.75, SNW.W / 1440));
+  const add = (key, pts, max, blocks) => { if (pts.length < 2) return; const x0 = pts[0][0], x1 = pts[pts.length - 1][0], w = x1 - x0; if (!(w >= 14)) return; const n = Math.max(4, Math.round(w / 3)), by = new Float32Array(n), ok = new Uint8Array(n); let j = 0;
+    for (let i = 0; i < n; i++) { const x = x0 + i / (n - 1) * w; while (j < pts.length - 2 && pts[j + 1][0] < x) j++; const A = pts[j], B = pts[j + 1], t = (x - A[0]) / ((B[0] - A[0]) || 1); by[i] = A[1] + (B[1] - A[1]) * t; ok[i] = 1;
+      if (blocks) for (const r of blocks) { if (x > r.left - 3 && x < r.right + 3 && by[i] > r.top - 3 && by[i] < r.bottom + 3) { ok[i] = 0; break; } } }
+    const old = keep[key]; let h; if (old && old.n === n) h = old.h; else { h = new Float32Array(n); const k = snwR(0, 6), f = snwR(.05, .11); for (let i = 0; i < n; i++) { const e = Math.min(1, i / 5, (n - 1 - i) / 5); h[i] = Math.max(0, max * sc * .6 * (.55 + .3 * Math.sin(i * f + k) + .15 * Math.sin(i * f * 3.1 + k * 2))) * e; } }
+    for (let i = 0; i < n; i++) if (!ok[i]) h[i] = 0; out[key] = { x: x0, w, n, by, ok, h, max: max * sc }; };
+  const tb = $('.game .table');
+  if (tb && tb.offsetWidth) { const w = tb.offsetWidth, h = tb.offsetHeight; let P = [...tb.querySelectorAll(':scope > .snw-p')]; if (P.length < 4) { P.forEach((e) => e.remove()); P = [0, 1, 2, 3].map(() => { const e = document.createElement('i'); e.className = 'snw-p'; e.setAttribute('aria-hidden', 'true'); tb.appendChild(e); return e; }); }
+    const src = [[0, 0], [w, 0], [0, h], [w, h]]; P.forEach((e, i) => { e.style.left = src[i][0] + 'px'; e.style.top = src[i][1] + 'px'; }); const F = snwHom(src, P.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
+    if (F) { const fc = FELTS.find((f) => document.body.classList.contains('t-' + f)), pr = SNW_PROF[fc], plane = [];
+      if (pr) { let bx, by0, bw = 0, bh = 0; if (fc === 'gracel') { const g = tb.querySelector(':scope > .gtb'); if (g) { bx = g.offsetLeft; by0 = g.offsetTop; bw = g.offsetWidth; bh = g.offsetHeight; } } else { const cs = getComputedStyle(tb, '::before'); if (cs.backgroundImage !== 'none') { bx = parseFloat(cs.left); by0 = parseFloat(cs.top); bw = parseFloat(cs.width); bh = parseFloat(cs.height); } }
+        const clip = getComputedStyle(tb).overflowY !== 'visible'; // v pogledu od zgoraj miza odreže vse, kar gleda čez njen okvir, zato je viden vrh takrat rob okvirja
+        if (bw > 0 && bh > 0) pr.forEach((f, i) => { const x = bx + i / (pr.length - 1) * bw, y = by0 + f * bh; if (clip && (x < 0 || x > w)) return; plane.push([x, clip ? Math.max(0, y) : y]); }); }
+      if (!plane.length) { const cs = getComputedStyle(tb), s = snwSpread(tb), rr = cs.borderTopLeftRadius.split(' '), pv = (v, ref) => (/%/.test(v) ? parseFloat(v) / 100 * ref : parseFloat(v) || 0), rx = Math.min(pv(rr[0], w), w / 2), ry = Math.min(pv(rr[1] || rr[0], h), h / 2), RX = rx + s, RY = ry + s, WW = w + 2 * s;
+        for (let i = 0; i <= 96; i++) { const u = WW * i / 96, d = Math.max(RX - u, u - (WW - RX)); plane.push([u - s, d > 0 ? -s + RY - RY * Math.sqrt(Math.max(0, 1 - (d / RX) * (d / RX))) : -s]); } }
+      const scr = plane.map(([x, y]) => { const q = F(x, y); if (pr) q[1] += .7; return q; }); let a = Math.floor(scr.length / 2), b = a; /* pri mizah iz slike sneg za las zasede rob, da nikoli ne lebdi nad njim */ const okS = (i, k) => { const dx = scr[k][0] - scr[i][0], dy = scr[k][1] - scr[i][1]; return dx > .4 && Math.abs(dy / dx) <= .5; };
+      while (a > 0 && okS(a - 1, a)) a--; while (b < scr.length - 1 && okS(b, b + 1)) b++;
+      const blocks = $$('.game .table .zone:not(.z-me) .zh, .game .table .zone:not(.z-me) .zh .fan .card, .game .table .zone:not(.z-me) .zh .cnt, .game .table .zone .tag').filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+      add('rim', scr.slice(a, b + 1), 7, blocks); } }
+  const flat = (key, el, max) => { if (!el || !el.getClientRects().length) return; const r = el.getBoundingClientRect(), cs = getComputedStyle(el), rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.height / 2), y = r.top - snwSpread(el), ins = rad * .8 + 1; add(key, [[r.left + ins, y], [r.right - ins, y]], max); };
+  flat('acts', $('.game .acts'), 9); $$('.top .scores > .btn').forEach((b, i) => flat('b' + i, b, 4));
+  SNW.col = out; }
+function snwClump(x, y, vx, vy, n, r) { for (let i = 0; i < n; i++) SNW.p.push({ x: x + snwR(-4, 4), y: y + snwR(-3, 3), vx: vx + snwR(-1.4, 1.4), vy: vy + snwR(-1.6, .6), r: snwR(.8, r || 2.6), life: snwR(26, 50) }); if (SNW.p.length > 500) SNW.p.splice(0, SNW.p.length - 500); }
+function snwDeposit(c, i, a) { const h = c.h; for (let k = -2; k <= 2; k++) { const j = i + k; if (j < 0 || j >= c.n || !c.ok[j]) continue; h[j] = Math.min(c.max + 1.5, h[j] + a * (k === 0 ? 1 : Math.abs(k) === 1 ? .6 : .25)); }
+  if (h[i] > c.max) { for (let k = -4; k <= 4; k++) { const j = i + k; if (j >= 0 && j < c.n) h[j] *= .35; } snwClump(c.x + i / (c.n - 1) * c.w, c.by[i] - 2, snwR(-.6, .6), .6, 5, 2.2); } }
+function snwStep(dt) { const k = dt * .06, M = SNW.m; SNW.t += dt; SNW.gust *= Math.pow(.985, k); SNW.wind = Math.sin(SNW.t * .00021) * .35 + Math.sin(SNW.t * .00057 + 2) * .18 + SNW.gust; M.vx *= .86; M.vy *= .86; const cols = Object.values(SNW.col);
+  for (const f of SNW.fl) { const py = f.y; f.ph += dt * .0013 * f.sw; f.vx *= Math.pow(.94, k); f.vi *= Math.pow(.94, k);
+    if (M.on) { const dx = f.x - M.x, dy = f.y - M.y, d = Math.hypot(dx, dy); if (d < 120) { const p = (1 - d / 120) * (.4 + f.z * .6); f.vx += M.vx * p * .03; f.vi += M.vy * p * .03; } }
+    f.x += (Math.sin(f.ph) * .36 * (.4 + f.z) + SNW.wind * (.35 + f.z * .9) + f.vx) * k; f.y += (f.vy + f.vi) * k;
+    if (f.z > .28 && f.z < .92 && f.y > py) for (const c of cols) { if (f.x < c.x || f.x > c.x + c.w) continue; const i = Math.min(c.n - 1, Math.round((f.x - c.x) / c.w * (c.n - 1))); if (!c.ok[i]) continue; const top = c.by[i] - c.h[i]; if (py < top && f.y >= top) { snwDeposit(c, i, 1.1); Object.assign(f, snwMk(true)); break; } }
+    if (f.y > SNW.H + 8) Object.assign(f, snwMk(true)); if (f.y < -60) f.y = -10; if (f.x < -30) f.x = SNW.W + 20; else if (f.x > SNW.W + 30) f.x = -20; }
+  for (let i = SNW.p.length - 1; i >= 0; i--) { const p = SNW.p[i]; p.vy += .16 * k; p.vx *= .985; p.x += p.vx * k; p.y += p.vy * k; p.life -= k; if (p.life <= 0 || p.y > SNW.H + 10) SNW.p.splice(i, 1); } }
+function snwDraw() { const cb = SNW.xb, cf = SNW.xf, D = SNW.D; cb.setTransform(D, 0, 0, D, 0, 0); cf.setTransform(D, 0, 0, D, 0, 0); cb.clearRect(0, 0, SNW.W, SNW.H); cf.clearRect(0, 0, SNW.W, SNW.H);
+  for (const f of SNW.fl) { if (f.z > .92) { cf.fillStyle = 'rgba(234,244,246,.2)'; cf.beginPath(); cf.arc(f.x, f.y, f.r, 0, 6.3); cf.fill(); } else { cb.fillStyle = 'rgba(234,244,246,' + (.22 + f.z * .68).toFixed(2) + ')'; cb.beginPath(); cb.arc(f.x, f.y, f.r, 0, 6.3); cb.fill(); } }
+  cf.fillStyle = 'rgba(234,244,246,.96)'; cf.shadowColor = 'rgba(70,190,197,.35)'; cf.shadowBlur = 6;
+  for (const c of Object.values(SNW.col)) { const st = c.w / (c.n - 1); let i = 0; while (i < c.n) { while (i < c.n && (!c.ok[i] || c.h[i] <= .25)) i++; if (i >= c.n) break; let j = i; while (j + 1 < c.n && c.ok[j + 1] && c.h[j + 1] > .25) j++;
+      if (j > i) { cf.beginPath(); cf.moveTo(c.x + i * st, c.by[i] + .5); for (let q = i; q <= j; q++) { const x = c.x + q * st, y = c.by[q] - c.h[q] * (q === i || q === j ? .2 : 1); if (q === i) cf.lineTo(x, y); else { const px = c.x + (q - 1) * st, py = c.by[q - 1] - c.h[q - 1] * (q - 1 === i ? .2 : 1); cf.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); } }
+        cf.lineTo(c.x + j * st, c.by[j] + .5); for (let q = j; q >= i; q--) cf.lineTo(c.x + q * st, c.by[q] + .5); cf.closePath(); cf.fill(); } i = j + 1; } }
+  cf.shadowBlur = 0; cf.fillStyle = 'rgba(234,244,246,.92)'; for (const p of SNW.p) { cf.globalAlpha = Math.min(1, p.life / 18); cf.beginPath(); cf.arc(p.x, p.y, p.r, 0, 6.3); cf.fill(); } cf.globalAlpha = 1; }
+function snwBrush(x, y, vx, vy) { for (const c of Object.values(SNW.col)) { if (x < c.x - 6 || x > c.x + c.w + 6) continue; const i = Math.max(0, Math.min(c.n - 1, Math.round((x - c.x) / c.w * (c.n - 1)))); if (Math.abs(y - (c.by[i] - 3)) > 15) continue; let took = 0;
+    for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= c.n || c.h[j] < .3) continue; const t = c.h[j] * (1 - Math.abs(k) / 5) * .8; c.h[j] -= t; took += t; }
+    if (took > .6) snwClump(x, c.by[i] - 3, vx * .25, Math.min(0, vy * .2) - .4, Math.min(9, Math.round(took * 1.2)), 2.4); } }
+function snwLoop(t) { if (!SNW.on) return; const dt = Math.min(48, t - SNW.last || 16); SNW.last = t; if (t - SNW.lastCol > (t < SNW.hot ? 0 : 400)) { SNW.lastCol = t; snwCollect(); } snwStep(dt); snwDraw(); SNW.raf = requestAnimationFrame(snwLoop); }
+function snwStart() { if (SNW.on) return; if (!SNW.cb) { const mk = (id, par) => { const c = document.createElement('canvas'); c.id = id; c.setAttribute('aria-hidden', 'true'); par.appendChild(c); return c; }; SNW.cb = mk('snwB', $('#bg')); SNW.cf = mk('snwF', document.body); SNW.xb = SNW.cb.getContext('2d'); SNW.xf = SNW.cf.getContext('2d');
+    addEventListener('resize', () => { if (SNW.on) snwSize(); }); addEventListener('pointermove', (e) => { if (!SNW.on) return; const M = SNW.m; if (M.on) { M.vx = e.clientX - M.x; M.vy = e.clientY - M.y; } M.x = e.clientX; M.y = e.clientY; M.on = true; if (Math.hypot(M.vx, M.vy) > 1.2) snwBrush(M.x, M.y, M.vx, M.vy); }, { passive: true });
+    document.addEventListener('pointerleave', () => { SNW.m.on = false; }); document.addEventListener('transitionrun', (e) => { if (SNW.on && e.target.classList && e.target.classList.contains('table')) SNW.hot = performance.now() + 1700; }); }
+  SNW.on = true; SNW.col = {}; SNW.p = []; SNW.cb.hidden = false; SNW.cf.hidden = false; snwSize(); SNW.last = 0; SNW.raf = requestAnimationFrame(snwLoop); }
+function snwStop() { if (!SNW.on) return; SNW.on = false; cancelAnimationFrame(SNW.raf); SNW.cb.hidden = true; SNW.cf.hidden = true; SNW.fl = []; SNW.p = []; SNW.col = {}; $$('.snw-p').forEach((e) => e.remove()); }
+function snwSync() { if (snwWant()) snwStart(); else snwStop(); $$('#mSize .sz-snow').forEach((e) => { e.hidden = !snwSeason(); }); $$('.sz-snw [data-snw]').forEach((b) => b.classList.toggle('on', (b.dataset.snw === '1') === !!S.snow)); }
+$$('.sz-snw [data-snw]').forEach((b) => (b.onclick = () => { S.snow = b.dataset.snw === '1'; try { localStorage.setItem(SNW_KEY, S.snow ? '1' : '0'); } catch (_) {} snwSync(); }));
+setInterval(snwSync, 700); snwSync();
+window.__snw = SNW;
