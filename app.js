@@ -224,6 +224,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
   { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
+  { id: 'prof', a: 'set', k: 'Nastavitve', t: 'Nastavitve gredo s tabo', d: 'Zvok, glasnost, pogled na mizo, razvrščanje in velikost kart se zdaj shranijo v tvoj profil. Ko se prijaviš drugje ali ti brskalnik pobriše spomin, so nastavitve spet tam.', c: 'rgba(70,190,197,.30)' },
   { id: 'sneg', desk: 1, a: 'tbl', k: 'Zima', t: 'Na mizi sneži', d: 'Do 10. januarja sneži na prvi strani in v igri. Sneg se nabira na robu mize, na luči in na gumbih. Z miško ga odpihneš. Če ti ni všeč, ga izklopiš v Nastavitvah. Vidiš ga samo ti.', c: 'rgba(234,244,246,.26)' },
   { id: 'hb', mobonly: 1, a: 'pod', k: 'Telefon', t: 'Poteg nazaj zdaj deluje', d: 'Poteg z roba te vrne en korak nazaj: zapre okno ali te pelje na prejšnji zaslon. V igri te prej vpraša, na prvi strani pa aplikacijo zapre šele drugi poteg.', c: 'rgba(70,190,197,.30)' },
   { id: 'mbg', mobonly: 1, a: 'pod', k: 'Videz', t: 'Novo ozadje na telefonu', d: 'Mrežo črt je zamenjalo mirno ozadje z velikim foqs Q v kotu in obrisi kart. V igri ostane tvoja miza.', c: 'rgba(70,190,197,.30)' },
@@ -2007,3 +2008,27 @@ function snwSync() { const sc = document.body.dataset.screen; if (SNW.on && SNW.
 $$('.sz-snw [data-snw]').forEach((b) => (b.onclick = () => { S.snow = b.dataset.snw === '1'; try { localStorage.setItem(SNW_KEY, S.snow ? '1' : '0'); } catch (_) {} snwSync(); }));
 setInterval(snwSync, 700); snwSync();
 window.__snw = SNW;
+
+/* ---------- v124: nastavitve se shranijo v profil (baza), ne samo v brskalnik ----------
+   Brskalnik si nastavitve zapomni samo zase in jih lahko pobriše (zasebno okno, čiščenje, nameščena aplikacija ima svoj spomin).
+   Zato jih ob prijavi preberemo iz profila in ob vsaki spremembi shranimo nazaj. Velikosti kart so ločene za računalnik (sz_d) in telefon (sz_m),
+   vse ostalo je skupno. Brskalnik ostane kot rezerva, če baza ni dosegljiva. */
+const PF = { ready: false, srv: {}, busy: false, uid: null, t: 0 };
+const pfSz = () => (document.body.classList.contains('mob') ? 'sz_m' : 'sz_d');
+function pfSnap() { const o = { vol: S.vol, snd: S.turnSnd, snow: !!S.snow, sort: { mode: S.sort || 'rank', auto: !!S.sortAuto }, lay: S.layPref || 'set' }; o[pfSz()] = { hand: S.size.hand, pile: S.size.pile, meld: S.size.meld }; if (!document.body.classList.contains('mob')) o.t3d = !!S.t3d; return o; }
+function pfApply(p) { const ls = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  if (typeof p.vol === 'number' && p.vol >= 0 && p.vol <= 100 && p.vol !== S.vol) setVol(p.vol);
+  if (SND_IDS.includes(p.snd) && p.snd !== S.turnSnd) { S.turnSnd = p.snd; ls(SND_KEY, S.turnSnd); renderSnd(); }
+  if (typeof p.snow === 'boolean' && p.snow !== !!S.snow) { S.snow = p.snow; ls(SNW_KEY, S.snow ? '1' : '0'); snwSync(); }
+  if (p.sort && SORT_NAME[p.sort.mode] && (p.sort.mode !== S.sort || !!p.sort.auto !== !!S.sortAuto)) { S.sort = p.sort.mode; S.sortAuto = !!p.sort.auto; sortSave(); }
+  if ((p.lay === 'set' || p.lay === 'run') && p.lay !== S.layPref) { S.layPref = p.lay; ls('romi-laypref', S.layPref); }
+  const z = p[pfSz()]; if (z && ['hand', 'pile', 'meld'].every((k) => z[k] >= 70 && z[k] <= 140) && ['hand', 'pile', 'meld'].some((k) => z[k] !== S.size[k])) { Object.assign(S.size, { hand: z.hand, pile: z.pile, meld: z.meld }); ls(SZ_KEY, JSON.stringify(S.size)); renderSize(); applySizes(); }
+  if (typeof p.t3d === 'boolean' && !document.body.classList.contains('mob') && p.t3d !== !!S.t3d) { S.t3d = p.t3d; ls(T3D_KEY, S.t3d ? '1' : '0'); apply3d(); } }
+async function pfRpc(fn, args) { if (MOCK) { let M = {}; try { M = JSON.parse(sessionStorage.getItem('romi-mock-prefs') || '{}'); } catch (_) {} if (fn === 'romi_prefs_set') { Object.assign(M, JSON.parse(JSON.stringify(args.p))); try { sessionStorage.setItem('romi-mock-prefs', JSON.stringify(M)); } catch (_) {} } return M; } const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data || {}; }
+async function pfLoad() { if (!S.user || PF.uid === S.user.id) return; PF.uid = S.user.id; PF.ready = false; try { PF.srv = (await pfRpc('romi_prefs_get')) || {}; pfApply(PF.srv); PF.ready = true; pfTick(); } catch (e) { console.warn('nastavitve', e && e.message); PF.uid = null; } }
+// vsake pol sekunde primerjamo trenutne nastavitve s shranjenimi in pošljemo samo razliko
+async function pfTick() { if (!PF.ready || PF.busy || !S.user) return; const s = pfSnap(), d = {}; let n = 0; for (const k of Object.keys(s)) if (JSON.stringify(s[k]) !== JSON.stringify(PF.srv[k])) { d[k] = s[k]; n++; } if (!n) return;
+  const now = Date.now(); if (!PF.t) { PF.t = now; return; } if (now - PF.t < 900) return; PF.t = 0; PF.busy = true; try { PF.srv = (await pfRpc('romi_prefs_set', { p: d })) || PF.srv; } catch (e) { console.warn('nastavitve', e && e.message); Object.assign(PF.srv, d); } finally { PF.busy = false; } }
+setInterval(() => { if (S.user && !PF.uid) pfLoad(); pfTick(); }, 500);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { PF.t = 1; pfTick(); } });
+window.__pf = PF;
