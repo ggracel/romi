@@ -2438,3 +2438,23 @@ body.mob:not([data-screen=game]) .mbg{display:block;position:absolute;inset:0;ov
 
 /* v123: na prvi strani je sneg nad mizo (okvir), a pod gumbi zgoraj in pod stransko ploščo */
 body.hubon[data-screen="lobby"] #snwF{z-index:4}
+
+/* v125: odprte stave v čakalnici */
+.bid{margin-top:10px;padding:14px 14px 12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.bid[hidden]{display:none}
+.bid-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bid-top .mono{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.bid-n{font:800 26px/1 Poppins,system-ui,sans-serif;color:#f0c35a;letter-spacing:-.02em}
+.bid-s{font-size:12.5px;color:var(--mute);flex:1 1 180px}
+.bid-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bid-b{border-radius:12px;border:1px solid var(--line2,rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:var(--fg,#f3efe9);font:600 13.5px Inter,system-ui,sans-serif;padding:9px 14px;cursor:pointer;transition:transform .12s,background .2s,border-color .2s}
+.bid-b b{font-weight:800}
+.bid-b:hover{border-color:rgba(240,195,90,.6)}.bid-b:active,.bid-b.go{transform:scale(.95)}
+.bid-b.call{background:#f0c35a;color:#231a05;border-color:transparent}
+.bid-b.up{border-color:rgba(240,195,90,.4);color:#f3deaa}
+.bid-b.back{color:var(--mute)}
+.bid-b[disabled]{opacity:.5;cursor:default}
+.bid-note{margin:10px 0 0;font-size:12px;color:var(--mute)}
+.rpl .bidc{margin-left:8px;display:inline-block;padding:1px 8px;border-radius:99px;font:700 11.5px var(--mono);color:#f3deaa;background:rgba(240,195,90,.12);border:1px solid rgba(240,195,90,.28);vertical-align:1px}
+.rpl .bidc.up{background:#f0c35a;color:#231a05;border-color:transparent}
+.rpl .bidc.all{color:#e9a59f;background:rgba(226,104,95,.1);border-color:rgba(226,104,95,.35)}

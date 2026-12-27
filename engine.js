@@ -702,5 +702,7 @@ export function betTimeout(b, now, grace = 0) {
   betAct(b, id, o.check ? 'check' : 'fold', null, now, true);
   return true;
 }
+// odprte stave (v125): koliko igralec res vloži. Njegova izbira, najmanj osnova, največ toliko, kot ima. Kdor ima manj od osnove, da vse.
+export function effStake(base, bid, coins) { coins = Math.max(0, Math.floor(+coins || 0)); if (!(base > 0) || coins <= 0) return 0; const want = bid != null && Number.isFinite(+bid) ? Math.floor(+bid) : base; return Math.min(Math.max(want, Math.min(base, coins)), Math.min(BET_MAX, coins)); }
 // kdo koliko dobi, če zmaga w: od vsakega največ toliko, kolikor je dal zmagovalec; ostanek gre nazaj lastniku
 export function potSplit(st, w) { const out = {}; let win = 0; for (const k of Object.keys(st)) { if (k === w) continue; const t = Math.min(st[k], st[w] || 0); out[k] = st[k] - t; win += t; } out[w] = win + (st[w] || 0); return out; }
