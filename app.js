@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=41';
+import * as E from './engine.js?v=42';
 import * as LV from './live.js?v=2';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
@@ -236,6 +236,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
   { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
+  { id: 'run3', a: 'pod', k: 'Pravila', t: 'Niz se začne pri 3', d: 'Dvojka kot joker ne more več stati pred trojko. Niz gre od 3 do asa, joker lahko zapolni luknjo ali niz podaljša navzgor.', c: 'rgba(70,190,197,.30)' },
   { id: 'bids', a: 'pod', k: 'Kasa', t: 'Stave že v čakalnici', d: 'Krog stav po začetku igre je ukinjen. Admin določi osnovo, potem lahko vsak v čakalnici svoj vložek dvigne ali izenači, dokler se igra ne začne. Kdor ima manj cekinov od osnove, igra za toliko, kot ima.', c: 'rgba(240,195,90,.30)' },
   { id: 'prof', a: 'set', k: 'Nastavitve', t: 'Nastavitve gredo s tabo', d: 'Zvok, glasnost, pogled na mizo, razvrščanje in velikost kart se zdaj shranijo v tvoj profil. Ko se prijaviš drugje ali ti brskalnik pobriše spomin, so nastavitve spet tam.', c: 'rgba(70,190,197,.30)' },
   { id: 'sneg', desk: 1, a: 'tbl', k: 'Zima', t: 'Na mizi sneži', d: 'Do 10. januarja sneži na prvi strani in v igri. Sneg se nabira na robu mize, na luči in na gumbih. Z miško ga odpihneš. Če ti ni všeč, ga izklopiš v Nastavitvah. Vidiš ga samo ti.', c: 'rgba(234,244,246,.26)' },

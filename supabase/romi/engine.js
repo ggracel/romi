@@ -13,15 +13,15 @@ export function newDeck(rng = Math.random) {
   return d;
 }
 
-/* veljavnost kombinacije (rešitev B: mesto 2 v nizu obstaja, tam mora stati joker) */
+/* veljavnost kombinacije: niz se začne pri 3 in konča pri asu, mesta 2 v nizu ni */
 export function validate(cards) {
   if (cards.length < 3) return null;
   const jok = cards.filter(isJ), nat = cards.filter((c) => !isJ(c));
   if (!nat.length) return { type: 'set', label: 'Set jokerjev', mode: 'jokers' };
   if (nat.every((c) => c.r === nat[0].r) && new Set(nat.map((c) => c.s)).size === nat.length && cards.length <= 4) return { type: 'set', label: 'Set ' + nat[0].r, mode: 'set' };
   if (nat.every((c) => c.s === nat[0].s) && new Set(nat.map((c) => c.r)).size === nat.length) {
-    // as je samo zgoraj (Q-K-A), niz gre od mesta 2 (joker) do asa, največ 13 kart
-    const tryRun = (vals) => { vals.sort((a, b) => a - b); const span = vals[vals.length - 1] - vals[0] + 1; const need = span - vals.length; return need <= jok.length && span + (jok.length - need) <= 13; };
+    // as je samo zgoraj (Q-K-A), niz gre od 3 do asa, največ 12 kart
+    const tryRun = (vals) => { vals.sort((a, b) => a - b); const span = vals[vals.length - 1] - vals[0] + 1; const need = span - vals.length; return need <= jok.length && span + (jok.length - need) <= 12; };
     if (tryRun(nat.map(RVH))) return { type: 'run', label: 'Niz ' + nat[0].s, mode: nat.some((c) => RV(c) === 1) ? 'aceHigh' : 'normal' };
   }
   return null;
@@ -35,8 +35,8 @@ export function arrange(cards, v) {
   const suit = nat[0].s;
   const vv = RVH;
   const show = (x) => RANKS[(x === 14 ? 1 : x) - 1];
-  // as je samo zgoraj: najnižje mesto je 2 (joker), najvišje as (14); čez rob (K-A-2) ne
-  const lo = 2, hi = 14;
+  // as je samo zgoraj: najnižje mesto je 3, najvišje as (14); čez rob (K-A-2) ne
+  const lo = 3, hi = 14;
   const slots = new Map(); nat.forEach((c) => slots.set(vv(c), { c, as: null }));
   let min = Math.min(...slots.keys()), max = Math.max(...slots.keys());
   const put = (j, x) => slots.set(x, { c: j, as: { r: show(x), s: suit } });
@@ -83,7 +83,7 @@ export function layOptions(cards) {
   if (nat.every((c) => c.s === nat[0].s) && new Set(nat.map((c) => c.r)).size === nat.length) {
     const suit = nat[0].s; const at = new Map(nat.map((c) => [RVH(c), c])); const mn = Math.min(...at.keys()), mx = Math.max(...at.keys());
     const rv = { type: 'run', label: 'Niz ' + suit, mode: 'normal' }; const base = nat.length > 1 ? arrange(cards, rv) : null; const bs = base ? seq(base) : null;
-    for (let lo = Math.max(2, mx - n + 1); lo <= mn && lo + n - 1 <= 14; lo++) {
+    for (let lo = Math.max(3, mx - n + 1); lo <= mn && lo + n - 1 <= 14; lo++) {
       const jq = [...jok]; let arr = []; for (let x = lo; x < lo + n; x++) arr.push(at.has(x) ? { c: at.get(x), as: null } : { c: jq.shift(), as: { r: show(x), s: suit } });
       const o = { key: 'run' + lo, v: { type: 'run', label: 'Niz ' + suit, mode: lo + n - 1 === 14 ? 'aceHigh' : 'normal' }, arr };
       if (bs && seq(arr) === bs) { o.arr = base; o.def = true; }
@@ -108,7 +108,7 @@ export function addOptions(meld, card) {
   const natB = base.filter((c) => !isJ(c)); const oldRun = !bt && natB.length > 1 && natB.every((c) => c.s === natB[0].s) && new Set(natB.map((c) => c.r)).size === natB.length;
   if (!oldRun && (!bt || bt.type === 'set')) { const test = validate([...base, card]); if (!test || test.type !== 'set') return null; return { test, lo: null, hi: null, auto: arrange([...base, card], test) }; }
   // niz: obstoječe karte (in jokerji) ostanejo na svojih mestih, nova karta gre lahko samo na začetek ali konec
-  if (meld.cards.length >= 13) return null;
+  if (meld.cards.length >= 12) return null;
   const suit = meld.cards.find((x) => !isJ(x.c)).c.s;
   const vOf = (x, atEnd) => { const r = isJ(x.c) ? x.as && x.as.r : x.c.r; if (!r || r === '?') return null; const v = RANKS.indexOf(r) + 1; return v === 1 && atEnd ? 14 : v; };
   const lo = vOf(meld.cards[0], false), hi = vOf(meld.cards[meld.cards.length - 1], true);
@@ -118,7 +118,7 @@ export function addOptions(meld, card) {
   const cur = meld.cards.map((x) => ({ c: x.c, as: x.as }));
   const mk = (v, side) => { const item = { c: card, as: isJ(card) ? { r: show(v), s: suit } : null }; return { arr: side === 'lo' ? [item, ...cur] : [...cur, item], as: item.as || { r: show(v), s: suit } }; };
   const loV = lo - 1, hiV = hi + 1;
-  const L = loV >= 2 && fits(loV) ? mk(loV, 'lo') : null;
+  const L = loV >= 3 && fits(loV) ? mk(loV, 'lo') : null;
   const H = hiV <= 14 && fits(hiV) ? mk(hiV, 'hi') : null;
   if (!L && !H) return null;
   const test = { type: 'run', label: bt ? bt.label : 'Niz ' + suit, mode: H && hiV === 14 ? 'aceHigh' : 'normal' };
