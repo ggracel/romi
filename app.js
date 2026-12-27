@@ -16,7 +16,7 @@ const red = (s) => s === '♥' || s === '♦';
 const S = { user: null, rooms: [], room: null, players: [], view: null, sel: new Set(), order: [], sort: 'rank', offset: 0, handOrder: [], busy: false, lastLogLen: 0, prevTurn: null, prevRound: 0 };
 
 /* ================= transport ================= */
-let sb = null, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth, beacon = () => {};
+let sb = null, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth, beacon = () => {}, kepSend = () => {};
 if (!MOCK) {
   if (!window.supabase) { document.body.dataset.screen = 'login'; document.querySelector('[data-view="login"]').hidden = false; document.getElementById('lgErr').textContent = 'Prijava se ni naložila. Osveži stran.'; throw new Error('supabase-js manjka'); }
   // Brez navigator.locks: ko je hub odprt v drugem zavihku, zaklep lahko zadrži romi in getSession vrne prazno.
@@ -64,7 +64,8 @@ if (!MOCK) {
   };
   let roomsCh = null, roomCh = null;
   subscribeRooms = (cb) => { if (roomsCh) return; roomsCh = sb.channel('romi-lobby').on('postgres_changes', { event: '*', schema: 'public', table: 'romi_rooms' }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'romi_players' }, cb).subscribe(); };
-  subscribeRoom = (id, cb) => { unsubscribeRoom(); roomCh = sb.channel('romi-room-' + id).on('postgres_changes', { event: '*', schema: 'public', table: 'romi_rooms', filter: 'id=eq.' + id }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'romi_players', filter: 'room_id=eq.' + id }, cb).subscribe(); };
+  subscribeRoom = (id, cb) => { unsubscribeRoom(); roomCh = sb.channel('romi-room-' + id).on('postgres_changes', { event: '*', schema: 'public', table: 'romi_rooms', filter: 'id=eq.' + id }, cb).on('postgres_changes', { event: '*', schema: 'public', table: 'romi_players', filter: 'room_id=eq.' + id }, cb).on('broadcast', { event: 'kep' }, (m) => { try { kepIn(m.payload); } catch (_) {} }).subscribe(); };
+  kepSend = (p) => { try { if (roomCh) roomCh.send({ type: 'broadcast', event: 'kep', payload: p }); } catch (_) {} };
   unsubscribeRoom = () => { if (roomCh) { sb.removeChannel(roomCh); roomCh = null; } };
 } else {
   /* ---- lokalni testni način (?mock=1): igra teče v brskalniku, 3 soigralci igrajo sami ---- */
@@ -236,7 +237,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
   { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
-  { id: 'run3', a: 'pod', k: 'Pravila', t: 'Niz se začne pri 3', d: 'Dvojka kot joker ne more več stati pred trojko. Niz gre od 3 do asa, joker lahko zapolni luknjo ali niz podaljša navzgor.', c: 'rgba(70,190,197,.30)' },
+  { id: 'kepa', desk: 1, a: 'pod', k: 'Zima', t: 'Kepanje za mizo', d: 'Na 3D mizi primi sneg z zadnjega roba, zamahni proti soigralcu in spusti. Meče se, ko nisi na potezi. Izklopiš ga v nastavitvah pri Snegu.', c: 'rgba(234,244,246,.30)' },
   { id: 'bids', a: 'pod', k: 'Kasa', t: 'Stave že v čakalnici', d: 'Krog stav po začetku igre je ukinjen. Admin določi osnovo, potem lahko vsak v čakalnici svoj vložek dvigne ali izenači, dokler se igra ne začne. Kdor ima manj cekinov od osnove, igra za toliko, kot ima.', c: 'rgba(240,195,90,.30)' },
   { id: 'prof', a: 'set', k: 'Nastavitve', t: 'Nastavitve gredo s tabo', d: 'Zvok, glasnost, pogled na mizo, razvrščanje in velikost kart se zdaj shranijo v tvoj profil. Ko se prijaviš drugje ali ti brskalnik pobriše spomin, so nastavitve spet tam.', c: 'rgba(70,190,197,.30)' },
   { id: 'sneg', desk: 1, a: 'tbl', k: 'Zima', t: 'Na mizi sneži', d: 'Do 10. januarja sneži na prvi strani in v igri. Sneg se nabira na robu mize, na luči in na gumbih. Z miško ga odpihneš. Če ti ni všeč, ga izklopiš v Nastavitvah. Vidiš ga samo ti.', c: 'rgba(234,244,246,.26)' },
@@ -1980,7 +1981,7 @@ function snwCollect() { const out = {}, keep = SNW.col, sc = Math.min(1.25, Math
   const tb = hub ? null : $('.game .table');
   if (hub) snwHubCollect(add);
   if (tb && tb.offsetWidth) { const w = tb.offsetWidth, h = tb.offsetHeight; let P = [...tb.querySelectorAll(':scope > .snw-p')]; if (P.length < 4) { P.forEach((e) => e.remove()); P = [0, 1, 2, 3].map(() => { const e = document.createElement('i'); e.className = 'snw-p'; e.setAttribute('aria-hidden', 'true'); tb.appendChild(e); return e; }); }
-    const src = [[0, 0], [w, 0], [0, h], [w, h]]; P.forEach((e, i) => { e.style.left = src[i][0] + 'px'; e.style.top = src[i][1] + 'px'; }); const F = snwHom(src, P.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
+    const src = [[0, 0], [w, 0], [0, h], [w, h]]; P.forEach((e, i) => { e.style.left = src[i][0] + 'px'; e.style.top = src[i][1] + 'px'; }); const dstP = P.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }), F = snwHom(src, dstP); SNW.F = F; SNW.Fi = F && snwHom(dstP, src); SNW.tw = w; SNW.th = h;
     if (F) { const fc = FELTS.find((f) => document.body.classList.contains('t-' + f)), pr = SNW_PROF[fc], plane = [];
       if (pr) { let bx, by0, bw = 0, bh = 0; if (fc === 'gracel') { const g = tb.querySelector(':scope > .gtb'); /* pri Graclovi mizi je viden rob svetleča turkizna črta, ne temen zunanji rob slike */ if (g) { bx = g.offsetLeft; by0 = g.offsetTop; bw = g.offsetWidth; bh = g.offsetHeight; } } else { const cs = getComputedStyle(tb, '::before'); if (cs.backgroundImage !== 'none') { bx = parseFloat(cs.left); by0 = parseFloat(cs.top); bw = parseFloat(cs.width); bh = parseFloat(cs.height); } }
         const clip = getComputedStyle(tb).overflowY !== 'visible'; // v pogledu od zgoraj miza odreže vse, kar gleda čez njen okvir, zato je viden vrh takrat rob okvirja
@@ -2033,16 +2034,94 @@ function snwDraw() { const cb = SNW.xb, cf = SNW.xf, D = SNW.D; cb.setTransform(
 function snwBrush(x, y, vx, vy) { for (const c of Object.values(SNW.col)) { if (x < c.x - 6 || x > c.x + c.w + 6) continue; const i = Math.max(0, Math.min(c.n - 1, Math.round((x - c.x) / c.w * (c.n - 1)))); if (Math.abs(y - (c.by[i] - 3)) > 15) continue; let took = 0;
     for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= c.n || c.h[j] < .3) continue; const t = c.h[j] * (1 - Math.abs(k) / 5) * .8; c.h[j] -= t; took += t; }
     if (took > .6) snwClump(x, c.by[i] - 3, vx * .25, Math.min(0, vy * .2) - .4, Math.min(9, Math.round(took * 1.2)), 2.4); } }
-function snwLoop(t) { if (!SNW.on) return; const dt = Math.min(48, t - SNW.last || 16); SNW.last = t; if (t - SNW.lastCol > (SNW.hub || t < SNW.hot ? 0 : 400)) { SNW.lastCol = t; snwCollect(); } snwStep(dt); snwDraw(); SNW.raf = requestAnimationFrame(snwLoop); }
+function snwLoop(t) { if (!SNW.on) return; const dt = Math.min(48, t - SNW.last || 16); SNW.last = t; if (t - SNW.lastCol > (SNW.hub || t < SNW.hot || KEP.fl.length || KEP.hits.length || KEP.held ? 0 : 400)) { SNW.lastCol = t; snwCollect(); } snwStep(dt); kepStep(dt); snwDraw(); kepDraw(SNW.xf); SNW.raf = requestAnimationFrame(snwLoop); }
 function snwStart() { if (SNW.on) return; if (!SNW.cb) { const mk = (id, par) => { const c = document.createElement('canvas'); c.id = id; c.setAttribute('aria-hidden', 'true'); par.appendChild(c); return c; }; SNW.cb = mk('snwB', $('#bg')); SNW.cf = mk('snwF', document.body); SNW.xb = SNW.cb.getContext('2d'); SNW.xf = SNW.cf.getContext('2d');
     addEventListener('resize', () => { if (SNW.on) snwSize(); }); addEventListener('pointermove', (e) => { if (!SNW.on) return; const M = SNW.m; if (M.on) { M.vx = e.clientX - M.x; M.vy = e.clientY - M.y; } M.x = e.clientX; M.y = e.clientY; M.on = true; if (Math.hypot(M.vx, M.vy) > 1.2) snwBrush(M.x, M.y, M.vx, M.vy); }, { passive: true });
     document.addEventListener('pointerleave', () => { SNW.m.on = false; }); document.addEventListener('transitionrun', (e) => { if (SNW.on && e.target.classList && e.target.classList.contains('table')) SNW.hot = performance.now() + 1700; }); }
   SNW.on = true; SNW.col = {}; SNW.p = []; SNW.cb.hidden = false; SNW.cf.hidden = false; snwSize(); SNW.last = 0; SNW.raf = requestAnimationFrame(snwLoop); }
-function snwStop() { if (!SNW.on) return; SNW.on = false; cancelAnimationFrame(SNW.raf); SNW.cb.hidden = true; SNW.cf.hidden = true; SNW.fl = []; SNW.p = []; SNW.col = {}; $$('.snw-p').forEach((e) => e.remove()); }
+function snwStop() { if (!SNW.on) return; SNW.on = false; KEP.fl = []; KEP.sp = []; KEP.hits = []; KEP.held = null; document.body.classList.remove('kep-hold', 'kep-can'); cancelAnimationFrame(SNW.raf); SNW.cb.hidden = true; SNW.cf.hidden = true; SNW.fl = []; SNW.p = []; SNW.col = {}; $$('.snw-p').forEach((e) => e.remove()); }
 function snwSync() { const sc = document.body.dataset.screen; if (SNW.on && SNW.scr !== sc) { SNW.col = {}; SNW.p = []; } SNW.scr = sc; if (snwWant()) snwStart(); else snwStop(); $$('#mSize .sz-snow').forEach((e) => { e.hidden = !snwSeason(); }); $$('.sz-snw [data-snw]').forEach((b) => b.classList.toggle('on', (b.dataset.snw === '1') === !!S.snow)); }
 $$('.sz-snw [data-snw]').forEach((b) => (b.onclick = () => { S.snow = b.dataset.snw === '1'; try { localStorage.setItem(SNW_KEY, S.snow ? '1' : '0'); } catch (_) {} snwSync(); }));
 setInterval(snwSync, 700); snwSync();
 window.__snw = SNW;
+
+/* ---------- v127: kepanje ----------
+   Samo na 3D mizi, na računalniku in v sezoni snega (veže se na nastavitev Sneg). Sneg primeš z zadnjega roba mize, zamahneš in spustiš.
+   Metati smeš, ko nisi na potezi, zadet pa je lahko vsak. Je samo okras: na karte, potezo in točke ne vpliva.
+   Soigralci met vidijo prek sporočila po kanalu sobe (broadcast), v bazo se nič ne piše. Sedeži so pri vsakem na drugem mestu zaslona,
+   zato se pošlje samo kdo je vrgel in koga je zadel (ali kam na mizo je padla, v deležih ravnine mize). */
+const KEP = { fl: [], sp: [], hits: [], held: null, samp: [], lastThrow: 0, lastTip: 0, rx: {}, spr: null, hint: 0 };
+const KEP_SAY = ['Ej!', 'Čakaj ti...', 'Dobiš nazaj.', 'Resno?', 'Mrzlo je!', 'Okej, vojna.', 'Au.', 'To boš plačal.'];
+const kepOn = () => SNW.on && document.body.dataset.screen === 'game' && T3D() && !!S.view && S.view.status === 'playing' && !!SNW.F && !!SNW.col.rim;
+const kepMyTurn = () => { const v = S.view; return !!v && v.turn === v.me.seat && v.phase !== 'roundEnd'; };
+// kepa je gosto modelirana krogla z neravno površino, enkrat izrisana v 12 zasukih (WebGL), potem jo rišemo kot sliko
+function kepSprites() { if (KEP.spr) return KEP.spr; const out = [], SZ = 128;
+  try { const c = document.createElement('canvas'); c.width = c.height = SZ; const gl = c.getContext('webgl', { alpha: true, antialias: true, preserveDrawingBuffer: true }); if (!gl) throw 0;
+    const hs = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); }, L = (a, b, t) => a + (b - a) * t;
+    const nz = (x, y, z) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = (t) => t * t * (3 - 2 * t), u = f(x - X), v = f(y - Y), w = f(z - Z); return L(L(L(hs(X, Y, Z), hs(X + 1, Y, Z), u), L(hs(X, Y + 1, Z), hs(X + 1, Y + 1, Z), u), v), L(L(hs(X, Y, Z + 1), hs(X + 1, Y, Z + 1), u), L(hs(X, Y + 1, Z + 1), hs(X + 1, Y + 1, Z + 1), u), v), w) * 2 - 1; };
+    const pt = (th, ph) => { const d = [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)], k = 1 + .07 * (nz(d[0] * 1.9 + 1.3, d[1] * 1.9, d[2] * 1.9) * .7 + nz(d[0] * 5 + 1.3, d[1] * 5, d[2] * 5) * .22 + nz(d[0] * 13, d[1] * 13 + 1.3, d[2] * 13) * .08); return [d[0] * k, d[1] * k, d[2] * k]; };
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], P = [], N = [], I = [], SG = 64, RG = 40;
+    for (let r = 0; r <= RG; r++) for (let s = 0; s <= SG; s++) { const th = s / SG * 6.28318, ph = Math.max(.0005, Math.min(3.1411, r / RG * 3.14159)), p = pt(th, ph); let n = cr(sub(pt(th, ph + .01), p), sub(pt(th + .01, ph), p)); const l = Math.hypot(n[0], n[1], n[2]) || 1, sg = (n[0] * p[0] + n[1] * p[1] + n[2] * p[2]) < 0 ? -1 : 1; P.push(...p); N.push(n[0] / l * sg, n[1] / l * sg, n[2] / l * sg); }
+    for (let r = 0; r < RG; r++) for (let s = 0; s < SG; s++) { const a = r * (SG + 1) + s, b = a + SG + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw 0; return o; }, pg = gl.createProgram();
+    gl.attachShader(pg, sh(gl.VERTEX_SHADER, 'attribute vec3 aP,aN;uniform mat3 uR;varying vec3 vN;void main(){vN=uR*aN;vec3 p=uR*aP;gl_Position=vec4(p.xy*.86,-p.z*.5,1.);}'));
+    gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vN;void main(){vec3 n=normalize(vN),L=normalize(vec3(-.3,.75,.6));float d=clamp((dot(n,L)+.55)/1.55,0.,1.);vec3 c=vec3(.93,.96,1.)*(mix(vec3(.3,.36,.46),vec3(.46,.54,.64),n.y*.5+.5)+vec3(.78,.74,.68)*d);c+=pow(1.-max(n.z,0.),3.)*.22*vec3(.55,.78,1.);gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}'));
+    gl.linkProgram(pg); gl.useProgram(pg); const buf = (d, loc) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); const a = gl.getAttribLocation(pg, loc); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 0, 0); };
+    buf(P, 'aP'); buf(N, 'aN'); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW); gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, SZ, SZ);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 6.28318, cs = Math.cos(a), sn = Math.sin(a); gl.uniformMatrix3fv(gl.getUniformLocation(pg, 'uR'), false, [1, 0, 0, 0, cs, sn, 0, -sn, cs]); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
+      const o = document.createElement('canvas'); o.width = o.height = SZ; o.getContext('2d').drawImage(c, 0, 0); out.push(o); }
+    const px = out[0].getContext('2d').getImageData(SZ / 2, SZ / 2, 1, 1).data; if (px[3] < 200) throw 0; // prazna slika: grafika ni na voljo
+  } catch (_) { out.length = 0; const o = document.createElement('canvas'); o.width = o.height = SZ; const x = o.getContext('2d'), g = x.createRadialGradient(SZ * .4, SZ * .36, 4, SZ / 2, SZ / 2, SZ * .43); g.addColorStop(0, '#fff'); g.addColorStop(1, '#c4d8e2'); x.fillStyle = g; x.beginPath(); x.arc(SZ / 2, SZ / 2, SZ * .43, 0, 6.3); x.fill(); out.push(o); }
+  KEP.spr = out; return out; }
+// velikost na zaslonu za 1 px ravnine mize na tem mestu (dlje na mizi je manjše)
+function kepScale(x, y) { if (!SNW.Fi) return 1; let [u, v] = SNW.Fi(x, y); u = Math.max(0, Math.min(SNW.tw - 10, u)); v = Math.max(0, Math.min(SNW.th, v)); const a = SNW.F(u, v), b = SNW.F(u + 10, v); return Math.max(.35, Math.min(1.6, Math.hypot(b[0] - a[0], b[1] - a[1]) / 10)); }
+const kepR = (x, y, k) => Math.max(5, (SNW.tw || 900) * .0125 * kepScale(x, y) * (k || 1));
+function kepOnTable(x, y) { if (!SNW.Fi) return false; const [u, v] = SNW.Fi(x, y); return u > 0 && u < SNW.tw && v > 0 && v < SNW.th; }
+function kepSeatEl(seat) { const z = $('.zone[data-seat="' + seat + '"]'); return z && !z.hidden ? z.querySelector('.zh .avw') : null; }
+function kepSeatPt(seat) { const e = kepSeatEl(seat); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2, r.width] : null; }
+function kepRimAt(x, y) { const c = SNW.col.rim; if (!c || x < c.x || x > c.x + c.w) return -1; const i = Math.round((x - c.x) / c.w * (c.n - 1)); if (!c.ok[i]) return -1; return y > c.by[i] - c.h[i] - 14 && y < c.by[i] + 12 ? i : -1; }
+function kepTake(i) { const c = SNW.col.rim; let s = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j >= 0 && j < c.n && c.ok[j]) s += c.h[j]; } if (s < 14) return 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j >= 0 && j < c.n) c.h[j] *= .1 + .6 * (k / 12) * (k / 12); } return s; }
+function kepTip(t) { const now = Date.now(); if (now - KEP.lastTip < 3500) return; KEP.lastTip = now; let e = $('#kepTip'); if (!e) { e = document.createElement('div'); e.id = 'kepTip'; document.body.appendChild(e); } e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+function kepFly(a, b, k, seat, T) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); KEP.fl.push({ a, b, k, seat, t: 0, T: T || Math.max(.42, Math.min(.9, d / 1050)), H: Math.max(26, Math.min(170, d * .22)), ph: Math.random() * 12 }); kepSprites(); }
+function kepHit(seat, k, mine) { const e = kepSeatEl(seat), p = kepSeatPt(seat); if (!e || !p) return; const v = S.view;
+  KEP.hits.push({ seat, t: performance.now(), life: 4200, b: Array.from({ length: 6 }, () => ({ dx: snwR(-.42, .42), dy: snwR(-.4, .4), r: snwR(.16, .34) })) });
+  try { e.animate([{ transform: 'none' }, { transform: 'translate(-6px,2px) rotate(-9deg)' }, { transform: 'translate(5px,-1px) rotate(7deg)' }, { transform: 'translate(-3px,1px) rotate(-4deg)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)', composite: 'add' }); } catch (_) {}
+  snwClump(p[0], p[1], 0, -1.2, 14, 3);
+  const b = document.createElement('div'); b.className = 'kep-bub'; b.textContent = KEP_SAY[Math.floor(Math.random() * KEP_SAY.length)]; b.style.left = p[0] + 'px'; b.style.top = (p[1] - p[2] / 2 - 6) + 'px'; document.body.appendChild(b); setTimeout(() => b.remove(), 1900);
+  // v igri proti računalniškim soigralcem ti kdaj vrnejo (odloči tisti, ki je vrgel, in to sporoči vsem)
+  if (mine && v && v.players[seat] && v.players[seat].bot && Math.random() < .55) setTimeout(() => { if (!kepOn()) return; const a = kepSeatPt(seat), t = kepSeatPt(v.me.seat); if (!a || !t) return; kepFly([a[0], a[1]], [t[0], t[1]], 1, v.me.seat); kepSend({ s: seat, t: v.me.seat, k: 1 }); }, 900 + Math.random() * 1300); }
+function kepLand(f) { if (f.seat != null) return kepHit(f.seat, f.k, f.mine); if (kepOnTable(f.b[0], f.b[1])) { const [u, v] = SNW.Fi(f.b[0], f.b[1]); KEP.sp.push({ u, v, k: f.k, t: performance.now(), life: 1400, rot: Math.random() * 6 }); snwClump(f.b[0], f.b[1], 0, -1, 12, 2.6); } }
+function kepIn(p) { if (!kepOn() || !p || typeof p !== 'object') return; const v = S.view, s = p.s | 0; if (!v.players[s] || s === v.me.seat && p.t !== v.me.seat) return; const now = Date.now(); if (now - (KEP.rx[s] || 0) < 600) return; KEP.rx[s] = now;
+  const a = kepSeatPt(s); if (!a) return; const k = Math.max(.8, Math.min(1.3, +p.k || 1));
+  if (p.t != null) { const t = kepSeatPt(p.t | 0); if (t) kepFly([a[0], a[1]], [t[0], t[1]], k, p.t | 0); return; }
+  const u = Math.max(-.4, Math.min(1.4, +p.u)), w = Math.max(-.4, Math.min(1.4, +p.v)); if (!isFinite(u) || !isFinite(w)) return; kepFly([a[0], a[1]], SNW.F(u * SNW.tw, w * SNW.th), k, null); }
+function kepStep(dt) { const s = dt / 1000; for (let i = KEP.fl.length - 1; i >= 0; i--) { const f = KEP.fl[i]; f.t += s / f.T; if (f.t >= 1) { KEP.fl.splice(i, 1); kepLand(f); } } const now = performance.now(); KEP.sp = KEP.sp.filter((x) => now - x.t < x.life); KEP.hits = KEP.hits.filter((x) => now - x.t < x.life);
+  if (KEP.held && !kepOn()) { KEP.held = null; document.body.classList.remove('kep-hold'); } }
+function kepBall(c, x, y, r, ph) { const S2 = kepSprites(), im = S2[Math.floor(ph) % S2.length], d = r * 2 / .86; c.drawImage(im, x - d / 2, y - d / 2, d, d); }
+function kepDraw(c) { if (!KEP.fl.length && !KEP.sp.length && !KEP.hits.length && !KEP.held) return; const now = performance.now(); c.shadowBlur = 0;
+  for (const x of KEP.sp) { if (!SNW.F) break; const p = SNW.F(x.u, x.v), k = 1 - (now - x.t) / x.life, r = kepR(p[0], p[1], x.k) * 1.5; c.fillStyle = 'rgba(238,246,250,' + (Math.min(1, k * 2) * .9).toFixed(2) + ')'; for (let i = 0; i < 7; i++) { const a = x.rot + i * .9, d = r * (.25 + (i % 3) * .28); c.beginPath(); c.ellipse(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d * .5, r * .42, r * .22, 0, 0, 6.3); c.fill(); } }
+  for (const h of KEP.hits) { const p = kepSeatPt(h.seat); if (!p) continue; const k = Math.min(1, (1 - (now - h.t) / h.life) * 2.2); c.fillStyle = 'rgba(240,247,251,.95)'; for (const b of h.b) { c.beginPath(); c.arc(p[0] + b.dx * p[2], p[1] + b.dy * p[2] + (1 - k) * 5, b.r * p[2] * k, 0, 6.3); c.fill(); } }
+  for (const f of KEP.fl) { const t = f.t, x = f.a[0] + (f.b[0] - f.a[0]) * t, y = f.a[1] + (f.b[1] - f.a[1]) * t, z = 4 * f.H * t * (1 - t), r = kepR(x, y, f.k) * (1 + z / 520);
+    if (kepOnTable(x, y)) { c.fillStyle = 'rgba(0,0,0,' + Math.max(.06, .3 - z / 600).toFixed(2) + ')'; c.beginPath(); c.ellipse(x + 2, y + r * .5, r * (1 + z / 300), r * .4 * (1 + z / 300), 0, 0, 6.3); c.fill(); }
+    kepBall(c, x, y - z, r, f.ph + t * f.T * 16); }
+  if (KEP.held) { const h = KEP.held, r = kepR(h.x, h.y, h.k) * 1.12; if (kepOnTable(h.x, h.y + r)) { c.fillStyle = 'rgba(0,0,0,.24)'; c.beginPath(); c.ellipse(h.x + 2, h.y + r * 1.5, r, r * .38, 0, 0, 6.3); c.fill(); } kepBall(c, h.x, h.y, r, 0); } }
+document.addEventListener('pointerdown', (e) => { if (e.button || KEP.held || !kepOn()) return; const i = kepRimAt(e.clientX, e.clientY); if (i < 0) return; if (e.target.closest && e.target.closest('button, a, input, .card, .meld, .modal, .ov')) return;
+  if (kepMyTurn()) return kepTip('Na potezi si. Kepaš se lahko, ko čakaš na druge.'); if (Date.now() - KEP.lastThrow < 800) return; const s = kepTake(i); if (!s) return kepTip('Tu je premalo snega. Počakaj, da se nabere.');
+  e.preventDefault(); e.stopPropagation(); KEP.held = { x: e.clientX, y: e.clientY, k: Math.max(.85, Math.min(1.25, .8 + s / 110)) }; KEP.samp = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }]; document.body.classList.add('kep-hold'); kepSprites(); }, true);
+addEventListener('pointermove', (e) => { if (KEP.held) { KEP.held.x = e.clientX; KEP.held.y = e.clientY; KEP.samp.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); if (KEP.samp.length > 10) KEP.samp.shift(); } else if (SNW.on) document.body.classList.toggle('kep-can', kepOn() && !kepMyTurn() && kepRimAt(e.clientX, e.clientY) >= 0); }, { passive: true });
+function kepRelease(e) { const h = KEP.held; if (!h) return; KEP.held = null; document.body.classList.remove('kep-hold'); if (!kepOn()) return; const L = KEP.samp[KEP.samp.length - 1], s0 = KEP.samp.find((s) => L.t - s.t < 110) || L, dt = Math.max(.016, (L.t - s0.t) / 1000), live = e.timeStamp - L.t < 170 && s0 !== L, vx = live ? (L.x - s0.x) / dt : 0, vy = live ? (L.y - s0.y) / dt : 0, sp = Math.hypot(vx, vy), v = S.view, from = [h.x, h.y]; KEP.lastThrow = Date.now();
+  if (sp < 420) { if (kepOnTable(h.x, h.y)) { const f = { b: [h.x, h.y + kepR(h.x, h.y, h.k)], k: h.k, seat: null }; kepLand(f); } return; }
+  let best = null, ba = .4; for (const p of v.players) { if (p.seat === v.me.seat || p.left) continue; const q = kepSeatPt(p.seat); if (!q) continue; let a = Math.abs(Math.atan2(q[1] - h.y, q[0] - h.x) - Math.atan2(vy, vx)); if (a > Math.PI) a = 6.28318 - a; if (a < ba) { ba = a; best = p.seat; } }
+  if (best != null) { const q = kepSeatPt(best); KEP.fl.push({ a: from, b: [q[0], q[1]], k: h.k, seat: best, mine: true, t: 0, T: Math.max(.36, Math.min(.85, Math.hypot(q[0] - h.x, q[1] - h.y) / Math.max(700, sp * .9))), H: Math.max(26, Math.min(170, Math.hypot(q[0] - h.x, q[1] - h.y) * .22)), ph: 0 }); kepSend({ s: v.me.seat, t: best, k: h.k }); return; }
+  const d = Math.min(760, sp * .34), b = [h.x + vx / sp * d, h.y + vy / sp * d]; kepFly(from, b, h.k, null); if (SNW.Fi) { const [u, w] = SNW.Fi(b[0], b[1]); kepSend({ s: v.me.seat, t: null, u: u / SNW.tw, v: w / SNW.th, k: h.k }); } }
+addEventListener('pointerup', kepRelease, true); addEventListener('pointercancel', kepRelease, true);
+// v pogledu od zgoraj kepanja ni: enkrat na igro pokažemo namig s preklopom v 3D (največ trikrat na napravo)
+const KEP_HINT = 'romi-kep-hint';
+setInterval(() => { const want = SNW.on && document.body.dataset.screen === 'game' && !T3D() && !!S.view && S.view.status === 'playing' && !document.body.classList.contains('mob'); let e = $('#kepHint'); if (!want) { if (e) e.remove(); return; }
+  const rid = S.room && S.room.id; if (e || KEP.hint === rid) return; let n = 0; try { n = +localStorage.getItem(KEP_HINT) || 0; } catch (_) {} if (n >= 3) return; KEP.hint = rid; try { localStorage.setItem(KEP_HINT, String(n + 1)); } catch (_) {}
+  e = document.createElement('div'); e.id = 'kepHint'; e.innerHTML = '<span>Na 3D mizi se lahko kepaš s soigralci.</span><button type="button" class="kh-go">Preklopi v 3D</button><button type="button" class="kh-x" aria-label="Zapri">×</button>'; document.body.appendChild(e); { const ac = $('.game .acts'), r = ac && ac.getClientRects().length ? ac.getBoundingClientRect() : null; if (r) { e.style.right = Math.max(8, innerWidth - r.right) + 'px'; e.style.bottom = (innerHeight - r.top + 14) + 'px'; } }
+  e.querySelector('.kh-x').onclick = () => e.remove(); e.querySelector('.kh-go').onclick = () => { e.remove(); const b = $('.sz-3d [data-3d="1"]'); if (b) b.click(); else { S.t3d = true; apply3d(); } }; setTimeout(() => { if (e.isConnected) e.remove(); }, 14000); }, 1500);
+window.__kep = KEP; window.__kepIn = kepIn;
 
 /* ---------- v124: nastavitve se shranijo v profil (baza), ne samo v brskalnik ----------
    Brskalnik si nastavitve zapomni samo zase in jih lahko pobriše (zasebno okno, čiščenje, nameščena aplikacija ima svoj spomin).

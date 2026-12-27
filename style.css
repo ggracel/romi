@@ -2458,3 +2458,16 @@ body.hubon[data-screen="lobby"] #snwF{z-index:4}
 .rpl .bidc{margin-left:8px;display:inline-block;padding:1px 8px;border-radius:99px;font:700 11.5px var(--mono);color:#f3deaa;background:rgba(240,195,90,.12);border:1px solid rgba(240,195,90,.28);vertical-align:1px}
 .rpl .bidc.up{background:#f0c35a;color:#231a05;border-color:transparent}
 .rpl .bidc.all{color:#e9a59f;background:rgba(226,104,95,.1);border-color:rgba(226,104,95,.35)}
+
+/* v127: kepanje */
+body.kep-can{cursor:grab}body.kep-hold,body.kep-hold *{cursor:grabbing!important}
+.kep-bub{position:fixed;z-index:41;transform:translate(-50%,-100%);background:#f3efe9;color:#141112;font:700 12.5px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:12px;white-space:nowrap;pointer-events:none;animation:kepBub 1.9s both}
+@keyframes kepBub{0%{opacity:0;transform:translate(-50%,-80%) scale(.7)}12%{opacity:1;transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-125%)}}
+#kepTip{position:fixed;left:50%;top:84px;z-index:41;transform:translate(-50%,-8px);background:rgba(20,17,18,.92);border:1px solid rgba(70,190,197,.4);color:#d9f1f3;font:600 13px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:12px;pointer-events:none;opacity:0}
+#kepTip.on{animation:kepTip 3.2s both}
+@keyframes kepTip{0%{opacity:0;transform:translate(-50%,-8px)}8%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-4px)}}
+#kepHint{position:fixed;right:24px;bottom:240px;z-index:39;display:flex;align-items:center;gap:10px;background:rgba(20,17,18,.92);border:1px solid rgba(70,190,197,.35);color:#d6cec8;font:500 13px Inter,system-ui,sans-serif;padding:7px 8px 7px 14px;border-radius:14px;animation:kepIn .4s cubic-bezier(.2,.9,.3,1) both}
+#kepHint .kh-go{background:var(--teal,#46BEC5);color:#062022;border:0;border-radius:9px;padding:6px 11px;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+#kepHint .kh-x{background:none;border:0;color:#9a918b;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px}
+@keyframes kepIn{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.kep-bub,#kepTip.on,#kepHint{animation-duration:.01s}}
