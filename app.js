@@ -169,6 +169,13 @@ async function rrpc(fn, rid, args) {
   if (MOCK) { if (fn === 'romi_bid_info') return (await api({ room_id: rid, action: 'stake_info' })).info; if (fn === 'romi_set_base') { const r = await api({ room_id: rid, action: 'set_stake', stake: args.p_stake }); return { stake: r.room.stake, info: r.info }; }
     if (fn === 'romi_bid') { const r = await api({ room_id: rid, action: 'bid', to: args.p_to }); return { bids: r.room.bids || {}, info: r.info }; } return { mode: 'mock' }; }
   const { data, error } = await sb.rpc(fn, { p_room: rid, ...(args || {}) }); if (error) throw new Error(error.message || 'Napaka'); return data; }
+/* v128: merjenje odzivnosti. Zadnjih 300 klicev strežnika (kaj, koliko ms) in zastoji risanja nad 250 ms ostanejo v spominu brskalnika
+   in se priložijo poročilu v Predlogi in napake. Nikamor se ne pošiljajo sami. */
+const NETLOG = [], JANK = []; { const raw = api; api = async (body) => { const t = performance.now(); let ok = 1; try { return await raw(body); } catch (e) { ok = 0; throw e; } finally { NETLOG.push([(body && body.action) || '?', Math.round(performance.now() - t), ok, Date.now()]); if (NETLOG.length > 300) NETLOG.shift(); } }; }
+{ let p = performance.now(); const f = (t) => { const d = t - p; p = t; if (d > 250 && document.visibilityState === 'visible' && document.body.dataset.screen === 'game') { JANK.push([Math.round(d), Date.now()]); if (JANK.length > 60) JANK.shift(); } requestAnimationFrame(f); }; requestAnimationFrame(f); document.addEventListener('visibilitychange', () => { p = performance.now(); }); }
+function netSum() { const now = Date.now(), L = NETLOG.filter((x) => now - x[3] < 30 * 60000), ms = L.map((x) => x[1]).sort((a, b) => a - b), q = (k) => (ms.length ? ms[Math.min(ms.length - 1, Math.floor(ms.length * k))] : null), J = JANK.filter((x) => now - x[1] < 30 * 60000);
+  return { n: L.length, p50: q(.5), p95: q(.95), max: q(1), err: L.filter((x) => !x[2]).length, slow: L.filter((x) => x[1] > 800).slice(-10).map((x) => [x[0], x[1], Math.round((now - x[3]) / 1000)]), stalls: J.length, stallMax: J.length ? Math.max(...J.map((x) => x[0])) : 0, lastStalls: J.slice(-6).map((x) => [x[0], Math.round((now - x[1]) / 1000)]) }; }
+window.__net = netSum;
 async function call(body, { quiet } = {}) {
   if (S.busy && !quiet) return null; if (quiet && S.pending) return null; S.busy = !quiet; if (!quiet) document.body.classList.add('wait');
   const my = ++S.seq;
@@ -1683,7 +1690,7 @@ function fbCtx() { const v = S.view || {}; const sc = document.body.dataset.scre
   const ua = navigator.userAgent; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /Firefox\//.test(ua) ? 'Firefox' : 'brskalnik';
   const os = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'drugo';
   return { screen: sc, room: S.room ? S.room.name : null, round: sc === 'game' ? v.round || null : null, phase: sc === 'game' ? v.phase || null : null, campaign: v.campaign || null, ver: ver ? 'v' + ver[1] : null, device: br + ' na ' + os, size: innerWidth + 'x' + innerHeight, mob: document.body.classList.contains('mob'),
-    log: sc === 'game' && v.log ? v.log.slice(-12).map((x) => x.m) : null }; }
+    log: sc === 'game' && v.log ? v.log.slice(-12).map((x) => x.m) : null, net: netSum() }; }
 function fbCtxChips(c) { const L = { lobby: 'Sobe', hist: 'Zgodovina', camp: 'Kampanja', create: 'Soba', game: 'Igra', resume: 'Shranjene igre' };
   return [L[c.screen] || c.screen, c.room, c.round ? 'Runda ' + c.round : null, c.device, c.ver, c.log ? 'zadnjih ' + c.log.length + ' potez' : null].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join(''); }
 function fbShotShow() { const s = $('#fbShot'); s.querySelectorAll('img').forEach((i) => i.remove()); const w = s.querySelector('.fb-wait');
@@ -2051,7 +2058,6 @@ window.__snw = SNW;
    Soigralci met vidijo prek sporočila po kanalu sobe (broadcast), v bazo se nič ne piše. Sedeži so pri vsakem na drugem mestu zaslona,
    zato se pošlje samo kdo je vrgel in koga je zadel (ali kam na mizo je padla, v deležih ravnine mize). */
 const KEP = { fl: [], sp: [], hits: [], held: null, samp: [], lastThrow: 0, lastTip: 0, rx: {}, spr: null, hint: 0 };
-const KEP_SAY = ['Ej!', 'Čakaj ti...', 'Dobiš nazaj.', 'Resno?', 'Mrzlo je!', 'Okej, vojna.', 'Au.', 'To boš plačal.'];
 const kepOn = () => SNW.on && document.body.dataset.screen === 'game' && T3D() && !!S.view && S.view.status === 'playing' && !!SNW.F && !!SNW.col.rim;
 const kepMyTurn = () => { const v = S.view; return !!v && v.turn === v.me.seat && v.phase !== 'roundEnd'; };
 // kepa je gosto modelirana krogla z neravno površino, enkrat izrisana v 12 zasukih (WebGL), potem jo rišemo kot sliko
@@ -2087,7 +2093,6 @@ function kepHit(seat, k, mine) { const e = kepSeatEl(seat), p = kepSeatPt(seat);
   KEP.hits.push({ seat, t: performance.now(), life: 4200, b: Array.from({ length: 6 }, () => ({ dx: snwR(-.42, .42), dy: snwR(-.4, .4), r: snwR(.16, .34) })) });
   try { e.animate([{ transform: 'none' }, { transform: 'translate(-6px,2px) rotate(-9deg)' }, { transform: 'translate(5px,-1px) rotate(7deg)' }, { transform: 'translate(-3px,1px) rotate(-4deg)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,.7,.3,1)', composite: 'add' }); } catch (_) {}
   snwClump(p[0], p[1], 0, -1.2, 14, 3);
-  const b = document.createElement('div'); b.className = 'kep-bub'; b.textContent = KEP_SAY[Math.floor(Math.random() * KEP_SAY.length)]; b.style.left = p[0] + 'px'; b.style.top = (p[1] - p[2] / 2 - 6) + 'px'; document.body.appendChild(b); setTimeout(() => b.remove(), 1900);
   // v igri proti računalniškim soigralcem ti kdaj vrnejo (odloči tisti, ki je vrgel, in to sporoči vsem)
   if (mine && v && v.players[seat] && v.players[seat].bot && Math.random() < .55) setTimeout(() => { if (!kepOn()) return; const a = kepSeatPt(seat), t = kepSeatPt(v.me.seat); if (!a || !t) return; kepFly([a[0], a[1]], [t[0], t[1]], 1, v.me.seat); kepSend({ s: seat, t: v.me.seat, k: 1 }); }, 900 + Math.random() * 1300); }
 function kepLand(f) { if (f.seat != null) return kepHit(f.seat, f.k, f.mine); if (kepOnTable(f.b[0], f.b[1])) { const [u, v] = SNW.Fi(f.b[0], f.b[1]); KEP.sp.push({ u, v, k: f.k, t: performance.now(), life: 1400, rot: Math.random() * 6 }); snwClump(f.b[0], f.b[1], 0, -1, 12, 2.6); } }
