@@ -17,8 +17,12 @@ async function loadGame(roomId) {
   const { data } = await admin.from("romi_games").select("state").eq("room_id", roomId).single();
   return data?.state ?? null;
 }
+// zapis potez ne potuje več v stanju igre (to je z vsako potezo raslo in se bralo pri vsakem klicu), ampak se dodaja v svojo tabelo
 async function saveGame(roomId, g) {
-  await admin.from("romi_games").upsert({ room_id: roomId, state: g, updated_at: new Date().toISOString() });
+  const rec = g.rec && g.rec.length ? g.rec : null; if (rec) g.rec = [];
+  const ops = [admin.from("romi_games").upsert({ room_id: roomId, state: g, updated_at: new Date().toISOString() })];
+  if (rec) ops.push(admin.rpc("romi_rec_add", { p_room: roomId, p_moves: rec }).then((x) => { if (x.error) console.error("rec", x.error); }));
+  await Promise.all(ops);
 }
 async function room(roomId) {
   const { data } = await admin.from("romi_rooms").select("*").eq("id", roomId).single();
@@ -105,9 +109,11 @@ async function saveHistory(roomId, roomName, g) {
   const { error } = await admin.from("romi_history").upsert({ room_id: roomId, name: roomName, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, is_natural: !!g.finishedNaturally || !!g.daily, players, rounds: g.rounds || [], outs: g.outs && g.outs.length === (g.rounds || []).length ? g.outs : null, dur_s: Math.round(E.playMs(g, Date.now()) / 1000), user_ids: ids }, { onConflict: "room_id" });
   if (error) console.error("history", error);
   // zapis potez za analizo igranja (tabela romi_replays, bere jo samo strežnik)
-  if (g.rec && g.rec.length) {
-    const { error: e2 } = await admin.from("romi_replays").upsert({ room_id: roomId, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name.replace(" (avtomatsko)", ""), bot: !!p.bot && !p.left, lvl: p.lvl || null, score: p.score })), rounds: g.rounds || [], outs: g.outs || [], moves: g.rec }, { onConflict: "room_id" });
-    if (e2) console.error("replay", e2); else g.rec = [];
+  const { data: rr } = await admin.from("romi_rec").select("moves").eq("room_id", roomId).maybeSingle();
+  const moves = [...((rr && Array.isArray(rr.moves)) ? rr.moves : []), ...(g.rec || [])];
+  if (moves.length) {
+    const { error: e2 } = await admin.from("romi_replays").upsert({ room_id: roomId, kind: g.daily ? "daily" : g.campaign ? "campaign" : "room", goal: g.goal, winner: g.winner ?? null, players: g.players.map((p) => ({ seat: p.seat, id: p.id, name: p.name.replace(" (avtomatsko)", ""), bot: !!p.bot && !p.left, lvl: p.lvl || null, score: p.score })), rounds: g.rounds || [], outs: g.outs || [], moves }, { onConflict: "room_id" });
+    if (e2) console.error("replay", e2); else { g.rec = []; await admin.from("romi_rec").delete().eq("room_id", roomId); }
   }
 }
 function ue(m) { const e = new Error(m); e.user = true; return e; }
