@@ -185,6 +185,8 @@ export const CAMPAIGN = {
     // razcep: obe vasi se odpreta po Graclu (after: 6) in se igrata v poljubnem vrstnem redu
     { n: 7, label: '7A', after: 6, place: 'Višnja Gora', venue: 'Zlati polž', from: 61, to: 70 },
     { n: 8, label: '7B', after: 6, place: 'Bič', venue: "Gostilna pr' Mimi", from: 71, to: 80 },
+    // Polica nadaljuje pot proti Ljubljani: odpre se po Polžarju (after: 7)
+    { n: 9, label: '8A', after: 7, place: 'Polica', venue: 'Pri studencu sv. Lucije', from: 81, to: 90 },
   ],
   // naslednja postaja, ki še nima miz (na zemljevidu piše Kmalu)
   soon: null,
@@ -269,12 +271,22 @@ export const CAMPAIGN = {
     { n: 78, ch: 8, title: 'Martinovanje', bots: [['Vinogradnik Polde', 6], ['Kletar Vinko', 6]], goal: 150, coins: 135 },
     { n: 79, ch: 8, title: 'Polna gostilna', bots: [['Peter', 6], ['Konjar Jani', 6], ['Folklornica Ana', 6]], goal: 150, coins: 140 },
     { n: 80, ch: 8, title: 'Šefica: Mimi', bots: [['Mimi', 6], ['Vinko', 6]], goal: 200, coins: 450, boss: 'šefica', unlock: ['felt_klet', 'back_bic'] },
+    { n: 81, ch: 9, title: 'Prihod na Polico', bots: [['Terasar Lojze', 6], ['Žabar Tinče', 6]], goal: 150, coins: 110 },
+    { n: 82, ch: 9, title: 'Stara šola', bots: [['Učitelj Henrik', 6]], goal: 150, coins: 115 },
+    { n: 83, ch: 9, title: 'Žabja vas', bots: [['Tinče', 6], ['Mlinarica Rezka', 6]], goal: 150, coins: 120 },
+    { n: 84, ch: 9, title: 'Pohodnik s Kuclja', bots: [['Pohodnik Aljaž', 6]], goal: 150, coins: 125 },
+    { n: 85, ch: 9, title: 'Na terasah', bots: [['Lojze', 6], ['Sadjarka Marta', 6]], goal: 150, coins: 130 },
+    { n: 86, ch: 9, title: 'Harmonikar iz Clevelanda', bots: [['Harmonikar Lojz', 6], ['Henrik', 6]], goal: 150, coins: 135 },
+    { n: 87, ch: 9, title: 'Romarka iz Dol', bots: [['Romarka Lucija', 6]], goal: 150, coins: 140 },
+    { n: 88, ch: 9, title: 'Večer na Hribu', bots: [['Lucija', 6], ['Aljaž', 6]], goal: 150, coins: 145 },
+    { n: 89, ch: 9, title: 'Polna miza pri studencu', bots: [['Marta', 6], ['Rezka', 6], ['Lojz', 6]], goal: 150, coins: 150 },
+    { n: 90, ch: 9, title: 'Šef: Jakob s Hriba', bots: [['Jakob s Hriba', 6], ['Lucija', 6]], goal: 200, coins: 500, boss: 'šef', unlock: ['felt_studenec', 'back_polica'] },
   ],
 };
 // težavnost raste čez kampanjo: 1. poglavje stopnji 1-2 (šef 3), 2. poglavje 2-3, 3. poglavje 3-4, 4. poglavje 4
-const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4], 5: [4, 5], 6: [4, 5], 7: [5, 6], 8: [5, 6] };
+const CH_LVL = { 1: [1, 2], 2: [2, 3], 3: [3, 4], 4: [4, 4], 5: [4, 5], 6: [4, 5], 7: [5, 6], 8: [5, 6], 9: [6, 6] };
 // od 5. poglavja naprej igra tudi stopnja 5; nova poglavja (6, 7, ...) samodejno dobijo razpon zadnjega
-for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 8)]; const top = l.boss ? Math.min(l.ch >= 7 ? 6 : l.ch >= 5 ? 5 : 4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
+for (const l of CAMPAIGN.levels) { const [lo, hi] = CH_LVL[Math.min(l.ch, 9)]; const top = l.boss ? Math.min(l.ch >= 7 ? 6 : l.ch >= 5 ? 5 : 4, hi + 1) : hi; l.bots = l.bots.map(([n, v]) => [n, Math.max(lo, Math.min(top, v))]); }
 export const BOT_LEVELS = { 1: 'začetnik', 2: 'rekreativec', 3: 'gostilniški mojster', 4: 'profesionalec', 5: 'legenda', 6: 'velemojster' };
 // vrstni red kampanje: prva miza vasi se odpre, ko pade šef vasi pred njo (after), ostale po vrsti
 const chByN = (n) => CAMPAIGN.chapters.find((c) => c.n === n);

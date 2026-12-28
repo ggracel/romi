@@ -2472,3 +2472,22 @@ body.kep-can{cursor:grab}body.kep-hold,body.kep-hold *{cursor:grabbing!important
 @keyframes kepIn{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){.kep-bub,#kepTip.on,#kepHint{animation-duration:.01s}}
 
+
+/* v131: Polica - Romarski hrbet in miza Studenec */
+body.back-polica .card.back:not(.pvc),.card.back.v-polica{background:#0d1b3a url(backs/polica.webp) center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 18px rgba(0,0,0,.5);overflow:hidden}
+body.back-polica .card.back:not(.pvc)::before,.card.back.v-polica::before,body.back-polica .card.back:not(.pvc)::after,.card.back.v-polica::after{inset:0;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border:0;border-radius:inherit;box-shadow:none;background:none;content:"";position:absolute;pointer-events:none}
+body.back-polica .card.back:not(.pvc) .q,.card.back.v-polica .q{display:none}
+body.back-polica .card.back:not(.pvc)::before,.card.back.v-polica::before{background:linear-gradient(105deg,transparent 40%,rgba(225,235,255,.24) 50%,transparent 60%) 0 0/260% 100%;animation:grSweep 8s ease-in-out infinite}
+body.back-polica .card.back:not(.pvc)::after,.card.back.v-polica::after{right:auto;bottom:auto;height:auto;aspect-ratio:1;border-radius:50%;left:23.5%;top:31.2%;width:53%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(255,226,150,.85) 84%,transparent 96%);-webkit-mask:radial-gradient(circle closest-side,transparent 93%,#000 95.5%,#000 99%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 93%,#000 95.5%,#000 99%,transparent 100%);animation:kepSpin 7s linear infinite}
+@keyframes kepSpin{to{transform:rotate(360deg)}}
+body.t-studenec[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#0c1b26,#04080c 75%)}
+body.t-studenec:not(.mob) .game .table{background:none;box-shadow:none;border:0}
+body.t-studenec:not(.mob) .game .table::before{inset:-4.5% -2.6%;border:0;border-radius:6.5%/10.8%;background:url(backs/stol-studenec.jpg?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 26px 34px rgba(0,0,0,.6))}
+body.t-studenec:not(.mob) .game .table>.wl-c{position:absolute!important;left:-2.6%;top:-4.5%;width:105.2%;height:109%;border-radius:6.5%/10.8%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s}
+body.t-studenec:not(.mob) .game .table>.wl-c.rdy{opacity:1}
+body.t-studenec:not(.mob):not(.t3d) .game .table{padding:50px 84px 44px}
+body.t-studenec:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
+body.t-studenec:not(.mob):not(.t3d) .game .table>.wl-c{left:-4px;top:-2%;width:calc(100% + 8px);height:104%}
+body.t-studenec.mob[data-screen=game] #bg{background:radial-gradient(90% 75% at 50% 42%,#0f2a3a 0,#0a1c28 55%,#05101a 100%)}
+.felt-pv.f-studenec{background:#06121c url(backs/stol-studenec.jpg?v=1) center/cover no-repeat;border-color:transparent}
+@media (prefers-reduced-motion:reduce){body.back-polica .card.back:not(.pvc)::before,.card.back.v-polica::before,body.back-polica .card.back:not(.pvc)::after,.card.back.v-polica::after{animation:none}}

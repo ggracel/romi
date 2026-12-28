@@ -1,5 +1,5 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
-import * as E from './engine.js?v=42';
+import * as E from './engine.js?v=43';
 import * as LV from './live.js?v=2';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
@@ -244,6 +244,7 @@ let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(
    Videno se shrani na račun (user_metadata), zato se ne ponovi na drugi napravi. Pravil igre tu nikoli ne omenjamo. */
 const NEWS = { id: '2026-12-g', from: '2026-12-12', chipDays: 7, dotDays: 30, items: [], slides: [
   { id: 'gtbl', desk: 1, a: 'pod', k: 'Novo', t: 'Prva miza, ki se odziva na igro', d: 'Graclova miza zdaj rahlo sveti glede na to, kaj se dogaja: kdo je na potezi, kdo je tik pred koncem, kdaj kdo položi karte. Vidi jo samo tisti, ki jo ima izbrano. Takih miz bo še več.', c: 'rgba(70,190,197,.30)' },
+  { id: 'polica', a: 'pod', k: 'Kampanja', t: 'Nova vas: Polica', d: 'Pot proti Ljubljani se nadaljuje. Polica se odpre, ko premagaš Polžarja v Višnji Gori. Šef Jakob s Hriba čuva mizo Studenec, na kateri voda valovi ob vsaki potezi.', c: 'rgba(70,150,200,.30)' },
   { id: 'kepa', desk: 1, a: 'pod', k: 'Zima', t: 'Kepanje za mizo', d: 'Na 3D mizi primi sneg z zadnjega roba, zamahni proti soigralcu in spusti. Meče se, ko nisi na potezi. Izklopiš ga v nastavitvah pri Snegu.', c: 'rgba(234,244,246,.30)' },
   { id: 'bids', a: 'pod', k: 'Kasa', t: 'Stave že v čakalnici', d: 'Krog stav po začetku igre je ukinjen. Admin določi osnovo, potem lahko vsak v čakalnici svoj vložek dvigne ali izenači, dokler se igra ne začne. Kdor ima manj cekinov od osnove, igra za toliko, kot ima.', c: 'rgba(240,195,90,.30)' },
   { id: 'prof', a: 'set', k: 'Nastavitve', t: 'Nastavitve gredo s tabo', d: 'Zvok, glasnost, pogled na mizo, razvrščanje in velikost kart se zdaj shranijo v tvoj profil. Ko se prijaviš drugje ali ti brskalnik pobriše spomin, so nastavitve spet tam.', c: 'rgba(70,190,197,.30)' },
@@ -1144,7 +1145,7 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
     finally { S.busy = false; document.body.classList.remove('wait'); NETLOG.push(['draw_fast', Math.round(performance.now() - t0), okf, Date.now()]); if (NETLOG.length > 300) NETLOG.shift(); } }
   if (!r) r = await call({ action: 'draw', from }); if (!r) return;
   await anim;
-  $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); } } }); }
+  $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); wlGlow(); } } }); }
 /* mešanje kupa: hrbti kart se razdelijo na dva kupčka in se prepletejo nazaj */
 function shuffleFx(delay = 0) { const st = $('#pDeck .stack'); if (!st) return Promise.resolve(); const r = rectOf(st); if (RMOT) return new Promise((ok) => setTimeout(ok, delay + 300));
   return new Promise((ok) => setTimeout(() => { const box = document.createElement('div'); box.className = 'shuf-fx'; box.style.cssText = `position:fixed;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;z-index:80;pointer-events:none`;
@@ -1336,6 +1337,7 @@ const SHOP = [
   { id: 'back_gracel', kind: 'back', name: 'Graclov hrbet', price: 0, locked: 'Premagaj šefa Gracla s 3 zvezdicami (Ivančna Gorica)' },
   { id: 'back_polz', kind: 'back', name: 'Hrbet Polž', price: 0, locked: 'Premagaj šefa Polžarja (Višnja Gora)' },
   { id: 'back_bic', kind: 'back', name: 'Hrbet Bič', price: 0, locked: 'Premagaj šefico Mimi (Bič)' },
+  { id: 'back_polica', kind: 'back', name: 'Romarski hrbet', price: 0, locked: 'Premagaj šefa Jakoba s Hriba (Polica)' },
   { id: 'face_classic', kind: 'face', name: 'Klasične karte', price: 0 }, { id: 'face_big', kind: 'face', name: 'Velike številke', price: 500, note: 'Velike številke, lažje za branje.' },
   { id: 'felt_classic', kind: 'felt', name: 'Klasična miza', price: 0 }, { id: 'felt_zelena', kind: 'felt', name: 'Zelena čoha', price: 250 },
   { id: 'felt_modra', kind: 'felt', name: 'Polnočno modra', price: 250 }, { id: 'felt_bordo', kind: 'felt', name: 'Bordo', price: 250 },
@@ -1345,6 +1347,7 @@ const SHOP = [
   { id: 'felt_gracel', kind: 'felt', name: 'Graclova miza', price: 0, locked: 'Premagaj šefa Gracla (Ivančna Gorica)' },
   { id: 'felt_polz', kind: 'felt', name: 'Višnjanski trg', price: 0, locked: 'Premagaj šefa Polžarja (Višnja Gora)' },
   { id: 'felt_klet', kind: 'felt', name: 'Martinova klet', price: 0, locked: 'Premagaj šefico Mimi (Bič)' },
+  { id: 'felt_studenec', kind: 'felt', name: 'Studenec', price: 0, locked: 'Premagaj šefa Jakoba s Hriba (Polica)' },
   { id: 'frame_classic', kind: 'frame', name: 'Brez okvirja', price: 0 }, { id: 'frame_neon', kind: 'frame', name: 'Neon', price: 250 }, { id: 'frame_gold', kind: 'frame', name: 'Zlat', price: 300 },
   { id: 'frame_wood', kind: 'frame', name: 'Lesen', price: 0, locked: 'Premagaj šefico Darinko (Marinča vas)' },
   { id: 'frame_ruleta', kind: 'frame', name: 'Ruleta', price: 800 }, { id: 'frame_fire', kind: 'frame', name: 'Ogenj', price: 900 }, { id: 'frame_volt', kind: 'frame', name: 'Elektrika', price: 1000 },
@@ -1354,7 +1357,7 @@ const SHOP = [
   { id: 'snd_classic', kind: 'snd', name: 'Brez zvoka', price: 0 }, { id: 'snd_karta', kind: 'snd', name: 'Karta', price: 150 }, { id: 'snd_pop', kind: 'snd', name: 'Pop', price: 200 }, { id: 'snd_svist', kind: 'snd', name: 'Švist', price: 300 }, { id: 'snd_prdec', kind: 'snd', name: 'Prdec', price: 400 }, { id: 'snd_surprise', kind: 'snd', name: 'Surprise!', price: 400 },
 ];
 const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko se odpreš (klikni sličico za predogled)', snd: 'Zvok, ko se odpreš (slišijo ga vsi za mizo, klikni sličico za poslušanje)' };
-const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel', 'polz', 'klet'];
+const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel', 'polz', 'klet', 'studenec'];
 const DAILY_REW = [10, 15, 20, 25, 30, 40, 80];
 /* okvir imena: obroč okrog krogca (frame = neon, gold, wood, ruleta, fire, volt, wave, opal, aurora, sunset) */
 const FRAMES = ['neon', 'gold', 'wood', 'ruleta', 'fire', 'volt', 'wave', 'opal', 'aurora', 'sunset'];
@@ -1540,7 +1543,7 @@ async function renderToday() {
   $$('#today [data-task]').forEach((x) => (x.onclick = async () => { x.disabled = true; const r = await call({ action: 'claim_task', key: x.dataset.task }, { quiet: true }); if (!r) { x.disabled = false; return toast('Ni uspelo, poskusi znova', 'bad'); } coinFly(rectOf(x), $('#coinChip'), r.claim.bonus ? 8 : 4, () => setCoins(r.wallet.coins, true)); toast(r.claim.bonus ? '+15 in bonus +' + r.claim.bonus + '! Vse naloge opravljene.' : '+15 cekinov, naloga opravljena', 'ok'); loadWallet(); }));
 }
 /* ================= kampanja ================= */
-const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med', felt_gracel: 'Graclova miza', back_gracel: 'Graclov hrbet', felt_polz: 'miza Višnjanski trg', back_polz: 'hrbet Polž', felt_klet: 'miza Martinova klet', back_bic: 'hrbet Bič' };
+const BOSS_BACK = { back_markec: 'Markčev hrbet', back_jozi: 'Jožin hrbet', back_darinka: 'Darinkin hrbet', back_krka: 'hrbet Krka', frame_wood: 'okvir Lesen', frame_wave: 'okvir Val', back_pivo: 'hrbet Pivo', back_lisjak: 'hrbet Lisjak', back_jama: 'hrbet Jama', back_med: 'hrbet Med', felt_gracel: 'Graclova miza', back_gracel: 'Graclov hrbet', felt_polz: 'miza Višnjanski trg', back_polz: 'hrbet Polž', felt_klet: 'miza Martinova klet', back_bic: 'hrbet Bič', felt_studenec: 'miza Studenec', back_polica: 'Romarski hrbet' };
 // nagrade kampanje, ki niso zapisane pri nivoju: hrbet šefa Muljave in hrbti za vse zvezdice v vasi (enako na strežniku)
 const CAMP_REW = { boss: { 50: 'back_pivo', 60: 'felt_gracel' }, boss3: { 60: 'back_gracel' }, perfect: { 2: 'back_lisjak', 4: 'back_jama', 5: 'back_med' } };
 const unlList = (u) => [].concat(u || []); const unlText = (u) => unlList(u).map((x) => BOSS_BACK[x] || 'novo nagrado').join(' in ');
@@ -1572,7 +1575,7 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=11' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=12' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();
@@ -1975,7 +1978,7 @@ const SNW_FORCE = /[?&]snow=1/.test(location.search), SNW_RM = matchMedia('(pref
 const snwSeason = () => { if (SNW_FORCE) return true; const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 10); };
 const SNW = { on: false, fl: [], p: [], col: {}, t: 0, wind: 0, gust: 0, m: { x: -9999, y: -9999, vx: 0, vy: 0, on: false }, last: 0, lastCol: 0, hot: 0, W: 0, H: 0, D: 1, raf: 0 };
 // zgornji obris miz, ki so slika: delež višine slike na 61 enakomernih točkah po širini (izmerjeno iz datotek)
-const SNW_PROF = {"polz":[0.4657,0.344,0.2837,0.2376,0.1998,0.1643,0.1407,0.1217,0.1028,0.0887,0.078,0.0674,0.0556,0.0473,0.039,0.0343,0.0296,0.0248,0.0201,0.0154,0.013,0.0106,0.0083,0.0059,0.0035,0.0024,0.0012,0.0024,0.0024,0.0035,0.0035,0.0047,0.0047,0.0047,0.0059,0.0059,0.0071,0.0071,0.0083,0.0083,0.0118,0.0154,0.0189,0.0236,0.0284,0.0331,0.0402,0.0473,0.0567,0.0674,0.0792,0.0946,0.1099,0.1312,0.1525,0.1773,0.2069,0.2423,0.2896,0.3605,0.4693],"klet":[0.4776,0.355,0.283,0.2429,0.204,0.1722,0.1474,0.1274,0.1085,0.0943,0.0825,0.0696,0.0578,0.0472,0.0401,0.0354,0.0318,0.0271,0.0236,0.02,0.0165,0.0153,0.013,0.0118,0.0094,0.0083,0.0071,0.0047,0.0035,0.0024,0.0024,0.0035,0.0047,0.0059,0.0071,0.0094,0.0106,0.0118,0.013,0.0142,0.0165,0.0189,0.0224,0.0271,0.0307,0.0342,0.0389,0.046,0.0542,0.0684,0.0814,0.0955,0.1108,0.1297,0.1509,0.1757,0.2052,0.2406,0.2854,0.3809,0.4929],"gracel":[1.0,1.0,0.1906,0.1495,0.1199,0.0993,0.0845,0.0753,0.0685,0.0662,0.0651,0.0662,0.0651,0.0651,0.0662,0.0662,0.0662,0.0662,0.0662,0.0662,0.0662,0.0651,0.0662,0.0651,0.0651,0.0662,0.0662,0.0651,0.0662,0.0651,0.0651,0.0651,0.0662,0.0662,0.0662,0.0651,0.0651,0.0662,0.0651,0.0651,0.0662,0.0662,0.0651,0.0662,0.0651,0.0662,0.0651,0.0662,0.0651,0.0662,0.0651,0.0651,0.0674,0.0753,0.0845,0.1005,0.1221,0.1495,0.1941,1.0,1.0]};
+const SNW_PROF = {"studenec":[0.108,0.0358,0.0137,0.0029,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0029,0.0137,0.0358,0.108],"polz":[0.4657,0.344,0.2837,0.2376,0.1998,0.1643,0.1407,0.1217,0.1028,0.0887,0.078,0.0674,0.0556,0.0473,0.039,0.0343,0.0296,0.0248,0.0201,0.0154,0.013,0.0106,0.0083,0.0059,0.0035,0.0024,0.0012,0.0024,0.0024,0.0035,0.0035,0.0047,0.0047,0.0047,0.0059,0.0059,0.0071,0.0071,0.0083,0.0083,0.0118,0.0154,0.0189,0.0236,0.0284,0.0331,0.0402,0.0473,0.0567,0.0674,0.0792,0.0946,0.1099,0.1312,0.1525,0.1773,0.2069,0.2423,0.2896,0.3605,0.4693],"klet":[0.4776,0.355,0.283,0.2429,0.204,0.1722,0.1474,0.1274,0.1085,0.0943,0.0825,0.0696,0.0578,0.0472,0.0401,0.0354,0.0318,0.0271,0.0236,0.02,0.0165,0.0153,0.013,0.0118,0.0094,0.0083,0.0071,0.0047,0.0035,0.0024,0.0024,0.0035,0.0047,0.0059,0.0071,0.0094,0.0106,0.0118,0.013,0.0142,0.0165,0.0189,0.0224,0.0271,0.0307,0.0342,0.0389,0.046,0.0542,0.0684,0.0814,0.0955,0.1108,0.1297,0.1509,0.1757,0.2052,0.2406,0.2854,0.3809,0.4929],"gracel":[1.0,1.0,0.1906,0.1495,0.1199,0.0993,0.0845,0.0753,0.0685,0.0662,0.0651,0.0662,0.0651,0.0651,0.0662,0.0662,0.0662,0.0662,0.0662,0.0662,0.0662,0.0651,0.0662,0.0651,0.0651,0.0662,0.0662,0.0651,0.0662,0.0651,0.0651,0.0651,0.0662,0.0662,0.0662,0.0651,0.0651,0.0662,0.0651,0.0651,0.0662,0.0662,0.0651,0.0662,0.0651,0.0662,0.0651,0.0662,0.0651,0.0662,0.0651,0.0651,0.0674,0.0753,0.0845,0.1005,0.1221,0.1495,0.1941,1.0,1.0]};
 const snwHub = () => document.body.dataset.screen === 'lobby' && document.body.classList.contains('hubon') && !!(HUB.f && HUB.ready);
 const snwWant = () => S.snow && snwSeason() && !SNW_RM && !document.body.classList.contains('mob') && (document.body.dataset.screen === 'game' || snwHub());
 const snwR = (a, b) => a + Math.random() * (b - a);
@@ -2137,6 +2140,57 @@ setInterval(() => { const want = SNW.on && document.body.dataset.screen === 'gam
   e = document.createElement('div'); e.id = 'kepHint'; e.innerHTML = '<span>Na 3D mizi se lahko kepaš s soigralci.</span><button type="button" class="kh-go">Preklopi v 3D</button><button type="button" class="kh-x" aria-label="Zapri">×</button>'; document.body.appendChild(e); { const ac = $('.game .acts'), r = ac && ac.getClientRects().length ? ac.getBoundingClientRect() : null; if (r) { e.style.right = Math.max(8, innerWidth - r.right) + 'px'; e.style.bottom = (innerHeight - r.top + 14) + 'px'; } }
   e.querySelector('.kh-x').onclick = () => e.remove(); e.querySelector('.kh-go').onclick = () => { e.remove(); const b = $('.sz-3d [data-3d="1"]'); if (b) b.click(); else { S.t3d = true; apply3d(); } }; setTimeout(() => { if (e.isConnected) e.remove(); }, 14000); }, 1500);
 window.__kep = KEP; window.__kepIn = kepIn;
+
+/* ---------- v131: miza Studenec (Polica) ----------
+   Miza je slika kamnitega studenca, voda v njej pa prava simulacija valov (mreža 280 x 170, risanje z WebGL).
+   Valovi nastanejo ob dogodkih v igri (položena kombinacija, vržena karta, konec runde), ob jokerju s kupa se iz dna dvigne sij.
+   Samo na računalniku; na telefonu in pri izklopljenih animacijah ostane mirna slika. Vidi jo samo lastnik mize. */
+const WL = { on: false, gw: 280, gh: 170, A: null, B: null, M: null, N: null, glow: -1e9, drip: 0, raf: 0, ready: 0, cv: null, gl: null, bad: false };
+const wlWant = () => !WL.bad && !SNW_RM && !document.body.classList.contains('mob') && document.body.dataset.screen === 'game' && document.body.classList.contains('t-studenec') && document.visibilityState === 'visible' && !!$('.game .table');
+function wlInit() { if (WL.cv) return true; const cv = document.createElement('canvas'); cv.className = 'wl-c'; cv.setAttribute('aria-hidden', 'true'); const gl = cv.getContext('webgl', { antialias: false, alpha: false }); if (!gl) { WL.bad = true; return false; }
+  try { const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw 0; return o; }, pg = gl.createProgram();
+    gl.attachShader(pg, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D I,N,M;uniform float t,g;void main(){float m=texture2D(M,u).r;vec2 n=(texture2D(N,u).xy*2.-1.)*m;' +
+      'vec2 dr=vec2(sin(u.y*9.+t*.35)+sin(u.x*6.-t*.27),cos(u.x*8.+t*.31)+cos(u.y*5.+t*.22))*.0011*m;vec3 c=texture2D(I,u+n*.035+dr).rgb;' +
+      'vec3 nv=normalize(vec3(n*5.,1.));float sp=pow(max(dot(nv,normalize(vec3(-.35,-.5,.8))),0.),48.);c+=vec3(.55,.75,.95)*sp*.55*m*smoothstep(.02,.2,length(n));c+=vec3(.10,.22,.30)*(n.x*.9-n.y*1.2)*m;c*=1.+.05*m*sin(u.x*14.+u.y*9.+t*.5);' +
+      'vec2 q=(u-vec2(.5,.5)+n*.06)*vec2(1.655,1.);float d=length(q);float an=atan(q.y,q.x);float core=exp(-d*d*26.)*1.25+exp(-d*d*5.)*.4;float rays=.5+.5*sin(an*9.+t*.6+n.x*14.);rays=mix(1.,rays,smoothstep(.04,.3,d));' +
+      'float ring=exp(-pow((d-(1.-g)*.62)*11.,2.))*.5;vec3 gc=mix(vec3(.25,.85,.9),vec3(1.,.95,.75),exp(-d*d*40.));c+=gc*(core*rays+ring)*g*m;' +
+      'c+=vec3(.75,.88,1.)*exp(-pow((u.x*.8+u.y*.6-.5)*7.,2.))*.035;gl_FragColor=vec4(c,1.);}'));
+    gl.linkProgram(pg); if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw 0; gl.useProgram(pg);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); const a = gl.getAttribLocation(pg, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    const mk = (unit, name) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.uniform1i(gl.getUniformLocation(pg, name), unit); return x; };
+    const tI = mk(0, 'I'); WL.tN = mk(1, 'N'); const tM = mk(2, 'M'); WL.uT = gl.getUniformLocation(pg, 't'); WL.uG = gl.getUniformLocation(pg, 'g');
+    const n = WL.gw * WL.gh; WL.A = new Float32Array(n); WL.B = new Float32Array(n); WL.M = new Float32Array(n).fill(1); WL.N = new Uint8Array(n * 4);
+    const load = (src, unit, tex, cb) => { const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); if (cb) cb(im); WL.ready++; }; im.onerror = () => { WL.bad = true; }; im.src = src; };
+    load('backs/stol-studenec.jpg?v=1', 0, tI); load('backs/studenec-maska.png?v=1', 2, tM, (im) => { const c = document.createElement('canvas'); c.width = WL.gw; c.height = WL.gh; const x = c.getContext('2d'); x.drawImage(im, 0, 0, WL.gw, WL.gh); const d = x.getImageData(0, 0, WL.gw, WL.gh).data; for (let i = 0; i < n; i++) WL.M[i] = d[i * 4] / 255; });
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); WL.bad = true; wlStop(); });
+  } catch (_) { WL.bad = true; return false; }
+  WL.cv = cv; WL.gl = gl; return true; }
+function wlDrop(x, y, r, s) { if (!WL.on || !WL.A) return; const W = WL.gw, H = WL.gh, cx = x * W, cy = y * H; for (let j = Math.max(1, Math.floor(cy - r)); j < Math.min(H - 1, cy + r); j++) for (let i = Math.max(1, Math.floor(cx - r)); i < Math.min(W - 1, cx + r); i++) { const d = Math.hypot(i - cx, j - cy); if (d < r) WL.A[j * W + i] -= s * (Math.cos(d / r * Math.PI) + 1) * .5 * WL.M[j * W + i]; } }
+function wlGlow() { if (!WL.on) return; WL.glow = performance.now(); wlDrop(.5, .5, 13, 2.2); setTimeout(() => wlDrop(.5, .5, 9, 1.4), 380); }
+// kje na mizi je element (v deležih slike mize), da val nastane pod pravimi kartami
+function wlUV(el) { const cv = WL.cv, tb = cv && cv.parentNode; if (!el || !tb || !cv.offsetWidth) return [.5, .5]; let x = 0, y = 0, e = el; while (e && e !== tb) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } if (e !== tb) return [.5, .5];
+  return [Math.max(.06, Math.min(.94, (x + el.offsetWidth / 2 - cv.offsetLeft) / cv.offsetWidth)), Math.max(.08, Math.min(.92, (y + el.offsetHeight / 2 - cv.offsetTop) / cv.offsetHeight))]; }
+function wlFrame(ts) { if (!WL.on) return; const gl = WL.gl, cv = WL.cv, W = WL.gw, H = WL.gh;
+  if (WL.ready >= 2 && cv.offsetWidth) { const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.offsetWidth * d), h = Math.round(cv.offsetHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+    if (ts > WL.drip) { WL.drip = ts + 3200 + Math.random() * 3600; const a = Math.random() * 6.28; wlDrop(.5 + Math.cos(a) * .36, .5 + Math.sin(a) * .33, 4, .6); }
+    let A = WL.A, B = WL.B; const M = WL.M; for (let j = 1; j < H - 1; j++) { const o = j * W; for (let i = 1; i < W - 1; i++) { const k = o + i, m = M[k]; if (m < .04) { B[k] = 0; continue; } B[k] = ((A[k - 1] + A[k + 1] + A[k - W] + A[k + W]) * .5 - B[k]) * .978 * (.6 + .4 * m); } } WL.A = B; WL.B = A; A = WL.A;
+    const N = WL.N; for (let j = 1; j < H - 1; j++) { const o = j * W; for (let i = 1; i < W - 1; i++) { const k = o + i, q = k * 4; N[q] = Math.max(0, Math.min(255, 128 + (A[k - 1] - A[k + 1]) * 90)); N[q + 1] = Math.max(0, Math.min(255, 128 + (A[k - W] - A[k + W]) * 90)); N[q + 2] = 255; N[q + 3] = 255; } }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, WL.tN); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, N);
+    const k = (ts - WL.glow) / 1000; gl.uniform1f(WL.uT, ts / 1000); gl.uniform1f(WL.uG, k < 0 || k > 3.4 ? 0 : k < .3 ? k / .3 : Math.pow(1 - (k - .3) / 3.1, 1.8)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); cv.classList.add('rdy'); }
+  WL.raf = requestAnimationFrame(wlFrame); }
+function wlStop() { if (!WL.on) return; WL.on = false; cancelAnimationFrame(WL.raf); if (WL.cv) WL.cv.remove(); }
+function wlSync() { if (!wlWant()) return wlStop(); if (!wlInit()) return; const tb = $('.game .table'); if (WL.cv.parentNode !== tb) tb.prepend(WL.cv); if (!WL.on) { WL.on = true; WL.A.fill(0); WL.B.fill(0); WL.raf = requestAnimationFrame(wlFrame); } }
+setInterval(wlSync, 600); document.addEventListener('visibilitychange', wlSync);
+// dogodki v igri: primerjamo prejšnji in novi pogled
+{ const av0 = applyView; applyView = function (v) { const p = S.view; av0(v); if (!WL.on || !p || !v || p.round !== v.round) return; try {
+    const cnt = (m) => (m && m.cards ? m.cards.length : 0); const hit = [];
+    v.melds.forEach((m, i) => { const before = cnt(p.melds[i]); if (cnt(m) > before) hit.push([i, before ? 1.0 : 1.5, before ? 5 : 7]); });
+    if (hit.length) requestAnimationFrame(() => hit.forEach(([i, s, r]) => { const uv = wlUV($('.meld[data-mi="' + i + '"]')); wlDrop(uv[0], uv[1], r, s); }));
+    if (v.discardCount > p.discardCount) { const uv = wlUV($('#pDis')); wlDrop(uv[0], uv[1], 5, 1.1); }
+    if (v.roundEnd && !p.roundEnd) for (let i = 0; i < 3; i++) setTimeout(() => wlDrop(.5, .5, 16 - i * 3, 3.0 - i * .8), i * 260);
+  } catch (_) {} }; }
+window.__wl = WL; window.__wlGlow = wlGlow;
 
 /* ---------- v124: nastavitve se shranijo v profil (baza), ne samo v brskalnik ----------
    Brskalnik si nastavitve zapomni samo zase in jih lahko pobriše (zasebno okno, čiščenje, nameščena aplikacija ima svoj spomin).
