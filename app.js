@@ -1132,11 +1132,19 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
   const hs = $$('#hand .card'); const last = hs[hs.length - 1]; const lr = last ? rectOf(last) : rectOf($('#hand')); const dest = { x: lr.x + (last ? lr.w - 18 : 0), y: lr.y, w: srcR.w, h: srcR.h };
   const ghost = from === 'deck' ? backEl(myBack()) : (v.discard[0] ? cardEl(v.discard[0]) : backEl());
   const anim = from === 'all' ? Promise.resolve() : fly(ghost, srcR, dest, { dur: 380, rot: -10 }); gsnd(from === 'deck' ? 'draw' : 'take');
-  // v129: če strežnik še ni odgovoril, ko karta prileti, ostane v roki obrnjena in se odkrije šele z odgovorom (namesto da igra navidez obstane)
-  let done = false, hold = null; const hw = last ? lr.w : srcR.w, hh = last ? lr.h : srcR.h;
-  if (from === 'deck') anim.then(() => { if (done) return; hold = backEl(myBack()); hold.classList.add('ghost', 'draw-wait'); hold.style.cssText += `;position:fixed;left:${dest.x}px;top:${dest.y}px;width:${hw}px;height:${hh}px;--cw:${hw}px;--ch:${hh}px;margin:0;z-index:80;pointer-events:none`; document.body.appendChild(hold); });
-  const r = await call({ action: 'draw', from }); done = true; await anim; const waited = !!hold; if (hold) hold.remove(); if (!r) return;
-  $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate(waited ? [{ transform: 'rotateY(90deg)' }, { transform: 'none' }] : [{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: waited ? 200 : 220, easing: 'ease-out' }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); } } }); }
+  // v130: vlečenje s kupa gre neposredno v bazo (romi_draw_deck), brez vmesne funkcije, ker je ta pot nekajkrat hitrejša in skoraj brez počasnih klicev.
+  // Baza obdela samo običajen primer; za vse ostalo (prazen kup, pavza, potekel čas) vrne ok=false in vlečenje gre po stari poti.
+  let r = null; const fd = from !== 'deck' || !S.room ? null : MOCK ? window.__fastDraw : (sb ? (rid) => sb.rpc('romi_draw_deck', { p_room: rid }) : null);
+  if (fd) { S.busy = true; document.body.classList.add('wait'); const t0 = performance.now(); let okf = 0;
+    try { const { data, error } = await fd(S.room.id);
+      if (!error && data && data.ok) { okf = 1; S.applied = ++S.seq;
+        if (S.view === v) { const v2 = JSON.parse(JSON.stringify(v)); v2.me.hand.push(data.card); v2.phase = 'play'; v2.deckCount = data.deck; v2.players[v2.me.seat].handCount++; v2.now = Date.now() - S.offset; applyView(v2); r = { view: v2 }; S.busy = false; setTimeout(() => call({ action: 'view' }, { quiet: true }), 250); }
+        else { S.busy = false; r = (await call({ action: 'view' }, { quiet: true })) || {}; } } }
+    catch (e) { console.warn('hitro vlečenje', e); }
+    finally { S.busy = false; document.body.classList.remove('wait'); NETLOG.push(['draw_fast', Math.round(performance.now() - t0), okf, Date.now()]); if (NETLOG.length > 300) NETLOG.shift(); } }
+  if (!r) r = await call({ action: 'draw', from }); if (!r) return;
+  await anim;
+  $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); } } }); }
 /* mešanje kupa: hrbti kart se razdelijo na dva kupčka in se prepletejo nazaj */
 function shuffleFx(delay = 0) { const st = $('#pDeck .stack'); if (!st) return Promise.resolve(); const r = rectOf(st); if (RMOT) return new Promise((ok) => setTimeout(ok, delay + 300));
   return new Promise((ok) => setTimeout(() => { const box = document.createElement('div'); box.className = 'shuf-fx'; box.style.cssText = `position:fixed;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;z-index:80;pointer-events:none`;
