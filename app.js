@@ -153,7 +153,7 @@ if (!MOCK) {
     else if (body.action === 'view' || body.action === 'tick') { if (SRV) { g.players.forEach((p) => { if (p.id !== 'me' && !p.bot) { p.bot = true; p.lvl = 3; } }); if (E.checkTimeout(g, now) || E.botStep(g, now)) setTimeout(notify, 500 + Math.random() * 900); } else if (E.checkTimeout(g, now)) { botPlay(); notify(); } mockAward(g); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; }
     else { if (E.checkTimeout(g, now)) { botPlay(); throw new Error('Čas je potekel, poteza se je odigrala sama.'); } E.act(g, 0, { type: body.action, ...body }, now); if (body.action === 'discard') botPlay(); if (g.phase === 'roundEnd') botsReady(); }
     mockAward(g); notify(); return { view: JSON.parse(JSON.stringify(E.view(g, 0, now))) }; };
-  auth = { async session() { return { id: 'me', email: 'gasper@foqs.si', user_metadata: { name: 'Gašper' } }; }, async login() { return this.session(); }, async signup(name) { const u = await this.session(); u.user_metadata.name = name; return u; }, async recover() {}, async recovery() { return /type=recovery/.test(location.hash) ? { ok: true } : /error=/.test(location.hash) ? { err: 'Povezava ni več veljavna. Klikni Pozabljeno geslo in zahtevaj novo.' } : null; }, async setPassword() { return this.session(); }, async logout() {} };
+  auth = { async session() { return { id: 'me', email: 'gasper@foqs.si', created_at: /[?&]new=1/.test(location.search) ? new Date().toISOString() : '2026-01-01T00:00:00Z', user_metadata: { name: 'Gašper' } }; }, async login() { return this.session(); }, async signup(name) { const u = await this.session(); u.user_metadata.name = name; return u; }, async recover() {}, async recovery() { return /type=recovery/.test(location.hash) ? { ok: true } : /error=/.test(location.hash) ? { err: 'Povezava ni več veljavna. Klikni Pozabljeno geslo in zahtevaj novo.' } : null; }, async setPassword() { return this.session(); }, async logout() {} };
   subscribeRooms = (cb) => M.cbs.add(cb); subscribeRoom = (id, cb) => M.cbs.add(cb); unsubscribeRoom = () => {};
   window.__mock = M;
   // sobe/igralci v mocku beremo iz M namesto iz baze
@@ -566,14 +566,16 @@ async function loadRooms() {
 }
 /* igre v živo: stanje za oznako na prvi strani telefona in za seznam sob */
 // pravila, namigi in vodena prva igra (learn.js)
-LN.init({ cardEl, backEl, toast, snd: (k) => gsnd(k), esc: (s) => esc(s), name: () => myName(), play: async () => { if (document.body.dataset.screen !== 'lobby') await enterLobby(); $('#roomNew')?.click(); } });
+LN.init({ cardEl, backEl, toast, snd: (k) => gsnd(k), esc: (s) => esc(s), name: () => myName(), fresh: () => Date.now() - Date.parse(S.user?.created_at || 0) < 3 * 864e5, seen: (set) => { if (set && !PF.srv.learn) { PF.srv.learn = true; pfRpc('romi_prefs_set', { p: { learn: true } }).catch((e) => console.warn('povabilo', e && e.message)); } return !!PF.srv.learn; }, play: async () => { if (document.body.dataset.screen !== 'lobby') await enterLobby(); $('#roomNew')?.click(); } });
 ['#btnRules', '#btnRules2', '#mhRules', '#bRules'].forEach((q) => ($(q).onclick = () => LN.sheet('rules')));
 LV.init({ sb: () => sb, MOCK, user: () => S.user, name: () => myName(), onChange: () => { S.live = LV.state(); if (document.body.dataset.screen === 'lobby') { renderRooms0(); mhRender(); loadLeaderboard(); loadHist().then(histMini); } } });
 function lvBadge() { const l = S.live || {}; return l.pending ? '<span class="bd">POTRDI</span>' : l.active ? '<span class="bd">MIZA TEČE</span>' : ''; }
 function liveSync() { if (!S.user) return; LV.check().then((st) => { S.live = st; if (document.body.dataset.screen === 'lobby') { renderRooms0(); mhRender(); } }).catch(() => {});
   let lc = null; try { lc = new URLSearchParams(location.search).get('live'); } catch (_) {} if (lc && !S.liveParam) { S.liveParam = 1; try { history.replaceState(null, '', location.pathname + (MOCK ? '?mock=1' : '')); } catch (_) {} LV.open({ code: lc }); } }
+// povabilo k učenju počaka na nastavitve iz profila, da se zaprto povabilo ne pokaže še enkrat
+async function learnInvite() { for (let i = 0; i < 20 && !(S.user && PF.ready && PF.uid === S.user.id); i++) await new Promise((r) => setTimeout(r, 300)); if (PF.ready && document.body.dataset.screen === 'lobby') LN.invite(true); }
 async function enterLobby() {
-  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; MH.pop = true; MH.hk = null; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(() => { histMini(); LN.invite(S.histOk && !(S.hist || []).length); }); liveSync(); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
+  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; MH.pop = true; MH.hk = null; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); learnInvite(); liveSync(); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
   loadCamp().then(() => renderToday()); loadWallet(); giftCheck();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
@@ -1662,7 +1664,7 @@ function mockHist() { const now = Date.now(); const P = (n, s, seat) => ({ name:
 async function loadHist() {
   if (MOCK) { S.hist = mockHist(); return S.hist; }
   const { data, error } = await sb.from('romi_history').select('*').order('finished_at', { ascending: false }).limit(200);
-  if (error) { S.hist = S.hist || []; return S.hist; } S.hist = data || []; S.histOk = true; return S.hist;
+  if (error) { S.hist = S.hist || []; return S.hist; } S.hist = data || []; return S.hist;
 }
 const fmtWhen = (iso) => { const d = new Date(iso); const t = new Date(); const y = new Date(Date.now() - 864e5); const hm = d.toLocaleTimeString('sl-SI', { hour: '2-digit', minute: '2-digit' }); if (d.toDateString() === t.toDateString()) return 'Danes, ' + hm; if (d.toDateString() === y.toDateString()) return 'Včeraj, ' + hm; return d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear() + ', ' + hm; };
 function myRes(g) { const me = g.players.find((p) => p.id === S.user.id); const order = [...g.players].sort((a, b) => b.score - a.score); return { me, place: me ? order.findIndex((p) => p === me) + 1 : 0, won: me && g.winner === me.seat, order }; }
@@ -2259,7 +2261,9 @@ function pfApply(p) { const ls = (k, v) => { try { localStorage.setItem(k, v); }
 async function pfRpc(fn, args) { if (MOCK) { let M = {}; try { M = JSON.parse(sessionStorage.getItem('romi-mock-prefs') || '{}'); } catch (_) {} if (fn === 'romi_prefs_set') { Object.assign(M, JSON.parse(JSON.stringify(args.p))); try { sessionStorage.setItem('romi-mock-prefs', JSON.stringify(M)); } catch (_) {} } return M; } const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data || {}; }
 async function pfLoad() { if (!S.user || PF.uid === S.user.id) return; PF.uid = S.user.id; PF.ready = false; try { PF.srv = (await pfRpc('romi_prefs_get')) || {}; pfApply(PF.srv); PF.ready = true; pfTick(); } catch (e) { console.warn('nastavitve', e && e.message); PF.uid = null; } }
 // vsake pol sekunde primerjamo trenutne nastavitve s shranjenimi in pošljemo samo razliko
-async function pfTick() { if (!PF.ready || PF.busy || !S.user) return; const s = pfSnap(), d = {}; let n = 0; for (const k of Object.keys(s)) if (JSON.stringify(s[k]) !== JSON.stringify(PF.srv[k])) { d[k] = s[k]; n++; } if (!n) return;
+// baza (jsonb) vrne ključe v drugem vrstnem redu, zato primerjamo urejene; prej se je isto shranjevalo vsakih 1,5 s
+const pfKey = (x) => JSON.stringify(x && typeof x === 'object' ? Object.keys(x).sort().map((k) => [k, x[k]]) : x);
+async function pfTick() { if (!PF.ready || PF.busy || !S.user) return; const s = pfSnap(), d = {}; let n = 0; for (const k of Object.keys(s)) if (pfKey(s[k]) !== pfKey(PF.srv[k])) { d[k] = s[k]; n++; } if (!n) return;
   const now = Date.now(); if (!PF.t) { PF.t = now; return; } if (now - PF.t < 900) return; PF.t = 0; PF.busy = true; try { PF.srv = (await pfRpc('romi_prefs_set', { p: d })) || PF.srv; } catch (e) { console.warn('nastavitve', e && e.message); Object.assign(PF.srv, d); } finally { PF.busy = false; } }
 setInterval(() => { if (S.user && !PF.uid) pfLoad(); pfTick(); }, 500);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { PF.t = 1; pfTick(); } });

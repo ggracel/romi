@@ -8,8 +8,9 @@ const suit = (id) => id.slice(-1), rank = (id) => id.slice(0, -1);
 // karta kot HTML; as = kaj joker nadomešča ('7♠' ali 'A?' v setu)
 const ch = (id, as = '') => D.cardEl(id, '', as ? { r: rank(as), s: suit(as) } : null).outerHTML;
 const meld = (cs, cls = '') => `<span class="ln-m ${cls}">${cs.map((c) => (Array.isArray(c) ? ch(c[0], c[1]) : ch(c))).join('')}</span>`;
-const mark = () => { try { localStorage.setItem(SEEN, '1'); } catch (_) {} };
-const seen = () => { try { return !!localStorage.getItem(SEEN); } catch (_) { return true; } };
+let gone = false; // zaprto v tem obisku
+const mark = () => { gone = true; try { localStorage.setItem(SEEN, '1'); } catch (_) {} D.seen(true); };
+const seen = () => { if (D.seen()) return true; try { return !!localStorage.getItem(SEEN); } catch (_) { return false; } };
 
 const STEPS = [
   { b: 'Vleci karto', p: 'Vsako potezo začneš z vlečenjem. %K kup.', want: 'deck' },
@@ -60,8 +61,8 @@ export function tutorial() { open(); mark(); SH = null; T = { step: 0, hand: ['5
 function close() { if (SH) SH = null; else T = null; draw(); if (root.hidden && back && back.isConnected) back.focus({ preventScroll: true }); }
 // ko se začne prava igra, se vaja in pravila umaknejo, da nihče ne zamudi poteze
 export function screen(name) { if (!root) return; if (name === 'game' && (T || SH)) { T = null; SH = null; draw(); } if (name !== 'lobby') invite(false); }
-// povabilo se pokaže samo novim igralcem brez odigranih iger, dokler ga ne zaprejo
-export function invite(on) { if (!inv) return; inv.hidden = !(on && !seen() && root.hidden && document.body.dataset.screen === 'lobby'); }
+// povabilo: nov igralec (prve 3 dni) ga vidi ob vsakem obisku, ostali samo dokler ga enkrat ne zaprejo (to si zapomni profil)
+export function invite(on) { if (!inv) return; inv.hidden = !(on && !gone && (D.fresh() || !seen()) && root.hidden && document.body.dataset.screen === 'lobby'); }
 
 const next = () => { T.sel = []; if (T.step < STEPS.length - 1) T.step++; else T.done = true; };
 function act(a) {
