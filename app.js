@@ -333,10 +333,10 @@ function newsCard(open) {
       '<div class="nw-ics">' + Object.keys(IC).map((k) => `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></span>`).join('') + '</div>',
       [['ruleta', 'N'], ['fire', 'J'], ['aurora', 'M']].map(([f, n], k) => `<span class="nw-pod p${k}">${avHTML(n, COLORS[k + 1], f, 'nwp' + k)}${k === 1 ? '<i class="nw-crown"></i>' : ''}</span>`).join('')];
     Object.assign(ART, { tbl: arts0[0], ics: arts0[1], pod: arts0[2] }); const arts = SL.map((x) => ART[x.a] || '');
-    c.innerHTML = `<div class="nw-in"><div class="nw-art">${arts.map((x, k) => `<div class="${{ tbl: 'a0', ics: 'a1', pod: 'a2', snd: 'a3', set: 'a4' }[SL[k].a]}">${x}</div>`).join('')}</div><div class="nw-tx"><span class="nw-k"></span><h3></h3><p></p></div><div class="nw-ft"><button class="nw-skip">Preskoči</button><div class="nw-pg">${SL.map(() => '<i></i>').join('')}</div><button class="btn pri nw-nx">Naprej</button></div></div>`;
+    c.innerHTML = `<div class="nw-in"><div class="nw-art">${arts.map((x, k) => `<div class="${{ tbl: 'a0', ics: 'a1', pod: 'a2', snd: 'a3', set: 'a4' }[SL[k].a]}">${x}</div>`).join('')}</div><div class="nw-tx"><span class="nw-k"></span><h3></h3><p></p></div><div class="nw-ft"><button class="nw-skip">Preskoči</button><div class="nw-pg${SL.length > 10 ? ' bar' : ''}">${SL.length > 10 ? '<u></u>' : SL.map(() => '<i></i>').join('')}</div><button class="btn pri nw-nx">Naprej</button></div></div>`;
     const done = () => { S.nMin = false; newsSaw(SL.map((x) => x.id)); newsCard(false); };
     const paint = () => { const m = SL[i]; c.querySelector('.nw-k').textContent = m.k + ' · ' + (i + 1) + '/' + SL.length; c.querySelector('h3').textContent = m.t; c.querySelector('p').textContent = m.d; c.querySelector('.nw-art').style.setProperty('--ac', m.c);
-      $$('.nw-art > div', c).forEach((e, k) => e.classList.toggle('on', k === i)); $$('.nw-pg i', c).forEach((e, k) => e.classList.toggle('on', k === i)); c.querySelector('.nw-nx').textContent = i === SL.length - 1 ? 'Gremo' : 'Naprej'; fireAttach(c); syncAnims(); };
+      $$('.nw-art > div', c).forEach((e, k) => e.classList.toggle('on', k === i)); $$('.nw-pg i', c).forEach((e, k) => e.classList.toggle('on', k === i)); $$('.nw-pg u', c).forEach((e) => (e.style.width = (i + 1) / SL.length * 100 + '%')); c.querySelector('.nw-nx').textContent = i === SL.length - 1 ? 'Gremo' : 'Naprej'; fireAttach(c); syncAnims(); };
     c.querySelector('.nw-nx').onclick = () => { if (i === SL.length - 1) return done(); newsSaw([SL[i].id]); i++; paint(); };
     c.querySelector('.nw-skip').onclick = done; c.addEventListener('click', (e) => { if (e.target === c) done(); });
     document.body.appendChild(c); paint(); return; }
@@ -499,7 +499,7 @@ function hubSend(m) { if (HUB.f && HUB.ready) try { HUB.f.contentWindow.postMess
 function hubSync() {
   const on = hubOn(); document.body.classList.toggle('hubon', on);
   if (!on) { hubPanel(null); return; }
-  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=11'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
+  if (!HUB.f) { const f = document.createElement('iframe'); f.id = 'hubFrame'; f.title = 'Miza'; f.src = 'hub.html?v=12'; $('section[data-view="lobby"]').prepend(f); HUB.f = f; }
 }
 const HP = {
   igraj: { el: '#rooms', k: 'Igraj s prijatelji', h: 'Sedi za mizo', p: 'Pridruži se sobi ali odpri svojo. 2 do 4 igralci, igra se do 500 točk.' },
@@ -553,6 +553,29 @@ function hubData() {
   hubSend({ t: 'data', d: { name: nm, sub, top, me, camp: { cur: curI, level: next, towns }, izziv: { day: td.getDate(), mon: td.getMonth(), bub: izBub, open: !dr }, vol: S.vol, hint } });
 }
 
+/* v136: vrstica s sobo, ki čaka (samo prva stran na računalniku). Gumbi sprožijo iste kartice kot plošča Igraj, zato je pot v sobo ena sama. */
+const nSob = (n) => { const m = n % 100; return n + ' ' + (m === 1 ? 'soba' : m === 2 ? 'sobi' : m === 3 || m === 4 ? 'sobe' : 'sob'); };
+function dockRender() {
+  const d = $('#dock'); if (!d || !S.user) return; const uid = S.user.id; const inR = (r) => (S.allPlayers || []).filter((p) => p.room_id === r.id).sort((a, b) => a.seat - b.seat);
+  const all = $$('#rooms .room[data-id], #rooms .room[data-saved], #rooms .room.lvr.mine').length; const lv = S.live && S.live.active, sv = (S.saved || [])[0];
+  const mine = S.rooms.find((r) => inR(r).some((p) => p.user_id === uid)), open = S.rooms.find((r) => r.status === 'waiting' && inR(r).length < 4), r = mine || open;
+  let q, name, sub, btn, av = '';
+  if (lv) { q = '.room.lvr.mine'; name = lv.name; sub = 'V živo · koda ' + lv.code; btn = 'Vrni se k mizi'; }
+  else if (!mine && sv) { q = `.room[data-saved="${sv.room.id}"]`; name = sv.room.name; sub = (sv.room.status === 'playing' ? 'Igra teče brez tebe' : 'Shranjena igra') + ' · runda ' + sv.sum.round; btn = sv.room.status === 'playing' ? 'Vrni se v igro' : 'Vrni se v sobo'; }
+  else if (r) { const ps = inR(r), k = 4 - ps.length; q = `.room[data-id="${r.id}"]`; name = r.name; btn = mine ? 'Vrni se v sobo' : 'Pridruži se';
+    sub = (k < 1 ? 'soba je polna' : k === 1 ? '1 prosto mesto' : k === 2 ? '2 prosti mesti' : k + ' prosta mesta') + ' · ' + r.turn_time + ' s na potezo · ' + (r.stake > 0 ? 'vložek ' + r.stake : 'brez vložka');
+    av = ps.map((p, i) => avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'dk' + r.id + i)).join('') + Array.from({ length: k }, () => '<div class="av empty">+</div>').join(''); }
+  const n = all - (q ? 1 : 0);
+  const html = `<div class="who"><b title="${esc(name || '')}">${q ? esc(name) : 'Nobena soba ne čaka'}</b><small>${q ? esc(sub) : 'Odpri svojo in prijatelji jo vidijo na seznamu.'}</small></div>${av ? `<div class="avs">${av}</div>` : ''}${q ? `<button class="btn pri" data-d="go">${btn}</button>` : ''}${n > 0 ? `<button class="btn" data-d="all">${q ? 'Še ' + nSob(n) : 'Poglej sobe'}</button>` : ''}${mine || (q && n > 0) ? '' : `<button class="btn${q ? '' : ' pri'}" data-d="new">Nova soba</button>`}`;
+  d.dataset.q = q || ''; if (d.__h !== html) { d.__h = html; d.innerHTML = html; } d.classList.add('on'); fireAttach(d); syncAnims();
+}
+$('#dock').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'all') return hubSend({ t: 'open', k: 'igraj' }); const t = b.dataset.d === 'new' ? $('#roomNew') : $('#rooms ' + $('#dock').dataset.q); if (t && !b.dataset.w) { b.dataset.w = 1; setTimeout(() => delete b.dataset.w, 1200); t.click(); } };
+$('#dock').addEventListener('pointerenter', () => hubSend({ t: 'leave' }));
+const meMenu = (on) => { $('#meMenu').classList.toggle('on', on); $('#meChip').setAttribute('aria-expanded', on); };
+$('#meChip').onclick = () => { if (document.body.classList.contains('hubon')) meMenu(!$('#meMenu').classList.contains('on')); };
+addEventListener('pointerdown', (e) => { if (!e.target.closest('#meMenu,#meChip')) meMenu(false); });
+addEventListener('blur', () => meMenu(false)); addEventListener('keydown', (e) => { if (e.key === 'Escape') meMenu(false); });
+
 /* ================= sobe ================= */
 async function loadRooms() {
   if (MOCK) { const m = window.__mockRooms(); S.rooms = m.rooms.filter((r) => r.status === 'waiting' || r.status === 'playing'); S.allPlayers = m.players; }
@@ -600,6 +623,7 @@ function renderRooms0() {
   $$('#rooms .room[data-saved]').forEach((c) => (c.onclick = () => rejoinSaved(c.dataset.saved)));
   $$('#rooms .room[data-live]').forEach((c) => (c.onclick = () => LV.open()));
   $('#roomNew').onclick = () => { S.room = null; $('#crForm').hidden = false; $('#crInfo').hidden = true; $('#crName').value = ''; $('#rp').innerHTML = ''; $('#rpN').textContent = '0/4'; $('#bStart').disabled = true; $('#crSub').textContent = ''; S.crStake = 0; renderCrStake(); show('create'); };
+  dockRender();
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 $('#crTime').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#crTime button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
@@ -1752,7 +1776,7 @@ async function fbOpen() { if ($('#fbDr').classList.contains('on')) return; docum
   const s = $('#fbShot'); s.classList.remove('snap'); void s.offsetWidth; s.classList.add('snap'); }
 function fbClose() { $('#fbDr').classList.remove('on'); $('#fbDr').setAttribute('aria-hidden', 'true'); $('#fbBig').hidden = true; }
 function fbCheck() { $('#fbSend').disabled = !(FB.kind && $('#fbTxt').value.trim().length > 2); }
-$('#fbBtn').onclick = fbOpen; $('#bFb').onclick = fbOpen; $('#fbX').onclick = fbClose; $('#fbBack').onclick = fbClose; $('#fbTxt').oninput = fbCheck;
+$('#fbBtn').onclick = fbOpen; $('#btnFbT').onclick = fbOpen; $('#bFb').onclick = fbOpen; $('#fbX').onclick = fbClose; $('#fbBack').onclick = fbClose; $('#fbTxt').oninput = fbCheck;
 $('#fbKinds').onclick = (e) => { const b = e.target.closest('.fb-kind'); if (!b) return; FB.kind = b.dataset.k; $$('.fb-kind').forEach((k) => k.classList.toggle('on', k === b));
   $('#fbL1').textContent = FB.kind === 'napaka' ? 'Kaj se je zgodilo?' : FB.kind === 'predlog' ? 'Kaj bi dodal ali spremenil?' : 'Povej, kar ti leži na duši'; $('#fbExp').hidden = FB.kind !== 'napaka'; fbCheck(); $('#fbTxt').focus({ preventScroll: true }); };
 $('#fbTog').onclick = () => { const t = $('#fbTog'); t.classList.toggle('on'); $('#fbShot').classList.toggle('off', !t.classList.contains('on')); };
@@ -1773,7 +1797,7 @@ $('#fbSend').onclick = async () => { const b = $('#fbSend'); if (b.disabled || b
   const shot = $('#fbTog').classList.contains('on') ? FB.shot : null;
   let r = null; try { r = await api({ action: 'feedback', kind: FB.kind, text: $('#fbTxt').value.trim(), expected: $('#fbExp').hidden ? '' : $('#fbTxt2').value.trim(), ctx: FB.ctx, shot }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; return; }
   if (!r || !r.ok) { toast('Pošiljanje ni uspelo. Poskusi še enkrat.', 'bad'); b.disabled = false; return; }
-  b.disabled = false; b.classList.add('ok'); const br = b.getBoundingClientRect(), t = $('#fbBtn').getBoundingClientRect(); const p = document.createElement('div'); p.className = 'fb-plane'; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 11 22 3l-6 19-4-8z"/></svg>'; document.body.appendChild(p);
+  b.disabled = false; b.classList.add('ok'); const br = b.getBoundingClientRect(), t = ($('#fbBtn').getClientRects().length ? $('#fbBtn') : $('#btnFbT')).getBoundingClientRect(); const p = document.createElement('div'); p.className = 'fb-plane'; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 11 22 3l-6 19-4-8z"/></svg>'; document.body.appendChild(p);
   const tx = t.width ? t.left + t.width / 2 : 40, ty = t.height ? t.top : innerHeight - 60;
   p.animate([{ left: br.left + br.width / 2 - 17 + 'px', top: br.top - 17 + 'px', transform: 'rotate(0) scale(1)', opacity: 1 }, { left: (br.left + tx) / 2 + 'px', top: Math.min(br.top, ty) - 140 + 'px', transform: 'rotate(-20deg) scale(1.3)', opacity: 1, offset: .5 }, { left: tx - 17 + 'px', top: ty + 'px', transform: 'rotate(-40deg) scale(.4)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => p.remove();
   setTimeout(() => { $('#fbForm').hidden = true; $('#fbThx').classList.add('on'); }, 650); };
@@ -1927,7 +1951,7 @@ function mhGo(v) { MH.mv = v; MH.pop = true; MH.hk = null; mhRender(); window.sc
 async function mhInstall() { if (MH.inst) { MH.inst.prompt(); try { await MH.inst.userChoice; } catch (_) {} MH.inst = null; mhRender(); return; }
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); toast(ios ? 'V Safariju tapni Deli (kvadrat s puščico) in izberi "Dodaj na začetni zaslon".' : 'V meniju brskalnika (tri pike) izberi "Dodaj na začetni zaslon" ali "Namesti aplikacijo".'); }
 function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mhBody'), chip = $('#coinChip'); if (!sec || !body || !S.user) return;
-  if (!mhOn()) { sec.removeAttribute('data-mv'); if (chip.parentNode.id === 'mhTop') $('.topbtns').insertBefore(chip, $('.topbtns a')); return; }
+  if (!mhOn()) { sec.removeAttribute('data-mv'); if (chip.parentNode.id === 'mhTop') $('.topbtns').insertBefore(chip, $('#meMenu')); return; }
   if (chip.parentNode.id !== 'mhTop') $('#mhTop').insertBefore(chip, $('#mhAv'));
   sec.dataset.mv = MH.mv; $('#mhAv').innerHTML = avHTML(myName(), COLORS[0], frameOf(S.user.id), 'mhav'); fireAttach($('#mhAv'));
   $$('#mnav button').forEach((b) => b.classList.toggle('on', b.dataset.n === (MH.mv === 'profile' ? 'profile' : 'home')));

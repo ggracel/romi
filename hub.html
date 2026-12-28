@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>foqs.romi · prva stran</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 html,body{background:#0b0909;margin:0;height:100%;overflow:hidden}
 :root{--teal:#46BEC5;--gold:#e5b84a;--ink:#121011;--card:#1a1617;--line:rgba(255,255,255,.1);--dim:#a9a2a3;--mute:#6f6869;--fg:#f1eeee;--mono:'JetBrains Mono',monospace;--rx:56deg;--rz:0deg}
@@ -450,6 +450,39 @@ body[data-lb="min"] .lbl.hot .p b{color:#fff}
 .avf.real::before,.avf.real::after{display:none!important}
 .avf.real>.avw{--s:40px}
 @media (prefers-reduced-motion:reduce){.avw *,.avw::before{animation:none!important}}
+
+/* ======================= v136: urejena miza =======================
+   Napisi nikoli ne prekrivajo predmetov, stanje je vedno vidno, spodaj je prostor za vrstico s sobo (v app.js). */
+html:root .lbl .sub{display:none}
+html:root .lbl .p{padding:0 13px;height:32px;gap:8px}
+html:root .lbl.hot .p{transform:none}
+html:root .lbl .lsub{display:inline;font-size:12.5px;color:#a9a2a3;padding-left:8px;border-left:1px solid rgba(255,255,255,.16)}
+html:root .lbl.hot .lsub{color:#d6eeef}
+html:root .hello{left:24px;top:84px;bottom:auto}
+html:root .hello h1{font-size:26px;min-height:0}
+html:root .hello small{font-size:11px;color:#8b8586}
+html:root .mark{font-size:48px;top:89%}
+html:root .map small{font-size:12.5px;letter-spacing:0;font-weight:700}
+html:root .tag{font-size:12px}
+html:root .mc small{font-size:11px;letter-spacing:.08em}html:root .mc b{font-size:34px}
+html:root .bub{font-size:14px}
+html:root .nmp{max-width:130px;font-size:16.5px;overflow:hidden}html:root .nmp b{overflow:hidden;text-overflow:ellipsis}
+html:root .nmp .pl{font-size:16px;color:#a9a2a3}
+html:root .p1 .nmp{max-width:190px;margin-bottom:20px}
+html:root .p2 .nmp,html:root .p3 .nmp{margin-bottom:6px}
+html:root .ldr{display:flex;flex-direction:column;align-items:center}
+html:root .ldr>.pts{position:absolute;top:calc(100% + 2px);left:0;right:0;text-align:center;font:700 16.5px/1 var(--mono);font-style:normal;color:#e5b84a}
+html:root .avf>span{font-size:17px}
+body.focus .ldr>.pts{opacity:0}
+/* premiki ob kazalcu so manjši, da predmet ne zdrsne pod sosednji napis */
+html:root .obj.hot .topc{transform:translateZ(44px) translate(-6px,24px) rotateZ(-5deg)!important}
+html:root .obj.hot .fan{transform:translateZ(var(--z)) rotateZ(calc(var(--a)*1.15))!important}
+html:root .obj.hot .cover{transform:translateZ(17px) rotateY(-4deg)!important}
+html:root .obj.hot .pc1 .spin{transform:translateY(-3px)!important}
+html:root .obj.hot .coin.top{animation-name:cflip2!important}
+@keyframes cflip2{50%{transform:translateZ(calc(var(--z) + 16px)) rotateY(180deg)}100%{transform:translateZ(var(--z)) rotateY(360deg)}}
+html:root .obj.hot .ldr{animation-name:hop2!important}@keyframes hop2{40%{transform:translateY(-4px)}}
+html:root .obj.hot .lift{transform:translateZ(10px)}
 </style>
 </head>
 <body data-iz="med" data-ig="fan" data-tr="flip" data-lb="kap"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="zap" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"><animate attributeName="seed" values="1;9;4;12;7;2" dur=".5s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs></svg>
@@ -476,12 +509,12 @@ body[data-lb="min"] .lbl.hot .p b{color:#fff}
 <script>
 /* ======================= vsebina ======================= */
 const SECT = {
-  igraj:{t:'Igraj',sub:'',x:560,y:330},
-  izziv:{t:'Dnevni izziv',sub:'',x:185,y:235},
-  kampanja:{t:'Kampanja',sub:'',x:935,y:235},
-  trgovina:{t:'Trgovina',sub:'',x:240,y:470},
-  lestvica:{t:'Lestvica',sub:'',x:560,y:100},
-  dnevnik:{t:'Dnevnik',sub:'',x:895,y:470},
+  igraj:{t:'Igraj',sub:'',x:560,y:385,ay:24},
+  izziv:{t:'Dnevni izziv',sub:'',x:200,y:190,ay:4},
+  kampanja:{t:'Kampanja',sub:'',x:920,y:190,ay:13},
+  trgovina:{t:'Trgovina',sub:'',x:255,y:500},
+  lestvica:{t:'Lestvica',sub:'',x:560,y:80},
+  dnevnik:{t:'Dnevnik',sub:'',x:865,y:500},
 };
 
 /* ======================= gradnja ======================= */
@@ -534,21 +567,21 @@ obj('trgovina',290,160,(L)=>{
   ST.forEach(([x,y,n])=>{for(let i=0;i<n;i++)L.appendChild(H('div','coin'+(i===n-1?' top':''),`left:${x}px;top:${y}px;--z:${i*4}px`))});
   ST.forEach(([x,y,n],s)=>{for(let j=0;j<3;j++)L.appendChild(H('div','coin top rain',`left:${x}px;top:${y}px;--z:${(n+j)*4}px;--d:${(s*3+j)*.1}s`))});
   L.appendChild(H('div','spot','left:150px;top:40px'));
-  const c=H('div','bb prod pc1',`position:absolute;left:182px;top:-6px;width:70px;height:98px`);c.innerHTML=`<div class="spin"><div class="ember"></div></div><span class="tag">900</span>`;L.appendChild(c);
-  L.appendChild(H('div','ring prod',`left:226px;top:96px`,'<span class="tag flat">900</span>'));
-  L.appendChild(H('div','swatch prod',`left:160px;top:104px`))});
+  const c=H('div','bb prod pc1',`position:absolute;left:178px;top:26px;width:70px;height:98px`);c.innerHTML=`<div class="spin"><div class="ember"></div></div><span class="tag">900</span>`;L.appendChild(c);
+  L.appendChild(H('div','ring prod',`left:262px;top:52px`,'<span class="tag flat">900</span>'));
+  L.appendChild(H('div','swatch prod',`left:264px;top:112px`))});
 const PODS=[];
 // 05 lestvica: stopničke, top 3 vedno vidni (okvir, ime, točke)
 obj('lestvica',240,100,(L)=>{
   const wood='linear-gradient(#3b3133,#2a2224)';
-  box(L,0,26,74,66,34,'linear-gradient(135deg,#4a3f41,#2f2829)',wood,'linear-gradient(#3a3032,#231c1d)');
+  box(L,-16,26,74,66,34,'linear-gradient(135deg,#4a3f41,#2f2829)',wood,'linear-gradient(#3a3032,#231c1d)');
   box(L,80,12,80,80,62,'linear-gradient(135deg,#5a4c3a,#3a2f22)',wood,'linear-gradient(#4a3d2c,#2a2117)');
-  box(L,166,32,74,60,22,'linear-gradient(135deg,#4a3f41,#2f2829)',wood,'linear-gradient(#3a3032,#231c1d)');
-  [[37,78,34,'',0,'none','#46BEC5','',2],[120,70,62,'',0,'none','#46BEC5','',1],[203,80,22,'',0,'none','#46BEC5','',3]].forEach(([x,y,z,nm,pt,fr,c,t,pl],i)=>{
+  box(L,182,32,74,60,32,'linear-gradient(135deg,#4a3f41,#2f2829)',wood,'linear-gradient(#3a3032,#231c1d)');
+  [[21,78,34,'',0,'none','#46BEC5','',2],[120,70,62,'',0,'none','#46BEC5','',1],[219,80,32,'',0,'none','#46BEC5','',3]].forEach(([x,y,z,nm,pt,fr,c,t,pl],i)=>{
     const w=H('div','',`position:absolute;left:${x}px;top:${y}px;transform-style:preserve-3d;transform:translateZ(${z-6}px)`);
     const b=H('div','bb',`position:absolute;left:-55px;top:-${pl===1?118:108}px;width:110px;height:${pl===1?118:108}px`);
     b.style.visibility='hidden';const ov=H('div','pov',`width:110px;height:${pl===1?118:108}px`);PODS.push([b,ov]);
-    ov.innerHTML=`<div class="ldr p${pl}" style="animation-delay:${i===1?0:i===0?.12:.24}s"><div class="nmp"><em class="pl">${pl}.</em><b>${nm}</b><em class="pts" data-v="${pt}">${String(pt).replace(/\B(?=(\d{3})+(?!\d))/g,'.')}</em></div><div class="avf f-${fr}"><span style="background:${c}">${t}</span>${pl===1?'<i class="crown"></i><div class="spk">'+Array.from({length:8},(_,k)=>`<i style="--a:${k*45}deg;--d:.25s"></i>`).join('')+'</div>':''}</div></div>`;
+    ov.innerHTML=`<div class="ldr p${pl}" style="animation-delay:${i===1?0:i===0?.12:.24}s"><div class="nmp"><em class="pl">${pl}.</em><b>${nm}</b></div><div class="avf f-${fr}"><span style="background:${c}">${t}</span>${pl===1?'<i class="crown"></i><div class="spk">'+Array.from({length:8},(_,k)=>`<i style="--a:${k*45}deg;--d:.25s"></i>`).join('')+'</div>':''}</div><em class="pts" data-v="${pt}">${String(pt).replace(/\B(?=(\d{3})+(?!\d))/g,'.')}</em></div>`;
     w.appendChild(b);L.appendChild(w)});
   const me=H('div','bb',`position:absolute;left:300px;top:70px;width:0;height:60px`);const mp=H('div','bub now','--d:.4s','');mp.id='mePill';me.appendChild(mp);L.appendChild(me)});
 // 06 dnevnik: zvezek, platnica se ob hoverju odpre
@@ -570,11 +603,11 @@ const LB={};Object.keys(SECT).forEach(k=>{const s=SECT[k];const l=H('div','lbl',
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mob=()=>innerWidth<760;
 const VS=()=>Math.max(.66,Math.min(1.25,Math.min(innerWidth/1440,(innerHeight-20)/900)));
-const base=()=>mob()?{rx:50,rz:0,s:.255,tx:0,ty:-120}:{rx:56,rz:0,s:VS(),tx:0,ty:0};
+const base=()=>mob()?{rx:50,rz:0,s:.255,tx:0,ty:-120}:{rx:56,rz:0,s:VS()*.95,tx:0,ty:-46};
 let cur={rx:20,rz:-10,s:.55,tx:0,ty:40},tgt=base(),mx=.5,my=.5,focus=null,t0=performance.now();
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight});
 function goal(){if(focus){const s=SECT[focus];const z=mob()?.8:1.7*VS();return{rx:mob()?44:48,rz:0,s:z,tx:-(s.x-560)-(mob()?0:240/z),ty:-(s.y-330)+(mob()?-230:20)}}
-  const b=base();if(RM)return b;return{...b,rx:b.rx+(my-.5)*-7,rz:b.rz+(mx-.5)*10,tx:b.tx+(mx-.5)*-30,ty:b.ty+(my-.5)*-16}}
+  const b=base();if(RM)return b;return{...b,rx:b.rx+(my-.5)*-4.9,rz:b.rz+(mx-.5)*7,tx:b.tx+(mx-.5)*-21,ty:b.ty+(my-.5)*-11}}
 let sway=0,lu=0,DIRTY_T=performance.now()+4000;const DIRTY=(ms=1000)=>{DIRTY_T=Math.max(DIRTY_T,performance.now()+ms)};addEventListener('resize',()=>DIRTY());
 function frame(now){tgt=goal();sway+=(((mx-.5)*-5)-sway)*.04;const ls=VS(),la=sway+Math.sin(now/2400)*.6;lu+=((focus?1:0)-lu)*.07;$('#lampw').style.transform=`translateY(${-lu*260*ls}px) rotate(${la}deg) scale(${ls})`;$('#cone').style.transform=`translateX(-50%) translateY(${-lu*260*ls}px) rotate(${la}deg) scale(${ls})`;$('#cone').style.opacity=1-lu*.75;if(window.__ls!==ls){window.__ls=ls;$('#cone').style.top=`calc((13vh + 76px) * ${ls})`}const k=focus?.075:.06;for(const p in cur)cur[p]+=(tgt[p]-cur[p])*k;
   const cam=$('#cam');const ct=`rotateX(${cur.rx.toFixed(2)}deg) rotateZ(${cur.rz.toFixed(2)}deg) scale(${cur.s.toFixed(3)}) translate(${cur.tx.toFixed(1)}px,${cur.ty.toFixed(1)}px)`;let moved=false;if(ct!==cam.__t){cam.__t=ct;cam.style.transform=ct;moved=true;document.documentElement.style.setProperty('--rx',cur.rx.toFixed(2)+'deg');document.documentElement.style.setProperty('--rz',cur.rz.toFixed(2)+'deg')}
@@ -679,7 +712,7 @@ function setData(d){if(!d)return;DIRTY(1500);const now=new Date();$('#hDate').te
   for(const k in (d.sub||{}))if(LB[k]){LB[k].querySelector('.sub').textContent=d.sub[k];LB[k].querySelector('.lsub').textContent=d.sub[k]}
   setLB(d.top||[],d.me);setCamp(d.camp);setIz(d.izziv);if(d.vol!=null)setVolH(d.vol);if(d.hint===false)$('#hint').classList.add('gone');document.body.classList.add('ready')}
 addEventListener('message',(e)=>{if(e.source!==parent)return;const m=e.data||{};
-  if(m.t==='data')setData(m.d);else if(m.t==='vol')setVolH(m.v);else if(m.t==='close'){if(focus)close(true)}else if(m.t==='leave'){overUI=true;setHot(null)}});
+  if(m.t==='data')setData(m.d);else if(m.t==='vol')setVolH(m.v);else if(m.t==='open'){if(SECT[m.k]&&focus!==m.k)open(m.k)}else if(m.t==='close'){if(focus)close(true)}else if(m.t==='leave'){overUI=true;setHot(null)}});
 document.documentElement.addEventListener('mouseleave',()=>{overUI=true;setHot(null)});
 const DEMO={name:'Gašper',sub:{igraj:'2 sobi čakata',izziv:'še ni odigran',kampanja:'Zagradec · nivo 18',trgovina:'novo: zvoki',lestvica:'ti si 4. · 2.870',dnevnik:'zadnja: zmaga'},
   top:[{name:'Jaka',pts:4120,frame:'fire',color:'#e8b463'},{name:'Nejc',pts:3640,frame:'ruleta',color:'#5ad8ae'},{name:'Maja',pts:3090,frame:'aurora',color:'#b28cf0'}],me:{rank:4,pts:2870},
