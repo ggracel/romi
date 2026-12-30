@@ -1,0 +1,42 @@
+/* foqs.romi - povabila na igro */
+.iv-on .toast{z-index:120}
+.iv-in{width:min(460px,100%);text-align:left;padding:24px}.iv-in.b{width:min(800px,100%)}
+.iv-h{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}.iv-h h2{font-size:24px;margin:0}.iv-h p{margin:5px 0 0;color:var(--dim);font-size:14px}
+.iv-m .x-close{position:static;flex:none}
+.iv-l{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:20px;margin:18px 0 9px;font-weight:600;font-size:13.5px}.iv-two .iv-l:first-child,.iv-h+.iv-l{margin-top:0}
+.iv-l button,.iv-lnk{font-weight:600;font-size:13px;color:var(--teal);padding:4px 0}.iv-l button:hover,.iv-lnk:hover{text-decoration:underline;text-underline-offset:3px}.iv-l span{font:500 12px var(--mono);color:var(--mute)}.iv-sent .iv-l span{font:500 12.5px var(--inter);color:#a39d9e}
+.iv-list{max-height:min(330px,40dvh);overflow:auto;overscroll-behavior:contain;padding:2px}.iv-ppl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.iv-pc{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:13px 6px 11px;border:1px solid var(--line);border-radius:14px;transition:border-color .15s,background .15s}
+.iv-pc b,.iv-row b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}.iv-pc b{margin-top:7px}.iv-pc small,.iv-row small{display:block;font-size:12px;color:#a39d9e}
+.iv-pc:hover,.iv-row:hover{border-color:#6a6162}.iv-pc.on,.iv-row.on{border-color:var(--teal);background:rgba(70,190,197,.1)}.iv-pc.no .iv-av{opacity:.6}
+.iv-t{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line2);font-size:12px;font-weight:700;color:transparent}.on>.iv-t{background:var(--teal);border-color:var(--teal);color:#062a2c}.iv-pc .iv-t{position:absolute;right:8px;top:8px}
+.iv-av{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px}.iv-av>*{margin:0!important;--s:36px}.iv-av .av{width:36px;height:36px;font-size:14px;border:0}
+.iv-av.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--pos);border:2px solid var(--ink2);z-index:9}
+.iv-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;text-align:left}.iv-n{flex:1;min-width:0}
+.iv-msgs{display:flex;flex-wrap:wrap;gap:8px}.inp+.iv-msgs{margin-top:9px;gap:6px}.inp+.iv-msgs .iv-ch{flex:1 1 auto;padding:7px 8px;font-size:13px}
+.iv-ch{min-height:38px;padding:7px 13px;border:1px solid var(--line2);border-radius:11px;font-weight:500;font-size:13.5px;color:var(--dim);white-space:nowrap}.iv-ch:hover{border-color:#6a6162}.iv-ch.on{border-color:var(--teal);background:rgba(70,190,197,.14);color:var(--fg)}.iv-ch:disabled{opacity:.35;pointer-events:none}
+.iv-seg{display:flex;gap:6px}.iv-seg .iv-ch{flex:1;padding:7px 4px}.iv-seg+.iv-list{margin-top:9px}
+.iv-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.iv-less{margin-top:16px}
+.iv-in .iv-go{width:100%;height:50px;justify-content:center;margin-top:20px;border-radius:14px;font-size:15px;font-weight:700}
+.iv-none{margin:0;padding:18px;border:1px dashed var(--line2);border-radius:14px;color:var(--dim);font-size:14px;text-align:center}
+/* odgovor in vklop obvestil */
+.iv-an{width:min(400px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;padding:30px 24px 20px}.iv-an .x-close{position:absolute;right:16px;top:16px}
+.iv-an h2{font-size:25px;margin:16px 0 0}.iv-say{margin:10px 0 0;font-size:17px;font-weight:500;overflow-wrap:anywhere}.iv-inf{margin:9px 0 0;color:var(--dim);font-size:14px}
+.iv-big{display:grid;place-items:center;width:76px;height:76px}.iv-big>*{margin:0!important;--s:76px}.iv-big .av{width:76px;height:76px;font-size:29px;border:0}.iv-ic{width:72px;height:72px;border-radius:17px}
+.iv-half{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin-top:9px}.iv-half .btn{justify-content:center;height:48px;border-radius:14px;padding:0 8px}.iv-an .iv-inf+.iv-half{margin-top:20px}
+.iv-lnk.mu{color:#a39d9e;font-weight:500;margin-top:12px;min-height:36px}
+/* povabilo v igri */
+.iv-b{position:fixed;right:24px;top:80px;z-index:72;display:flex;gap:13px;width:min(380px,calc(100vw - 24px));padding:15px;border-radius:18px;background:#1a1617;border:1px solid var(--teal);box-shadow:0 20px 50px rgba(0,0,0,.55);animation:ivIn .42s cubic-bezier(.2,1.1,.4,1)}
+.iv-b img{width:42px;height:42px;border-radius:10px;flex:none}.iv-b>div{flex:1;min-width:0}.iv-b b{display:block;padding-right:22px;font-weight:600;font-size:14.5px;line-height:1.35}.iv-b p{margin:2px 0 0;font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+.iv-bb{display:flex;gap:8px;margin-top:12px}.iv-bb .btn{height:40px;padding:0 15px;font-size:13.5px}.iv-bx{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:9px;font-size:19px;line-height:1;color:#a39d9e}.iv-bx:hover{color:var(--fg)}
+@keyframes ivIn{from{transform:translateY(-22px);opacity:0}}
+.mob .iv-b{left:12px;right:12px;width:auto;top:calc(12px + env(safe-area-inset-top))}
+/* soba */
+#rp button.iv-seat{width:100%;text-align:left;border-color:rgba(70,190,197,.45);transition:background .15s}#rp button.iv-seat .av.empty{border:1px dashed rgba(70,190,197,.6);color:var(--teal)}#rp button.iv-seat .nm{font-style:normal;font-weight:600;color:var(--teal)}#rp button.iv-seat:hover{background:rgba(70,190,197,.1)}
+#rp .iv-sent{grid-column:1/-1}body:not(.mob) .iv-ss{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+.iv-sent{margin-top:4px}.iv-sent .iv-l{margin:14px 0 6px}.iv-s{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px;font-size:13.5px}.iv-s b{font-weight:600}.iv-s span{color:#a39d9e}.iv-s .y{color:var(--pos)}.iv-s .l{color:var(--warn)}
+.iv-sent>.iv-lnk{display:block;width:100%;margin-top:8px;padding:8px;text-align:center}
+#ivSet .sz-pre button.on{border-color:var(--teal);background:rgba(70,190,197,.14);color:var(--teal)}#ivSet .iv-lnk{font-size:inherit;padding:0}.iv-mut{margin-top:6px}
+.mh-row.iv-mh .ri{color:var(--teal)}
+@media(max-width:720px){.iv-two{grid-template-columns:minmax(0,1fr);gap:18px}.iv-in{padding:20px 18px}.iv-an{padding:28px 18px 16px}.iv-in.b .iv-list{max-height:200px}}
+@media(prefers-reduced-motion:reduce){.iv-b{animation:none}}

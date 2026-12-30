@@ -2,6 +2,7 @@
 import * as E from './engine.js?v=43';
 import * as LV from './live.js?v=2';
 import * as LN from './learn.js?v=1';
+import * as IV from './invite.js?v=1';
 import { createFeel } from './feel.js?v=1';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
@@ -18,7 +19,7 @@ const red = (s) => s === '♥' || s === '♦';
 const S = { user: null, rooms: [], room: null, players: [], view: null, sel: new Set(), order: [], sort: 'rank', offset: 0, handOrder: [], busy: false, lastLogLen: 0, prevTurn: null, prevRound: 0 };
 
 /* ================= transport ================= */
-let sb = null, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth, beacon = () => {}, kepSend = () => {};
+let sb = null, iapi, api, subscribeRooms, subscribeRoom, unsubscribeRoom, auth, beacon = () => {}, kepSend = () => {};
 if (!MOCK) {
   if (!window.supabase) { document.body.dataset.screen = 'login'; document.querySelector('[data-view="login"]').hidden = false; document.getElementById('lgErr').textContent = 'Prijava se ni naložila. Osveži stran.'; throw new Error('supabase-js manjka'); }
   // Brez navigator.locks: ko je hub odprt v drugem zavihku, zaklep lahko zadrži romi in getSession vrne prazno.
@@ -33,7 +34,7 @@ if (!MOCK) {
     if (s) memSession = s;
     return s ? s.access_token : null;
   }
-  async function post(body, tok) { const r = await fetch(SB_URL + '/functions/v1/romi?forceFunctionRegion=eu-west-1', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({ error: 'Strežnik se ne odziva. Poskusi še enkrat.' })); return { r, j }; }
+  async function post(body, tok, fn = 'romi') { const r = await fetch(SB_URL + '/functions/v1/' + fn + '?forceFunctionRegion=eu-west-1', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({ error: 'Strežnik se ne odziva. Poskusi še enkrat.' })); return { r, j }; }
   // klic, ki preživi zaprtje zavihka (keepalive), brez čakanja na odgovor
   beacon = (body) => { const tok = memSession && memSession.access_token; if (!tok) return; try { fetch(SB_URL + '/functions/v1/romi?forceFunctionRegion=eu-west-1', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch (_) {} };
   api = async (body) => {
@@ -45,6 +46,8 @@ if (!MOCK) {
     if (!r.ok) throw new Error(j.error || 'Napaka.');
     return j;
   };
+  // povabila: ista prijava, ločena funkcija
+  iapi = async (body) => { let tok = await token(false); if (!tok) throw new Error('Prijava je potekla, prijavi se znova.'); let { r, j } = await post(body, tok, 'romi-invite'); if (r.status === 401) { tok = await token(true); if (tok) ({ r, j } = await post(body, tok, 'romi-invite')); } if (!r.ok) throw new Error(j.error || 'Napaka.'); return j; };
   auth = {
     async session() { let s = null; try { s = (await sb.auth.getSession()).data.session; } catch (_) {} if (!s) { try { s = (await sb.auth.refreshSession()).data.session; } catch (_) {} } if (s) memSession = s; return s?.user ?? null; },
     async login(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw new Error('Napačen e-naslov ali geslo.'); memSession = data.session; return data.user; },
@@ -358,7 +361,7 @@ const meldAt = (t) => t && (t.closest('.meld') || (t.closest('.mh') && t.closest
 document.addEventListener('mousemove', (e) => { if (S.hvMi == null) return; const w = e.target.closest && e.target.closest('.mh'); if (w && +w.dataset.mi === S.hvMi) return; S.hvMi = null; $$('.mh.hv').forEach((x) => x.classList.remove('hv')); }, { passive: true });
 function renderSize() { ['hand', 'pile', 'meld'].forEach((k) => { $(`#mSize [data-v="${k}"]`).value = S.size[k]; $(`#mSize [data-o="${k}"]`).textContent = S.size[k] + ' %'; }); }
 function setSize(k, v) { S.size[k] = v; try { localStorage.setItem(SZ_KEY, JSON.stringify(S.size)); } catch (_) {} renderSize(); applySizes(); }
-function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); $('#mSize').hidden = false; }
+function openSize() { document.body.classList.remove('menu-open'); renderSize(); renderSnd(); renderVol(); IV.settings($('#ivSet')); $('#mSize').hidden = false; }
 document.body.style.setProperty('--zm', S.size.meld / 100);
 const T3D_KEY = 'romi-3d'; S.t3d = true; try { if (localStorage.getItem(T3D_KEY) === '0') S.t3d = false; } catch (_) {}
 $$('.sz-3d [data-3d]').forEach((b) => (b.onclick = () => { S.t3d = b.dataset['3d'] === '1'; try { localStorage.setItem(T3D_KEY, S.t3d ? '1' : '0'); } catch (_) {} apply3d(); }));
@@ -492,7 +495,7 @@ $('#lgEye').onclick = () => { lgEye($('#lgPass').type === 'password'); $('#lgPas
 $('#lgForgot').onclick = () => { lgMode('fg'); $('#lgEmail').focus(); };
 $('#lgBack').onclick = () => { lgMode('in'); $('#lgEmail').focus(); };
 $$('#lgSeg button').forEach((b) => (b.onclick = () => { lgMode(b.dataset.m); (b.dataset.m === 'up' ? $('#lgName') : $('#lgEmail')).focus(); }));
-$('#btnLogout').onclick = async () => { await auth.logout(); location.reload(); };
+$('#btnLogout').onclick = async () => { await Promise.race([IV.pushOff(), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}); await auth.logout(); location.reload(); };
 
 /* ================= prva stran na računalniku: miza v gostilni (hub.html v okvirju) =================
    Na računalniku je prva stran 3D miza (hub.html). Klik na predmet odpre isto vsebino kot prej:
@@ -571,10 +574,10 @@ function dockRender() {
     sub = (k < 1 ? 'soba je polna' : k === 1 ? '1 prosto mesto' : k === 2 ? '2 prosti mesti' : k + ' prosta mesta') + ' · ' + r.turn_time + ' s na potezo · ' + (r.stake > 0 ? 'vložek ' + r.stake : 'brez vložka');
     av = ps.map((p, i) => avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'dk' + r.id + i)).join('') + Array.from({ length: k }, () => '<div class="av empty">+</div>').join(''); }
   const n = all - (q ? 1 : 0);
-  const html = `<div class="who"><b title="${esc(name || '')}">${q ? esc(name) : 'Nobena soba ne čaka'}</b><small>${q ? esc(sub) : 'Odpri svojo in prijatelji jo vidijo na seznamu.'}</small></div>${av ? `<div class="avs">${av}</div>` : ''}${q ? `<button class="btn pri" data-d="go">${btn}</button>` : ''}${n > 0 ? `<button class="btn" data-d="all">${q ? 'Še ' + nSob(n) : 'Poglej sobe'}</button>` : ''}${mine || (q && n > 0) ? '' : `<button class="btn${q ? '' : ' pri'}" data-d="new">Nova soba</button>`}`;
+  const html = `<div class="who"><b title="${esc(name || '')}">${q ? esc(name) : 'Nobena soba ne čaka'}</b><small>${q ? esc(sub) : 'Odpri svojo in prijatelji jo vidijo na seznamu.'}</small></div>${av ? `<div class="avs">${av}</div>` : ''}${q ? `<button class="btn pri" data-d="go">${btn}</button>` : ''}${n > 0 ? `<button class="btn" data-d="all">${q ? 'Še ' + nSob(n) : 'Poglej sobe'}</button>` : ''}${IV.isOn() && !mine && !lv ? `<button class="btn${q ? '' : ' pri'}" data-d="inv">${q ? 'Povabi' : 'Povabi na igro'}</button>` : ''}${mine || (q && n > 0) ? '' : `<button class="btn${q || IV.isOn() ? '' : ' pri'}" data-d="new">Nova soba</button>`}`;
   d.dataset.q = q || ''; if (d.__h !== html) { d.__h = html; d.innerHTML = html; } d.classList.add('on'); fireAttach(d); syncAnims();
 }
-$('#dock').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'all') return hubSend({ t: 'open', k: 'igraj' }); const t = b.dataset.d === 'new' ? $('#roomNew') : $('#rooms ' + $('#dock').dataset.q); if (t && !b.dataset.w) { b.dataset.w = 1; setTimeout(() => delete b.dataset.w, 1200); t.click(); } };
+$('#dock').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'inv') return IV.open(); if (b.dataset.d === 'all') return hubSend({ t: 'open', k: 'igraj' }); const t = b.dataset.d === 'new' ? $('#roomNew') : $('#rooms ' + $('#dock').dataset.q); if (t && !b.dataset.w) { b.dataset.w = 1; setTimeout(() => delete b.dataset.w, 1200); t.click(); } };
 $('#dock').addEventListener('pointerenter', () => hubSend({ t: 'leave' }));
 const meMenu = (on) => { $('#meMenu').classList.toggle('on', on); $('#meChip').setAttribute('aria-expanded', on); };
 $('#meChip').onclick = () => { if (document.body.classList.contains('hubon')) meMenu(!$('#meMenu').classList.contains('on')); };
@@ -596,6 +599,11 @@ async function loadRooms() {
 // pravila, namigi in vodena prva igra (learn.js)
 LN.init({ cardEl, backEl, toast, snd: (k) => gsnd(k), esc: (s) => esc(s), name: () => myName(), fresh: () => Date.now() - Date.parse(S.user?.created_at || 0) < 3 * 864e5, seen: (set) => { if (set && !PF.srv.learn) { PF.srv.learn = true; pfRpc('romi_prefs_set', { p: { learn: true } }).catch((e) => console.warn('povabilo', e && e.message)); } return !!PF.srv.learn; }, play: async () => { if (document.body.dataset.screen !== 'lobby') await enterLobby(); $('#roomNew')?.click(); } });
 ['#btnRules', '#btnRules2', '#mhRules', '#bRules'].forEach((q) => ($(q).onclick = () => LN.sheet('rules')));
+// povabila na igro (invite.js)
+IV.init({ MOCK, sb: () => sb, fn: (b) => iapi(b), user: () => S.user, room: () => S.room, players: () => S.players, toast, esc: (s) => esc(s), av: (n, i, id, k) => avHTML(n, COLORS[i % 4], frameOf(id), k), looks: (ids) => ensureLooks(ids), fire: (el) => { fireAttach(el); syncAnims(); }, coins: () => (S.wallet && S.wallet.coins) || 0, snd: () => gsnd('coins'),
+  create: async (stake) => { const r = await call({ action: 'create', name: 'Soba · ' + myName().split(' ')[0], turn_time: 60, stake }); return r && r.room; }, enterRoom: (r) => enterRoom(r), join: (id) => call({ action: 'join', room_id: id }), leave: async () => { await call({ action: 'leave' }); unsubscribeRoom(); S.room = null; },
+  renderRoom: () => { if (document.body.dataset.screen === 'create') renderRoom(); }, redraw: () => { if (document.body.dataset.screen === 'lobby') { dockRender(); MH.hk = null; mhRender(); } else if (document.body.dataset.screen === 'create') renderRoom(); },
+  modalOpen: () => $$('.modal,.spinw,.news-modal,#learn').some((m) => !m.hidden && m.getClientRects().length) });
 LV.init({ sb: () => sb, MOCK, user: () => S.user, name: () => myName(), onChange: () => { S.live = LV.state(); if (document.body.dataset.screen === 'lobby') { renderRooms0(); mhRender(); loadLeaderboard(); loadHist().then(histMini); } } });
 function lvBadge() { const l = S.live || {}; return l.pending ? '<span class="bd">POTRDI</span>' : l.active ? '<span class="bd">MIZA TEČE</span>' : ''; }
 function liveSync() { if (!S.user) return; LV.check().then((st) => { S.live = st; if (document.body.dataset.screen === 'lobby') { renderRooms0(); mhRender(); } }).catch(() => {});
@@ -603,7 +611,7 @@ function liveSync() { if (!S.user) return; LV.check().then((st) => { S.live = st
 // povabilo k učenju počaka na nastavitve iz profila, da se zaprto povabilo ne pokaže še enkrat
 async function learnInvite() { for (let i = 0; i < 20 && !(S.user && PF.ready && PF.uid === S.user.id); i++) await new Promise((r) => setTimeout(r, 300)); if (PF.ready && document.body.dataset.screen === 'lobby') LN.invite(true); }
 async function enterLobby() {
-  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; MH.pop = true; MH.hk = null; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); learnInvite(); liveSync(); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
+  unwake(); document.body.classList.remove('menu-open'); show('lobby'); MH.mv = 'home'; MH.pop = true; MH.hk = null; mhRender(); hubSync(); hubPanel(null); hubSend({ t: 'close' }); newsInit(); loadLeaderboard(); loadHist().then(histMini); learnInvite(); liveSync(); IV.enter(); await loadRooms(); subscribeRooms(() => { if (document.body.dataset.screen === 'lobby') loadRooms(); });
   // če sem že v sobi (npr. osvežitev strani), me vrni vanjo
   loadCamp().then(() => renderToday()); loadWallet(); giftCheck();
   const mine = S.allPlayers.find((p) => p.user_id === S.user.id); const r = mine && S.rooms.find((x) => x.id === mine.room_id);
@@ -852,10 +860,11 @@ function renderRoom() {
   $('#wiNote').textContent = isAdmin ? 'Prijatelji vidijo sobo na seznamu in se kar pridružijo.' : 'Počakaj, da admin začne igro. Stran se osveži sama.';
   const stIn = S.stakeInfo && S.stakeInfo.room === S.room.id ? S.stakeInfo : null; const stShort = (S.room.stake > 0 && stIn && stIn.stake === S.room.stake ? stIn.short : []) || []; const stEff = (S.room.stake > 0 && stIn && stIn.stake === S.room.stake && stIn.eff) || {};
   renderWiStake(); $('#wiStkN').textContent = (S.room.stake > 0 ? S.room.stake + ' cekinov' : 'brez') + ($('#crInfo').classList.contains('stk-open') ? ' ▴' : ' ▾');
-  $('#rp').innerHTML = S.players.map((p, i) => `<div class="rpl">${avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'rp' + i)}<div class="nm">${esc(p.name)}${p.user_id === S.room.admin ? ' <small>admin</small>' : ''}${p.is_bot ? ' <span class="small-note">bot</span>' : ''}${p.user_id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}${stEff[p.user_id] != null ? ` <span class="bidc${stShort.includes(p.user_id) ? ' all' : stEff[p.user_id] > S.room.stake ? ' up' : ''}">${stShort.includes(p.user_id) ? (stEff[p.user_id] > 0 ? 'vse: ' + stEff[p.user_id] : 'brez vložka') : stEff[p.user_id]}</span>` : ''}</div>${isAdmin && p.user_id !== S.user.id ? `<button class="x" data-k="${p.user_id}" title="Odstrani">×</button>` : ''}</div>`).join('') + Array.from({ length: 4 - S.players.length }, () => '<div class="rpl empty"><div class="av empty">+</div><div class="nm">Prosto mesto</div></div>').join('');
+  $('#rp').innerHTML = S.players.map((p, i) => `<div class="rpl">${avHTML(p.name, COLORS[i], p.is_bot ? null : frameOf(p.user_id), 'rp' + i)}<div class="nm">${esc(p.name)}${p.user_id === S.room.admin ? ' <small>admin</small>' : ''}${p.is_bot ? ' <span class="small-note">bot</span>' : ''}${p.user_id === S.user.id ? ' <span class="small-note">(ti)</span>' : ''}${stEff[p.user_id] != null ? ` <span class="bidc${stShort.includes(p.user_id) ? ' all' : stEff[p.user_id] > S.room.stake ? ' up' : ''}">${stShort.includes(p.user_id) ? (stEff[p.user_id] > 0 ? 'vse: ' + stEff[p.user_id] : 'brez vložka') : stEff[p.user_id]}</span>` : ''}</div>${isAdmin && p.user_id !== S.user.id ? `<button class="x" data-k="${p.user_id}" title="Odstrani">×</button>` : ''}</div>`).join('') + Array.from({ length: 4 - S.players.length }, () => IV.seat(isAdmin)).join('');
   $$('#rp .x').forEach((b) => (b.onclick = () => call({ action: 'kick', user_id: b.dataset.k })));
   fireAttach($('#rp')); syncAnims(); ensureLooks(S.players.filter((p) => !p.is_bot).map((p) => p.user_id)).then((ch) => { if (ch && document.body.dataset.screen === 'create') renderRoom(); });
   if (isAdmin && S.players.length < 4) { const bb = document.createElement('button'); bb.className = 'btn'; bb.style.cssText = 'width:100%;justify-content:center;margin-top:4px;font-size:12.5px'; bb.textContent = '+ Dodaj testnega bota'; bb.onclick = () => { if (S.room.stake > 0 && !confirm('Z botom v sobi vložek ni mogoč. Dodam bota in umaknem vložek?')) return; call({ action: 'add_bot' }); }; $('#rp').appendChild(bb); }
+  IV.roomDraw($('#rp'), S.room, S.players);
   $('#rpN').textContent = S.players.length + '/4'; $('#rpLive').innerHTML = '<span class="spin"></span> v živo';
   const b = $('#bStart'); b.hidden = !isAdmin; { const stOn = S.room.stake > 0 && !S.players.some((p) => p.is_bot); const potN = stOn ? Object.values(stEff).reduce((x, y) => x + y, 0) : 0; b.disabled = S.players.length < 2; b.textContent = S.players.length < 2 ? 'Čakamo še enega igralca' : 'Začni igro (' + plIg(S.players.length) + ')' + (stOn && potN ? ' · kasa ' + potN : ''); if (S.room.bet && !S.room.bet.done) b.disabled = true; }
   $('#btnLeave').textContent = isAdmin ? 'Zapri sobo' : 'Zapusti sobo';
@@ -1996,6 +2005,7 @@ function mhRender() { const sec = $('section[data-view="lobby"]'), body = $('#mh
     <button class="mh-tile" data-a="live" style="--c:#ff7b6e"><i class="gl"></i>${lvBadge()}<span class="ti"><svg viewBox="0 0 24 24">${MH_IC.live}</svg></span><b>V živo</b><span>prave karte, točke tukaj</span></button>
     <button class="mh-tile" data-a="camp" style="--c:#f0c35a"><i class="gl"></i><span class="ti"><svg viewBox="0 0 24 24">${MH_IC.map}</svg></span><b>Kampanja</b><span>${won >= NL ? 'lovi še zvezdice' : esc(nch.place) + ' · miza ' + nextLv}</span><div class="pg"><i style="width:${Math.round(won / NL * 100)}%"></i></div></button>
     <button class="mh-tile" data-a="daily" style="--c:#b28cf0"><i class="gl"></i>${info ? `<span class="bd">${dDone ? 'OPRAVLJENO' : dr ? 'NEDOKONČAN' : 'ŠE ČAKA'}</span>` : ''}<span class="ti"><svg viewBox="0 0 24 24">${MH_IC.medal}</svg></span><b>Dnevni izziv</b><span>${dDone ? 'tvoj rezultat: ' + dr.score : 'ista mešanica za vse'}</span></button></div>
+    ${IV.isOn() ? `<button class="mh-row iv-mh" data-iv="open"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.live}</svg></span><span><b>Povabi na igro</b><small>prijatelji dobijo obvestilo</small></span></button>` : ''}
     <button class="mh-row ${avail ? 'hot' : ''}" data-a="spin"><span class="ri"><svg viewBox="0 0 24 24">${MH_IC.slot}</svg></span><span><b>${avail ? 'Potegni ročico' : 'Danes zavrteno'}</b><small>${info ? st + '. dan zapored' + (avail ? '' : ', pridi jutri') : 'dnevni avtomat'}</small></span><span class="d7">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<i class="${d < st || (d === st && !avail) ? 'on' : d === st ? 'now' : ''}"></i>`).join('')}</span></button>
     <button class="mh-row" data-a="lb"><span class="ri t"><svg viewBox="0 0 24 24">${MH_IC.lb}</svg></span><span><b>Lestvica</b><small>${myPl ? 'ti si ' + myPl + '.' : 'odigraj igro do 500'}</small></span><span class="pod">${pod.map((r) => `<span>${avHTML(r.name, COLORS[lb.indexOf(r) % 4], frameOf(r.user_id), 'mhl' + lb.indexOf(r))}<em>${r.points}</em></span>`).join('')}</span></button>
     <button class="mh-row ${canClaim ? 'hot' : ''}" data-a="tasks"><span class="ring" style="--p:${tasks.length ? nDone / tasks.length : 0}"><span>${nDone}/${tasks.length || 3}</span></span><span><b>Dnevne naloge</b><small>${canClaim ? 'poberi nagrado' : nDone >= tasks.length && tasks.length ? 'vse opravljeno' : 'vsaka +15 cekinov'}</small></span></button>
@@ -2031,6 +2041,7 @@ function hbVis(el) { return !!el && !el.hidden && el.getClientRects().length > 0
 function hbBack() { const scr = document.body.dataset.screen, q = (s) => $(s);
   if (hbVis(q('#fbBig'))) { q('#fbBig').hidden = true; return true; }
   if (q('#fbDr') && q('#fbDr').classList.contains('on')) { fbClose(); return true; }
+  if (IV.close()) return true;
   if (hbVis(q('#spinW'))) { toast('Avtomat zapreš z gumbom na njem.'); return true; }
   for (const [m, x] of [['#mSize', '#sizeX'], ['#mShop', '#shopX'], ['#mDaily', null]]) { if (hbVis(q(m))) { if (x && q(x)) q(x).click(); else q(m).hidden = true; return true; } }
   const nw = q('#newsCard.news-modal'); if (nw) { const b = nw.querySelector('.nw-skip'); if (b) { b.click(); return true; } }
