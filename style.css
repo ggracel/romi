@@ -2547,3 +2547,34 @@ body.feel .center .pile .stack:active{scale:.94;translate:0 4px;transition-durat
 .fl-ring{position:fixed;z-index:60;pointer-events:none;border:2px solid rgba(255,236,200,.6);border-radius:12px}
 .fl-pts{position:fixed;z-index:95;pointer-events:none;font:800 44px/1 var(--poppins);letter-spacing:-.04em;color:#ffe08a;text-shadow:0 4px 18px rgba(0,0,0,.65)}
 .fl-bit{position:fixed;z-index:94;pointer-events:none;font-style:normal;font-size:22px;line-height:1}
+
+/* živi mizi: Štiri barve in Stara lipa (miza-barve.js, miza-lipa.js) */
+body.t-stiribarve[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#1a1712,#070605 75%)}
+body.t-stiribarve:not(.mob) .game .table{background:none;box-shadow:none;border:0}
+body.t-stiribarve:not(.mob) .game .table::before{inset:-4.5% -2.6%;border:0;border-radius:0;background:url(backs/stol-barve.webp?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 26px 34px rgba(0,0,0,.6))}
+body.t-stiribarve:not(.mob):not(.t3d) .game .table{padding:50px 84px 44px}
+body.t-stiribarve:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
+.bv-m.t-stiribarve-m{background:url(backs/stol-barve-m.webp?v=1) center/100% 100% no-repeat}
+body.t-stiribarve.mob[data-screen=game] #bg>canvas:first-child{opacity:0}
+.felt-pv.f-stiribarve{background:#0b0907 url(backs/stol-barve-s.webp?v=1) center/108% 116% no-repeat;position:relative;border-color:transparent;overflow:hidden}
+.felt-pv.f-stiribarve::after{content:"";position:absolute;inset:0;background:url(backs/barve-sij-s.webp?v=1) center/108% 116% no-repeat;animation:gtBreath 3s ease-in-out infinite;pointer-events:none}
+.felt-pv.f-stiribarve .card{position:relative;z-index:1}
+body.t-lipa[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#1b1a12,#070705 75%)}
+body.t-lipa:not(.mob) .game .table{background:none;box-shadow:none;border:0}
+body.t-lipa:not(.mob) .game .table::before{inset:-4.5% -2.6%;border:0;border-radius:0;background:url(backs/stol-lipa.webp?v=1) center/100% 100% no-repeat;filter:drop-shadow(0 26px 34px rgba(0,0,0,.6))}
+body.t-lipa:not(.mob):not(.t3d) .game .table{padding:50px 84px 44px}
+body.t-lipa:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
+.bv-m.t-lipa-m{background:url(backs/stol-lipa.webp?v=1) center/100% 100% no-repeat}
+body.t-lipa.mob[data-screen=game] #bg>canvas:first-child{opacity:0}
+.felt-pv.f-lipa{background:#0b0a07 url(backs/stol-lipa-s.webp?v=1) center/108% 116% no-repeat;position:relative;border-color:transparent;overflow:hidden}
+.felt-pv.f-lipa::after{content:"";position:absolute;inset:0;background:url(backs/lipa-sij-s.webp?v=1) center/108% 116% no-repeat;animation:gtBreath 3s ease-in-out infinite;pointer-events:none}
+.felt-pv.f-lipa .card{position:relative;z-index:1}
+body:not(.mob) .game .table>.bv-c{position:absolute!important;left:-2.6%;top:-4.5%;width:105.2%;height:109%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s}
+body:not(.mob):not(.t3d) .game .table>.bv-c{left:-4px;top:-2%;width:calc(100% + 8px);height:104%}
+body .game .table>.bv-c.rdy,#bg .bv-m>.bv-c.rdy{opacity:1}
+body.t-lipa.t3d:not(.mob) .game .table .zone.z-me{bottom:74px}
+#bg .bv-m{position:absolute;left:50%;top:50%;width:104vw;height:112vh;transform:translate(-50%,-50%);opacity:.5}
+body.por #bg .bv-m{width:104vh;height:112vw;transform:translate(-50%,-50%) rotate(90deg);opacity:.68}
+#bg .bv-m>.bv-c{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
+body.t-stiribarve.t3d:not(.mob) .game .table .zone.z-me .zh{bottom:-8px}
+body.t-stiribarve:not(.mob):not(.t3d) .game .table::before{background-image:url(backs/stol-barve-t.webp?v=1)}

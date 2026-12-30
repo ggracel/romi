@@ -4,6 +4,8 @@ import * as LV from './live.js?v=2';
 import * as LN from './learn.js?v=1';
 import * as IV from './invite.js?v=1';
 import { createFeel } from './feel.js?v=1';
+import { createBarve } from './miza-barve.js?v=1';
+import { createLipa } from './miza-lipa.js?v=1';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
@@ -89,7 +91,7 @@ if (!MOCK) {
   const mDay = () => new Date().toISOString().slice(0, 10);
   M.camp = { 1: 3, 2: 2, 3: 1 }; M.taskProg = { play1: 0, lay: 2, swap: 1 }; M.taskClaimed = [];
   M.wallet = { coins: 340, streak: 2, last_daily: '', owned: ['back_classic', 'face_classic'], back: 'classic', face: 'classic', felt: 'classic', frame: 'classic', fx: 'classic', snd: 'classic' }; M.dailyResult = null;
-  const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250, back_ember: 900, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700, frame_neon: 250, frame_gold: 300, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000, fx_sij: 300, fx_odmev: 400, fx_as: 400, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400, snd_surprise: 400 };
+  const MSHOP = { back_gold: 400, back_night: 300, back_wine: 300, face_big: 500, felt_zelena: 250, felt_modra: 250, felt_bordo: 250, felt_kava: 250, felt_grafit: 250, back_ember: 900, back_topo: 1000, back_marmor: 1000, back_nebo: 1200, back_deco: 1200, back_neon: 1500, felt_karo: 400, felt_les: 450, felt_zvezdna: 500, felt_casino: 700, felt_stiribarve: 1200, felt_lipa: 1500, frame_neon: 250, frame_gold: 300, frame_ruleta: 800, frame_fire: 900, frame_volt: 1000, frame_opal: 1000, frame_aurora: 1000, frame_sunset: 1000, fx_sij: 300, fx_odmev: 400, fx_as: 400, snd_karta: 150, snd_pop: 200, snd_svist: 300, snd_prdec: 400, snd_surprise: 400 };
   const mockTasks = (g) => { if (!g) return; const p = g.players[0]; const ev = p.ev || {}, sent = p.evSent || {}; for (const k of Object.keys(ev)) M.taskProg[k] = (M.taskProg[k] || 0) + (ev[k] - (sent[k] || 0)); p.evSent = { ...ev }; if (g.status === 'finished' && !g.tasksDone && !g.abandoned) { g.tasksDone = true; M.taskProg.play1 = (M.taskProg.play1 || 0) + 1; } };
   const mockCamp = (g) => { if (!g || !g.campaign || g.status !== 'finished' || g.coinsDone || g.abandoned) return; g.coinsDone = true; g.awards = {}; const res = E.campaignResult(g); if (!res) return; const lv = E.CAMPAIGN.levels.find((x) => x.n === g.campaign); const prev = M.camp[g.campaign] || 0; const parts = []; if (res.won && !prev) parts.push({ label: 'Prva zmaga na nivoju ' + lv.n, n: lv.coins }); if (res.stars > prev) parts.push({ label: 'Nove zvezdice ×' + (res.stars - prev), n: 10 * (res.stars - prev) }); if (res.won && prev) parts.push({ label: 'Spet zmaga', n: 5 }); const total = parts.reduce((a, x) => a + x.n, 0); if (res.stars > prev) M.camp[g.campaign] = res.stars; M.wallet.coins += total; let unlock = null; if (res.won && !prev && lv.unlock) { M.wallet.owned.push(...[].concat(lv.unlock)); unlock = lv.unlock; } g.awards[res.seat] = { total, parts, credited: total, place: res.won ? 0 : 1, campaign: { ...res, prev, unlock } }; };
   M.coins = { b1: 732, b2: 210, b3: 130 };
@@ -1051,6 +1053,8 @@ function render(prev) {
   scaleVars($('.center'), S.size.pile); fitHand(); newsDots(); fireAttach($('#game') || document); syncAnims();
   if (feel.on()) feel.place(); else { feel.place(); flipHand(before); }
   if (S.hideNew) $$('#hand .card').forEach((e) => { if (!S.hideNew.has(e.dataset.id)) e.style.visibility = 'hidden'; });
+  // med deljenjem so vidne samo karte, ki so že priletele, tudi če se roka vmes nariše na novo
+  if (S.deal) $$('#hand .card').forEach((e) => { if (!S.deal.has(e.dataset.id)) e.style.visibility = 'hidden'; });
   if (S.jsBusy && S.jsBefore) $$('#hand .card').forEach((e) => { if (!S.jsBefore.has(e.dataset.id)) e.style.visibility = 'hidden'; });
   // predogled
   const pv = $('#prev');
@@ -1113,7 +1117,7 @@ function render(prev) {
   // obvestila ob spremembi poteze / runde
   if (prev && prev.turn !== v.turn && myTurn) { bCall('Tvoja poteza', 't', v.phase === 'draw' ? 'Najprej vleci' : ''); turnAlert(); }
   if (!myTurn) titleBack();
-  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => bCall('Začneš ti', 't', 'Najprej vleci'), T3D() ? 4300 : 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); render(); if (T3D()) { top3(true, false); const tt = $('.game .table'); if (tt) tt.classList.add('dealing'); $$('#hand .card').forEach((e) => (e.style.visibility = 'hidden')); } setTimeout(() => dealAnim(), 250); return; }
+  if (v.round >= 1 && v.phase !== 'roundEnd' && S.dealtRound !== v.round) { S.dealtRound = v.round; if (myTurn && v.phase === 'draw') { setTimeout(() => bCall('Začneš ti', 't', 'Najprej vleci'), T3D() ? 4300 : 1400); turnAlert(); } S.handOrder = sortHand(v.me.hand.map(parse), S.sort).map((c) => c.id); dealHide(); render(); if (T3D()) { top3(true, false); const tt = $('.game .table'); if (tt) tt.classList.add('dealing'); } setTimeout(() => dealAnim(), 250); return; }
   if (prev && prev.log.length && v.log.length && v.log[v.log.length - 1].m !== prev.log[prev.log.length - 1].m) { const last = v.log[v.log.length - 1].m; if (!last.startsWith(myName())) toast(last); }
 }
 /* miza B: veliki napisi čez mizo, iskrice, val ob pristanku karte (samo transform/opacity) */
@@ -1193,10 +1197,11 @@ async function doDraw(from) { const v = S.view; if (!v || v.turn !== v.me.seat) 
     finally { S.busy = false; document.body.classList.remove('wait'); NETLOG.push(['draw_fast', Math.round(performance.now() - t0), okf, Date.now()]); if (NETLOG.length > 300) NETLOG.shift(); } }
   if (!r) r = await call({ action: 'draw', from });
   if (fl) { nid = r && S.view.me.hand.find((x) => !before.has(x)); if (!nid) dead = true; await anim; if (S.hideNew === before) S.hideNew = null; const e = nid && $(`#hand .card[data-id="${CSS.escape(nid)}"]`); $$('#hand .card').forEach((x) => { if (!before.has(x.dataset.id)) x.style.visibility = ''; });
-    if (e) { feel.landed(nid); if (from === 'deck' && isJ(nid)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); wlGlow(); } } return; }
+    if (e) { feel.landed(nid); ziveMize.forEach((m) => m.draw()); if (from === 'deck' && isJ(nid)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); wlGlow(); ziveMize.forEach((m) => m.joker()); } } return; }
   if (!r) return;
   await anim;
-  $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); wlGlow(); } } }); }
+  ziveMize.forEach((m) => m.draw());
+  $$('#hand .card').forEach((e) => { if (!before.has(e.dataset.id)) { e.animate([{ transform: 'translateY(-10px)', opacity: .6 }, { transform: 'none', opacity: 1 }], { duration: 220 }); if (from === 'deck' && E.isJ && E.isJ(e.dataset.id)) { bCall('Joker', 'j'); bSparks(rectOf(e), 10); wlGlow(); ziveMize.forEach((m) => m.joker()); } } }); }
 /* mešanje kupa: hrbti kart se razdelijo na dva kupčka in se prepletejo nazaj */
 function shuffleFx(delay = 0) { const st = $('#pDeck .stack'); if (!st) return Promise.resolve(); const r = rectOf(st); if (RMOT) return new Promise((ok) => setTimeout(ok, delay + 300));
   return new Promise((ok) => setTimeout(() => { const box = document.createElement('div'); box.className = 'shuf-fx'; box.style.cssText = `position:fixed;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;z-index:80;pointer-events:none`;
@@ -1363,19 +1368,21 @@ function fly(node, from, to, { dur = 520, delay = 0, rot = 0, fade = '' } = {}) 
     g.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) rotate(${rot}deg) scale(${(1 + sx) / 2},${(1 + sy) / 2})`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(${sx},${sy})` }], { duration: dur, delay, easing: EASE, fill: 'forwards' }).onfinish = () => { g.remove(); if (fid) { S.flying.delete(fid); $$(`.meld .card[data-id="${CSS.escape(fid)}"], #hand .card[data-id="${CSS.escape(fid)}"]`).forEach((e) => (e.style.visibility = '')); } res(); }; });
 }
 function flipHand(before) { $$('#hand .card').forEach((e) => { const o = before.get(e.dataset.id); if (!o) return; const n = e.getBoundingClientRect(); const dx = o.left - n.left, dy = o.top - n.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return; e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,0)' }], { duration: 380, easing: EASE, composite: 'add' }); }); }
+function dealHide() { const d = S.deal = new Set(); clearTimeout(S.dealT); S.dealT = setTimeout(() => { if (S.deal === d) dealShow(); }, 9000); }
+function dealShow() { S.deal = null; clearTimeout(S.dealT); $$('#hand .card').forEach((e) => (e.style.visibility = '')); }
 function dealAnim(tries = 0) {
   const deck = $('#pDeck .stack'); const tb = $('.game .table'); const intro = T3D() && tb && tb.classList.contains('top3');
   // igra se včasih še odpira: počakaj, da je miza na zaslonu, da se deljenje res vidi
-  if (!deck || document.body.dataset.screen !== 'game' || !rectOf(deck).w) { if (tries < 14) return void setTimeout(() => dealAnim(tries + 1), 180); if (tb) { tb.classList.remove('dealing'); top3(false, true); } return; }
+  if (!deck || document.body.dataset.screen !== 'game' || !rectOf(deck).w) { if (tries < 14) return void setTimeout(() => dealAnim(tries + 1), 180); if (tb) { tb.classList.remove('dealing'); top3(false, true); } dealShow(); return; }
   const go = () => { const dr = rectOf(deck); gsnd('deal');
-    const mine = $$('#hand .card'); mine.forEach((e) => (e.style.visibility = 'hidden'));
+    const mine = $$('#hand .card').map((e) => e.dataset.id), deal = S.deal, mineEl = (id) => (id ? $(`#hand .card[data-id="${CSS.escape(id)}"]`) : null);
     const zones = $$('.zone:not([hidden])').filter((z) => z.dataset.z !== 'me'); let k = 0;
     for (let i = 0; i < 7; i++) { [null, ...zones].forEach((z) => { const delay = k++ * 55;
-      if (!z) { const e = mine[i]; if (!e) return; fly(backEl(myBack()), dr, rectOf(e), { delay, dur: 420, rot: -12 }).then(() => { e.style.visibility = ''; e.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 180 }); }); }
+      if (!z) { const id = mine[i], e0 = mineEl(id); if (!e0) return; fly(backEl(myBack()), dr, rectOf(e0), { delay, dur: 420, rot: -12 }).then(() => { if (deal) deal.add(id); const e = mineEl(id); if (!e || S.deal !== deal) return; e.style.visibility = ''; e.animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 180 }); }); }
       else { const fc = intro ? z.querySelectorAll('.fan .card')[i] : null; const av = fc || z.querySelector('.av'); if (!av) return; const zr = rectOf(av); const bk = backEl(S.view && z.dataset.seat != null && S.view.players[+z.dataset.seat] ? lookOf(S.view, +z.dataset.seat).back : null);
         if (fc) fly(bk, dr, zr, { delay, dur: 420, rot: -12 }).then(() => fc.classList.add('in'));
         else if (i < 6) fly(bk, dr, { x: zr.x + 40 + i * 4, y: zr.y - 8, w: dr.w * .4, h: dr.h * .4 }, { delay, dur: 420, rot: -12 }); } }); }
-    const end = k * 55 + 600; setTimeout(() => mine.forEach((e) => (e.style.visibility = '')), end);
+    const end = k * 55 + 600; setTimeout(() => { if (S.deal === deal) dealShow(); }, end);
     if (intro) setTimeout(() => { tb.classList.remove('dealing'); $$('.fan .card.in', tb).forEach((c) => c.classList.remove('in')); top3(false, true); }, end + 350); };
   if (intro) setTimeout(go, 550); else go();
 }
@@ -1435,6 +1442,7 @@ const SHOP = [
   { id: 'felt_kava', kind: 'felt', name: 'Kava', price: 250 }, { id: 'felt_grafit', kind: 'felt', name: 'Grafit', price: 250 },
   { id: 'felt_karo', kind: 'felt', name: 'Gostilniški karo', price: 400 }, { id: 'felt_les', kind: 'felt', name: 'Hrastova miza', price: 450 },
   { id: 'felt_zvezdna', kind: 'felt', name: 'Zvezdna noč', price: 500 }, { id: 'felt_casino', kind: 'felt', name: 'Kazino', price: 700 },
+  { id: 'felt_stiribarve', kind: 'felt', name: 'Štiri barve', price: 1200 }, { id: 'felt_lipa', kind: 'felt', name: 'Stara lipa', price: 1500 },
   { id: 'felt_gracel', kind: 'felt', name: 'Graclova miza', price: 0, locked: 'Premagaj šefa Gracla (Ivančna Gorica)' },
   { id: 'felt_polz', kind: 'felt', name: 'Višnjanski trg', price: 0, locked: 'Premagaj šefa Polžarja (Višnja Gora)' },
   { id: 'felt_klet', kind: 'felt', name: 'Martinova klet', price: 0, locked: 'Premagaj šefico Mimi (Bič)' },
@@ -1448,7 +1456,7 @@ const SHOP = [
   { id: 'snd_classic', kind: 'snd', name: 'Brez zvoka', price: 0 }, { id: 'snd_karta', kind: 'snd', name: 'Karta', price: 150 }, { id: 'snd_pop', kind: 'snd', name: 'Pop', price: 200 }, { id: 'snd_svist', kind: 'snd', name: 'Švist', price: 300 }, { id: 'snd_prdec', kind: 'snd', name: 'Prdec', price: 400 }, { id: 'snd_surprise', kind: 'snd', name: 'Surprise!', price: 400 },
 ];
 const SHOP_KIND = { back: 'Hrbet kart', face: 'Karte', felt: 'Miza', frame: 'Okvir imena (vidijo ga vsi za mizo)', fx: 'Učinek, ko se odpreš (klikni sličico za predogled)', snd: 'Zvok, ko se odpreš (slišijo ga vsi za mizo, klikni sličico za poslušanje)' };
-const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel', 'polz', 'klet', 'studenec'];
+const FELTS = ['zelena', 'modra', 'bordo', 'kava', 'grafit', 'karo', 'les', 'zvezdna', 'casino', 'gracel', 'polz', 'klet', 'studenec', 'stiribarve', 'lipa'];
 const DAILY_REW = [10, 15, 20, 25, 30, 40, 80];
 /* okvir imena: obroč okrog krogca (frame = neon, gold, wood, ruleta, fire, volt, wave, opal, aurora, sunset) */
 const FRAMES = ['neon', 'gold', 'wood', 'ruleta', 'fire', 'volt', 'wave', 'opal', 'aurora', 'sunset'];
@@ -2277,6 +2285,8 @@ function wlInit() { if (WL.cv) return true; const cv = document.createElement('c
   } catch (_) { WL.bad = true; return false; }
   WL.cv = cv; WL.gl = gl; return true; }
 function wlDrop(x, y, r, s) { if (!WL.on || !WL.A) return; const W = WL.gw, H = WL.gh, cx = x * W, cy = y * H; for (let j = Math.max(1, Math.floor(cy - r)); j < Math.min(H - 1, cy + r); j++) for (let i = Math.max(1, Math.floor(cx - r)); i < Math.min(W - 1, cx + r); i++) { const d = Math.hypot(i - cx, j - cy); if (d < r) WL.A[j * W + i] -= s * (Math.cos(d / r * Math.PI) + 1) * .5 * WL.M[j * W + i]; } }
+/* živi mizi Štiri barve in Stara lipa: vsaka se prižge sama, ko je izbrana */
+const ziveMize = [createBarve, createLipa].map((f) => f({ S, $, RMOT, isJ })); if (MOCK) window.__mize = ziveMize;
 function wlGlow() { if (!WL.on) return; WL.glow = performance.now(); wlDrop(.5, .5, 13, 2.2); setTimeout(() => wlDrop(.5, .5, 9, 1.4), 380); }
 // kje na mizi je element (v deležih slike mize), da val nastane pod pravimi kartami
 function wlUV(el) { const cv = WL.cv, tb = cv && cv.parentNode; if (!el || !tb || !cv.offsetWidth) return [.5, .5]; let x = 0, y = 0, e = el; while (e && e !== tb) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } if (e !== tb) return [.5, .5];
