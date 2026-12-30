@@ -2489,7 +2489,8 @@ body.t-studenec:not(.mob):not(.t3d) .game .table{padding:50px 84px 44px}
 body.t-studenec:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
 body.t-studenec:not(.mob):not(.t3d) .game .table>.wl-c{left:-4px;top:-2%;width:calc(100% + 8px);height:104%}
 body.t-studenec.mob[data-screen=game] #bg{background:radial-gradient(90% 75% at 50% 42%,#0f2a3a 0,#0a1c28 55%,#05101a 100%)}
-.felt-pv.f-studenec{background:#06121c url(backs/stol-studenec.jpg?v=1) center/cover no-repeat;border-color:transparent}
+.felt-pv.f-studenec{background:#06121c url(backs/stol-studenec-s.jpg?v=1) center/108% 116% no-repeat;position:relative;border-color:transparent;overflow:hidden}
+.felt-pv.f-studenec .card{position:relative;z-index:2}
 @media (prefers-reduced-motion:reduce){body.back-polica .card.back:not(.pvc)::before,.card.back.v-polica::before,body.back-polica .card.back:not(.pvc)::after,.card.back.v-polica::after{animation:none}}
 
 /* ================= v136: urejena miza in soba pri roki (prva stran na računalniku) ================= */
@@ -2557,7 +2558,7 @@ body.t-stiribarve:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
 .bv-m.t-stiribarve-m{background:url(backs/stol-barve-m.webp?v=1) center/100% 100% no-repeat}
 body.t-stiribarve.mob[data-screen=game] #bg>canvas:first-child{opacity:0}
 .felt-pv.f-stiribarve{background:#0b0907 url(backs/stol-barve-s.webp?v=1) center/108% 116% no-repeat;position:relative;border-color:transparent;overflow:hidden}
-.felt-pv.f-stiribarve::after{content:"";position:absolute;inset:0;background:url(backs/barve-sij-s.webp?v=1) center/108% 116% no-repeat;animation:gtBreath 3s ease-in-out infinite;pointer-events:none}
+.felt-pv.f-stiribarve::after{content:"";position:absolute;inset:0;background:url(backs/barve-sij-s.webp?v=1) center/108% 116% no-repeat;opacity:.3;pointer-events:none}
 .felt-pv.f-stiribarve .card{position:relative;z-index:1}
 body.t-lipa[data-screen=game] #bg{background:radial-gradient(120% 90% at 50% 35%,#1b1a12,#070705 75%)}
 body.t-lipa:not(.mob) .game .table{background:none;box-shadow:none;border:0}
@@ -2567,7 +2568,7 @@ body.t-lipa:not(.mob):not(.t3d) .game .table::before{inset:-2% -4px}
 .bv-m.t-lipa-m{background:url(backs/stol-lipa.webp?v=1) center/100% 100% no-repeat}
 body.t-lipa.mob[data-screen=game] #bg>canvas:first-child{opacity:0}
 .felt-pv.f-lipa{background:#0b0a07 url(backs/stol-lipa-s.webp?v=1) center/108% 116% no-repeat;position:relative;border-color:transparent;overflow:hidden}
-.felt-pv.f-lipa::after{content:"";position:absolute;inset:0;background:url(backs/lipa-sij-s.webp?v=1) center/108% 116% no-repeat;animation:gtBreath 3s ease-in-out infinite;pointer-events:none}
+.felt-pv.f-lipa::after{content:"";position:absolute;inset:0;background:url(backs/lipa-sij-s.webp?v=1) center/108% 116% no-repeat;opacity:.3;pointer-events:none}
 .felt-pv.f-lipa .card{position:relative;z-index:1}
 body:not(.mob) .game .table>.bv-c{position:absolute!important;left:-2.6%;top:-4.5%;width:105.2%;height:109%;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s}
 body:not(.mob):not(.t3d) .game .table>.bv-c{left:-4px;top:-2%;width:calc(100% + 8px);height:104%}
@@ -2578,3 +2579,24 @@ body.por #bg .bv-m{width:104vh;height:112vw;transform:translate(-50%,-50%) rotat
 #bg .bv-m>.bv-c{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
 body.t-stiribarve.t3d:not(.mob) .game .table .zone.z-me .zh{bottom:-8px}
 body.t-stiribarve:not(.mob):not(.t3d) .game .table::before{background-image:url(backs/stol-barve-t.webp?v=1)}
+/* trgovina: tih predogled živih miz; teče samo na izbrani kartici v sredini */
+@property --pvA{syntax:"<angle>";inherits:false;initial-value:0deg}
+@property --pvB{syntax:"<angle>";inherits:false;initial-value:0deg}
+/* manjša karta, da se miza vidi */
+.gd-cv.k-felt .felt-pv:is(.f-stiribarve,.f-lipa,.f-studenec) .card{--cw:34px;--ch:47px}#mShop.gd-m .gd-cv.k-felt .felt-pv:is(.f-stiribarve,.f-lipa,.f-studenec) .card{--cw:29px;--ch:40px}
+.gd-cv.k-felt .felt-pv:is(.f-stiribarve,.f-lipa,.f-studenec) .card .pips{display:none}.gd-cv.k-felt .felt-pv:is(.f-stiribarve,.f-lipa,.f-studenec) .card .ix{font-size:calc(var(--cw)*.36)}
+/* Štiri barve: luč počasi obkroži mizo in prižiga znake */
+.gd-cv.c .felt-pv.f-stiribarve::after{opacity:1;-webkit-mask-image:conic-gradient(from var(--pvA),rgba(0,0,0,.16) 0 150deg,#000 318deg 338deg,rgba(0,0,0,.16) 360deg);mask-image:conic-gradient(from var(--pvA),rgba(0,0,0,.16) 0 150deg,#000 318deg 338deg,rgba(0,0,0,.16) 360deg);animation:pvLuc 9s linear infinite}
+@keyframes pvLuc{to{--pvA:360deg}}
+/* Stara lipa: skorja zacveti od spodaj navzgor, pade nekaj cvetov, potem spet zaspi */
+.gd-cv.c .felt-pv.f-lipa::after{opacity:1;-webkit-mask-image:conic-gradient(from 180deg,#000 calc(var(--pvB) - 50deg),transparent var(--pvB)),conic-gradient(from 180deg,transparent calc(360deg - var(--pvB)),#000 calc(410deg - var(--pvB)));mask-image:conic-gradient(from 180deg,#000 calc(var(--pvB) - 50deg),transparent var(--pvB)),conic-gradient(from 180deg,transparent calc(360deg - var(--pvB)),#000 calc(410deg - var(--pvB)));animation:pvCvet 11s ease-in-out infinite}
+@keyframes pvCvet{0%,4%{--pvB:0deg;opacity:1}46%,76%{--pvB:235deg;opacity:1}94%,100%{--pvB:235deg;opacity:0}}
+.gd-cv.c .felt-pv.f-lipa::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 2.6px 1.8px at 20% 22%,#f6e7a6 70%,transparent),radial-gradient(ellipse 2.2px 1.6px at 80% 12%,#fff3c9 70%,transparent),radial-gradient(ellipse 2px 1.5px at 88% 44%,#f1dc8d 70%,transparent),radial-gradient(ellipse 1.9px 1.5px at 11% 52%,#fff3c9 70%,transparent);animation:pvPade 11s linear infinite}
+@keyframes pvPade{0%,44%{opacity:0;transform:none}50%{opacity:.9}70%{opacity:.7}80%,100%{opacity:0;transform:translate(7px,46px)}}
+@media (prefers-reduced-motion:reduce){.gd-cv.c .felt-pv.f-stiribarve::after,.gd-cv.c .felt-pv.f-lipa::after{animation:none;opacity:.75;-webkit-mask-image:none;mask-image:none}.gd-cv.c .felt-pv.f-lipa::before{animation:none}}
+@property --pvR{syntax:"<percentage>";inherits:false;initial-value:0%}
+/* Studenec: kapljica pade v vodo, trije krogi se razširijo in izginejo */
+.gd-cv.c .felt-pv.f-studenec::before,.gd-cv.c .felt-pv.f-studenec::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 100% 82% at var(--x) var(--y),transparent calc(var(--pvR) - 17%),rgba(150,210,235,.16) calc(var(--pvR) - 15.5%),transparent calc(var(--pvR) - 14%),transparent calc(var(--pvR) - 9.5%),rgba(150,210,235,.3) calc(var(--pvR) - 8%),transparent calc(var(--pvR) - 6.4%),rgba(0,6,12,.35) calc(var(--pvR) - 2.6%),rgba(165,220,240,.55) var(--pvR),transparent calc(var(--pvR) + 1.6%));-webkit-mask-image:radial-gradient(ellipse 47% 52% at 50% 50%,#000 84%,transparent);mask-image:radial-gradient(ellipse 47% 52% at 50% 50%,#000 84%,transparent);animation:pvVal 8s linear infinite}
+.gd-cv.c .felt-pv.f-studenec::before{--x:27%;--y:36%}.gd-cv.c .felt-pv.f-studenec::after{--x:72%;--y:66%;animation-delay:4s}
+@keyframes pvVal{0%{--pvR:0%;opacity:0;animation-timing-function:cubic-bezier(.2,.5,.5,1)}4%{opacity:1}25%{opacity:.6}55%,100%{--pvR:56%;opacity:0}}
+@media (prefers-reduced-motion:reduce){.gd-cv.c .felt-pv.f-studenec::before,.gd-cv.c .felt-pv.f-studenec::after{animation:none}}
