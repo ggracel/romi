@@ -98,7 +98,7 @@ function play() { VW = 'play'; const rd = G.rounds.length, R = G.mode === 'round
   twice($('#lvEnd'), 'Res končam?', async (b) => { const g = await run('romi_live_finish', { p_id: G.id }, b); if (g) { G = take(g); chime(); D.onChange && D.onChange(); finish(); } });
   twice($('#lvVoid'), 'Res prekličem?', async (b) => { const r = await run('romi_live_leave', { p_id: G.id }, b); if (r === undefined) return; G = null; await refresh(); home(); say('Igra je preklicana, nič se ne šteje.'); }); }
 function watch() { VW = 'watch'; const R = G.mode === 'round', sc = totals(G);
-  scr(`${head(liveTag())}<div class="lv-c"><span class="lv-mono">${R ? (G.rounds.length ? 'Vpisanih rund: ' + G.rounds.length : 'Prva runda') : 'Igra teče'}</span><div class="lv-clock" id="lvCk">00:00</div><p class="lv-s">Točke vpisuje ${esc(nameOf(G, G.admin))}. Ko konča, ti pride vprašanje, če drži.</p></div>${scoreList(sc, R && G.rounds.length)}${fair}`, '<button class="lv-btn ghost" data-x>Zapri, igra teče naprej</button>');
+  scr(`${head(liveTag())}<div class="lv-c"><span class="lv-mono">${R ? (G.rounds.length ? 'Vpisanih rund: ' + G.rounds.length : 'Prva runda') : 'Igra teče'}</span><div class="lv-clock" id="lvCk">00:00</div><p class="lv-s">Točke vpisuje ${esc(nameOf(G, G.admin))}. Ko konča, gre igra takoj na lestvico.</p></div>${scoreList(sc, R && G.rounds.length)}${fair}`, '<button class="lv-btn ghost" data-x>Zapri, igra teče naprej</button>');
   clock(); poll(4000); }
 
 /* 5 · vpis točk */

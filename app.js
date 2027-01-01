@@ -1,6 +1,6 @@
 // foqs.romi - klient. Vsa pravila preveri strežnik (edge funkcija "romi"); tukaj je samo prikaz, predogled in animacije.
 import * as E from './engine.js?v=43';
-import * as LV from './live.js?v=3';
+import * as LV from './live.js?v=4';
 const { validate, arrange, addOptions, addPlan, isJ, parse, val, RANKS } = E;
 
 const SB_URL = 'https://cgnihdlprjqpawvpznsw.supabase.co';
