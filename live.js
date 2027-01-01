@@ -40,17 +40,18 @@ function route() { if (!G) return home(); const me = uid(), adm = G.admin === me
   if (G.status === 'waiting') return lobby();
   if (G.status === 'playing') return adm ? play() : watch();
   if (G.status === 'void') { G = null; return home(); }
-  return adm || (G.confirms || {})[me] ? finish() : confirmView(); }
+  return finish(); }
 
-/* 1 · začetek: koda, odprte mize, potrditve */
+/* 1 · začetek: koda, odprte mize, obvestila o vpisanih igrah */
 const rank = (g) => g.players.map((_, i) => i).sort((a, b) => (g.totals[b] || 0) - (g.totals[a] || 0));
 const board = (g, me) => rank(g).map((i, k) => `<div class="lv-join"><b class="lv-pl ${k ? '' : 'g'}">${k + 1}.</b>${av(i, 0, g.players)}<b class="lv-nm">${esc(g.players[i].name)}${g.players[i].id === me ? ' (ti)' : ''}</b><span class="lv-sp"></span><b class="lv-pts">${g.totals[i]}</b></div>`).join('');
-const pendCard = (g) => `<div class="lv-card lv-pend" data-g="${g.id}"><div class="lv-row"><span class="lv-live"><i></i>IGRA V ŽIVO</span><span class="lv-sp"></span><span class="lv-s">${esc(ago(g.ended_at))}</span></div>
-  <p class="lv-p"><b>${esc(nameOf(g, g.admin))}</b> je vpisal rezultat za <b>${esc(g.name)}</b>.</p>${board(g, uid())}<p class="lv-q">Je bilo res tako?</p><div class="lv-two"><button class="lv-btn ghost" data-no>Ni bilo tako</button><button class="lv-btn" data-yes>Drži</button></div></div>`;
+const pendCard = (g) => { const me = uid(), i = g.players.findIndex((p) => p.id === me), k = rank(g).indexOf(i), won = g.winner === i;
+  return `<div class="lv-card lv-pend" data-g="${g.id}"><div class="lv-row"><span class="lv-live"><i></i>IGRA V ŽIVO</span><span class="lv-sp"></span><span class="lv-s">${esc(ago(g.ended_at))}</span></div>
+  <p class="lv-p"><b>${esc(nameOf(g, g.admin))}</b> je vpisal igro <b>${esc(g.name)}</b>. ${i < 0 ? '' : `Ti: <b>${g.totals[i]} točk</b>, ${won ? 'zmaga' : (k + 1) + '. mesto'}.`} Igra že šteje na lestvico.</p>${board(g, me)}<button class="lv-btn" data-yes>V redu</button></div>`; };
 function ago(t) { const m = Math.max(0, Math.round((Date.now() - skew - Date.parse(t)) / 6e4)); return m < 1 ? 'pravkar' : m < 60 ? 'pred ' + m + ' min' : m < 1440 ? 'pred ' + Math.round(m / 60) + ' h' : 'pred ' + Math.round(m / 1440) + ' dnevi'; }
-const ST = { done: 'čaka na potrditev soigralcev', disputed: 'nekdo pravi, da ni bilo tako', confirmed: 'šteje na lestvico' };
+const ST = { done: 'šteje na lestvico', disputed: 'šteje na lestvico', confirmed: 'šteje na lestvico' };
 function home(focusCode) { VW = 'home'; const m = L.mine || {}, pend = m.pending || [], open = m.open || [], last = m.last;
-  const s = scr(`${head()}<h1>V živo</h1><p class="lv-s">Igrate s pravimi kartami, točke pa vpišete tukaj. Na lestvico gre igra, ko jo potrdijo soigralci.</p>${pend.map(pendCard).join('')}
+  const s = scr(`${head()}<h1>V živo</h1><p class="lv-s">Igrate s pravimi kartami, točke pa vpišete tukaj. Ko je konec vpisan, gre igra takoj na lestvico.</p>${pend.map(pendCard).join('')}
     <div class="lv-card"><span class="lv-mono">Imaš kodo mize?</span><div class="lv-codein"><input id="lvCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="KODA" aria-label="Koda mize"><button class="lv-btn sm" id="lvJoin" disabled>Pridruži se</button></div></div>
     ${open.length ? '<div class="lv-mono lv-h">Mize, ki čakajo</div>' + open.map((o) => `<div class="lv-room"><div class="lv-grow"><div class="lv-live"><i></i>V ŽIVO</div><b>${esc(o.name)}</b><div class="lv-s">${esc((o.names || []).join(', '))}</div></div><button class="lv-jb" data-focus>Vpiši kodo</button></div>`).join('') : ''}
     ${last ? `<div class="lv-mono lv-h">Tvoja zadnja miza</div><button class="lv-room" data-last><div class="lv-grow"><b>${esc(last.name)}</b><div class="lv-s">${ST[last.status] || ''}</div></div><span class="lv-jb">Poglej</span></button>` : ''}${fair}`, '<button class="lv-btn" id="lvNew">+ Nova miza</button>');
@@ -60,8 +61,8 @@ function home(focusCode) { VW = 'home'; const m = L.mine || {}, pend = m.pending
   if (focusCode) { inp.value = String(focusCode).toUpperCase().slice(0, 4); inp.oninput(); }
   s.onclick = async (e) => { if (e.target.closest('[data-focus]')) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (e.target.closest('[data-last]')) { G = take(last); return finish(); }
-    const y = e.target.closest('[data-yes]'), n = e.target.closest('[data-no]'); if (!y && !n) return; const c = e.target.closest('[data-g]'); const g = await run('romi_live_confirm', { p_id: c.dataset.g, p_ok: !!y }, y || n); if (!g) return;
-    y ? (chime(), buzz(20)) : tick(500); L.mine.pending = (L.mine.pending || []).filter((x) => x.id !== g.id); G = take(g); D.onChange && D.onChange(); finish(); };
+    const y = e.target.closest('[data-yes]'); if (!y) return; const c = e.target.closest('[data-g]'); const g = await run('romi_live_confirm', { p_id: c.dataset.g, p_ok: true }, y); if (!g) return;
+    tick(900); buzz(12); L.mine.pending = (L.mine.pending || []).filter((x) => x.id !== g.id); D.onChange && D.onChange(); home(); };
   $('#lvNew').onclick = () => { tick(900); create(); }; }
 
 /* 2 · nova miza */
@@ -141,30 +142,27 @@ function result(prev, d, outSeat) { VW = 'result'; const sc = totals(G), P = G.p
   $('#lvNx').onclick = async (e) => { tick(900); if (!end) return play(); const g = await run('romi_live_finish', { p_id: G.id }, e.currentTarget); if (g) { G = take(g); chime(); D.onChange && D.onChange(); finish(); } };
   $('#lvFx').onclick = () => entry(idx); }
 
-/* 7 · konec in potrditve */
+/* 7 · konec */
 function chartHTML(g) { const R = g.rounds.length, P = g.players; if (R < 2) return ''; const cum = P.map((_, i) => { let a = 0; return [0, ...g.rounds.map((r) => (a += +r[i] || 0))]; });
   const goal = g.mode === 'round' ? g.goal : 0, mx = Math.max(goal, ...cum.flat()) + 20, mn = Math.min(0, ...cum.flat()), X = (i) => 10 + 300 * i / R, Y = (v) => 10 + 110 * (1 - (v - mn) / (mx - mn));
   return `<div class="lv-card"><span class="lv-mono">Točke skozi igro</span><svg viewBox="0 0 320 130" class="lv-chart">${goal ? `<line x1="10" x2="310" y1="${Y(goal)}" y2="${Y(goal)}" stroke="rgba(240,195,90,.5)" stroke-dasharray="4 4"/>` : ''}${P.map((p, i) => `<polyline class="lv-pln" fill="none" stroke="${COL[i % COL.length]}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${cum[i].map((v, k) => X(k).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/><circle cx="${X(R)}" cy="${Y(cum[i][R]).toFixed(1)}" r="4" fill="${COL[i % COL.length]}"/>`).join('')}</svg></div>`; }
 function finish() { VW = 'finish'; const me = uid(), adm = G.admin === me, P = G.players, ord = rank(G), w = G.winner, R = G.mode === 'round' ? G.rounds.length : 0, cf = G.confirms || {};
-  const others = P.filter((p) => p.id !== G.admin); const line = (cls, ic, h) => `<div class="lv-st"><i class="${cls}">${ic}</i><span>${h}</span></div>`;
-  const rows = others.map((p) => { const c = cf[p.id]; const nm = `<b>${esc(p.name)}${p.id === me ? ' (ti)' : ''}</b>`; return !c ? line('w', '…', nm + ' še ni odgovoril.') : c.ok ? line('', '✓', nm + ' je potrdil.') : line('b', '!', nm + ' pravi, da ni bilo tako.'); }).join('');
-  const fin = G.status === 'confirmed' ? line('', '✓', '<b>Šteje na lestvico</b> vsem za mizo, z oznako V živo.') : G.status === 'disputed' ? line('b', '!', '<b>Ne gre na lestvico</b>, dokler se ne razjasni, kaj je bilo narobe.') : line('w', '…', '<b>Na lestvico gre</b>, ko potrdijo vsi soigralci.');
+  const line = (cls, ic, h) => `<div class="lv-st"><i class="${cls}">${ic}</i><span>${h}</span></div>`;
+  const rows = '', fin = line('', '✓', '<b>Šteje na lestvico</b> vsem za mizo, z oznako V živo.');
   scr(`${head(liveTag())}<div class="lv-c"><span class="lv-mono">Konec igre${R ? ' · ' + R + ' rund' : ''}</span><h1>${P[w].id === me ? 'Zmaga je tvoja!' : esc(P[w].name) + ' zmaga!'}</h1></div>
     ${ord.map((i, k) => `<div class="lv-rr" style="animation-delay:${k * .1}s"><b class="lv-pl ${k ? '' : 'g'}">${k + 1}.</b>${av(i)}<div class="lv-nm lv-grow">${esc(P[i].name)}</div><div class="lv-sc">${G.totals[i]}</div></div>`).join('')}${chartHTML(G)}
     <div class="lv-card"><div class="lv-row"><span class="lv-mono">Lestvica</span><span class="lv-sp"></span><span class="lv-tag">V ŽIVO</span></div>${line('', '✓', 'Rezultat je vpisal <b>' + esc(nameOf(G, G.admin)) + '</b>, ki je naredil mizo.')}${rows}${fin}</div>${fair}`,
   (adm ? '<button class="lv-btn" id="lvAg">Nova miza</button>' : '') + '<button class="lv-btn ghost ' + (adm ? 'sm2' : '') + '" data-x>Zapri</button>');
   $$('.lv-pln').forEach((e, k) => { const l = e.getTotalLength(); e.style.strokeDasharray = l; e.style.strokeDashoffset = l; e.getBoundingClientRect(); e.style.transition = `stroke-dashoffset 1.4s ease ${k * .12}s`; e.style.strokeDashoffset = 0; });
   const ag = $('#lvAg'); if (ag) ag.onclick = () => { G = null; create(); };
-  if (G.status === 'done' || G.status === 'disputed') poll(5000); }
-function confirmView() { VW = 'confirmView'; scr(`${head(liveTag())}<h1>Konec igre</h1><p class="lv-s">Preden gre igra na lestvico, jo potrdijo vsi, ki so sedeli za mizo.</p>${pendCard(G)}${chartHTML(G)}${fair}`, '<button class="lv-btn ghost" data-x>Odgovorim kasneje</button>');
-  root.querySelector('.lv-pend').onclick = async (e) => { const y = e.target.closest('[data-yes]'), n = e.target.closest('[data-no]'); if (!y && !n) return; const g = await run('romi_live_confirm', { p_id: G.id, p_ok: !!y }, y || n); if (!g) return; y ? (chime(), buzz(20)) : tick(500); G = take(g); if (L.mine.pending) L.mine.pending = L.mine.pending.filter((x) => x.id !== g.id); D.onChange && D.onChange(); finish(); }; }
+  /* kdor konec vidi na tem zaslonu, obvestila ne dobi še enkrat */ if (!adm && !(G.confirms || {})[me]) { const id = G.id; G.confirms = { ...(G.confirms || {}), [me]: { ok: true, seen: true } }; L.mine.pending = (L.mine.pending || []).filter((x) => x.id !== id); shown[id] = 1; rpc('romi_live_confirm', { p_id: id, p_ok: true }).then(() => D.onChange && D.onChange()).catch(() => {}); } }
 
 /* ---------- javno ---------- */
 async function refresh() { try { L.mine = (await rpc('romi_live_mine')) || {}; [L.mine.active, L.mine.last, ...(L.mine.pending || [])].forEach(take); } catch (_) { L.mine = L.mine || {}; } return L.mine; }
 export function init(deps) { D = deps; if (root) return; root = document.createElement('div'); root.id = 'live'; root.hidden = true; document.body.appendChild(root);
   root.addEventListener('click', (e) => { if (e.target.closest('[data-x]')) close(); }); }
 export function state() { const m = L.mine || {}; return { active: m.active || null, pending: (m.pending || []).length, open: m.open || [], last: m.last || null }; }
-/* ob prihodu v sobe: prebere stanje; če čaka potrditev, jo pokaže (enkrat na igro) */
+/* ob prihodu v sobe: prebere stanje; če je kdo vpisal igro, v kateri si bil, pokaže obvestilo (enkrat na igro) */
 export async function check() { if (!D || !uid()) return state(); await refresh(); const p = (L.mine.pending || []).find((g) => !shown[g.id]); if (p && !L.on) { (L.mine.pending || []).forEach((g) => { shown[g.id] = 1; }); open(); } return state(); }
 export async function open(o) { if (!D || !uid()) return; o = o || {}; L.on = true; root.hidden = false; document.body.classList.add('live-on');
   if (!o.keep) await refresh(); G = L.mine.active || null;
@@ -179,9 +177,8 @@ export function close() { stop(); clearInterval(ck); L.on = false; if (root) { r
 const MK = { g: null, pend: null, last: null };
 function mock(fn, a) { const me = uid() || 'me', nm = D.name() || 'Gašper', now = () => new Date().toISOString();
   const pub = (g) => (g ? JSON.parse(JSON.stringify({ ...g, now: now(), updated_at: g.u })) : null); const touch = (g) => { g.u = now() + Math.random(); };
-  const fin = (g) => { const n = g.players.length; g.totals = g.players.map((_, i) => g.rounds.reduce((x, r) => x + r[i], 0)); g.winner = g.totals.indexOf(Math.max(...g.totals)); g.status = 'done'; g.ended_at = now(); touch(g);
-    g.players.forEach((p, i) => { if (p.id !== g.admin && p.id !== me) setTimeout(() => { if (g.status === 'void') return; g.confirms[p.id] = { ok: true }; if (g.players.every((q) => q.id === g.admin || g.confirms[q.id])) g.status = Object.values(g.confirms).every((c) => c.ok) ? 'confirmed' : 'disputed'; touch(g); }, 2500 + i * 1500); }); void n; };
-  if (MK.pend === null) { MK.pend = []; if (new URLSearchParams(location.search).has('livepend')) MK.pend.push({ id: 'p1', code: 'KRKA', name: 'Miza Krka', admin: 'b1', mode: 'round', goal: 500, status: 'done', players: [{ id: 'b1', name: 'Jaka' }, { id: me, name: nm }, { id: 'b2', name: 'Anžej' }], rounds: [[60, 35, -20], [150, 90, 25], [120, 85, 60], [180, 110, 45]], outs: [0, 1, 0, 0], totals: [510, 320, 110], winner: 0, confirms: { b2: { ok: true } }, created_at: now(), started_at: new Date(Date.now() - 41 * 6e4).toISOString(), ended_at: new Date(Date.now() - 2 * 6e4).toISOString(), u: 'x' }); }
+  const fin = (g) => { const n = g.players.length; g.totals = g.players.map((_, i) => g.rounds.reduce((x, r) => x + r[i], 0)); g.winner = g.totals.indexOf(Math.max(...g.totals)); g.status = 'confirmed'; g.ended_at = now(); touch(g); void n; };
+  if (MK.pend === null) { MK.pend = []; if (new URLSearchParams(location.search).has('livepend')) MK.pend.push({ id: 'p1', code: 'KRKA', name: 'Miza Krka', admin: 'b1', mode: 'round', goal: 500, status: 'confirmed', players: [{ id: 'b1', name: 'Jaka' }, { id: me, name: nm }, { id: 'b2', name: 'Anžej' }], rounds: [[60, 35, -20], [150, 90, 25], [120, 85, 60], [180, 110, 45]], outs: [0, 1, 0, 0], totals: [510, 320, 110], winner: 0, confirms: { b2: { ok: true } }, created_at: now(), started_at: new Date(Date.now() - 41 * 6e4).toISOString(), ended_at: new Date(Date.now() - 2 * 6e4).toISOString(), u: 'x' }); }
   const g = MK.g; const R = (v) => new Promise((ok) => setTimeout(() => ok(v), 160)); const E = (m) => new Promise((_, no) => setTimeout(() => no(new Error(m)), 160));
   if (fn === 'romi_live_mine') return R({ active: g && ['waiting', 'playing'].includes(g.status) ? pub(g) : undefined, last: MK.last ? pub(MK.last) : undefined, pending: MK.pend.filter((x) => !x.confirms[me]).map(pub), open: [{ id: 'o1', name: 'Miza Krka', n: 2, names: ['Jaka', 'Maks'] }] });
   if (fn === 'romi_live_create') { const x = MK.g = { id: 'g' + Date.now(), code: 'AMBR', name: a.p_name, admin: me, mode: a.p_mode, goal: a.p_goal, status: 'waiting', players: [{ id: me, name: nm }], rounds: [], outs: [], totals: null, winner: null, confirms: {}, created_at: now() }; touch(x);
@@ -193,5 +190,5 @@ function mock(fn, a) { const me = uid() || 'me', nm = D.name() || 'Gašper', now
   if (fn === 'romi_live_start') { if (g.players.length < 2) return E('Za igro rabiš vsaj 2 igralca.'); g.status = 'playing'; g.started_at = now(); touch(g); return R(pub(g)); }
   if (fn === 'romi_live_round') { if (a.p_idx === g.rounds.length) { g.rounds.push(a.p_vals); g.outs.push(a.p_out); } else { g.rounds[a.p_idx] = a.p_vals; g.outs[a.p_idx] = a.p_out; } touch(g); return R(pub(g)); }
   if (fn === 'romi_live_finish') { if (g.mode === 'end') g.rounds = [a.p_totals]; fin(g); MK.last = g; return R(pub(g)); }
-  if (fn === 'romi_live_confirm') { const x = (g && g.id === a.p_id ? g : null) || MK.pend.find((q) => q.id === a.p_id); x.confirms[me] = { ok: a.p_ok }; x.status = !a.p_ok ? 'disputed' : x.players.every((q) => q.id === x.admin || x.confirms[q.id]) ? 'confirmed' : 'done'; touch(x); if (MK.g === x) MK.g = null; return R(pub(x)); }
+  if (fn === 'romi_live_confirm') { const x = (g && g.id === a.p_id ? g : null) || MK.pend.find((q) => q.id === a.p_id); x.confirms[me] = { ok: true, seen: true }; touch(x); if (MK.g === x) MK.g = null; return R(pub(x)); }
   return E('Neznano.'); }
