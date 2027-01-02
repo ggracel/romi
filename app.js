@@ -1686,7 +1686,7 @@ addEventListener('message', (e) => { if (!CAMP.f || e.source !== CAMP.f.contentW
   if (m.t === 'back') enterLobby(); });
 async function openCampaign() {
   unwake(); show('camp');
-  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=13' + (MOCK ? '&mock=1' : ''); }
+  if (!CAMP.f) { CAMP.f = $('#campF'); CAMP.f.src = 'camp.html?v=14' + (MOCK ? '&mock=1' : ''); }
   await Promise.all([loadCamp(), loadWallet()]);
   if (S.camp && S.camp.granted && S.camp.granted.length) { await loadWallet(); toast('Nova nagrada: ' + unlText(S.camp.granted) + '. Čaka te v trgovini.'); }
   if (document.body.dataset.screen === 'camp') campData();
@@ -2069,7 +2069,7 @@ function hbBack() { const scr = document.body.dataset.screen, q = (s) => $(s);
   if (hbVis(q('#sortPop'))) { sortPop(false); return true; }
   if (document.body.classList.contains('menu-open')) { document.body.classList.remove('menu-open'); return true; }
   if (scr === 'game') { if (hbVis(q('#log')) && hbVis(q('#logClose'))) { q('#logClose').click(); return true; } if (hbVis(q('#fin'))) { q('#finBack').click(); return true; } q('#bQuit').click(); return true; }
-  if (scr === 'camp') { try { const w = CAMP.f && CAMP.f.contentWindow, d = w && w.document; if (d && (d.querySelector('#sheet.on') || d.querySelector('#lbd.on'))) { w.closeSheet(); return true; } } catch (_) {} enterLobby(); return true; }
+  if (scr === 'camp') { try { const w = CAMP.f && CAMP.f.contentWindow, d = w && w.document; if (d && (d.querySelector('#sheet.on') || d.querySelector('#lbd.on') || d.querySelector('#vcs.on'))) { w.closeSheet(); return true; } } catch (_) {} enterLobby(); return true; }
   if (scr === 'hist') { enterLobby(); return true; }
   if (scr === 'resume') { q('#rsBack').click(); return true; }
   if (scr === 'create') { q('#btnBack').click(); return true; }
