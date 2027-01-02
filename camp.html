@@ -260,8 +260,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @media (max-height:760px) and (min-width:901px){.dock{bottom:20px;padding:10px 12px}.dock h2{font-size:19px;margin-bottom:5px}}
 @media (max-width:1500px) and (min-width:901px){.link{width:16px}.stop{padding-right:8px;gap:7px}.stop b{font-size:12.5px}.stop .dot{width:26px;height:26px;font-size:12px}}
 @media (max-width:1100px) and (min-width:901px){.stop small{display:none}}
-/* v115: pri veliko vaseh se že premagane skrčijo v kljukico, da je vrstica vedno cela vidna */
-@media (min-width:901px){.route.many .stop.done:not(.on)>span:last-child{display:none}.route.many .stop.done:not(.on){padding-right:6px}.route.many .link{width:14px}}
+/* v141: imena vasi se skrijejo po potrebi (fitRoute), da je vrstica vedno cela vidna */
+@media (min-width:901px){.route .stop.mini>span:last-child{display:none}.route .stop.mini{padding-right:6px}.route .link{width:14px}.dock h2,.dock .psm{white-space:normal;text-wrap:balance}}
+@media (max-width:1100px) and (min-width:901px){.route .link{width:8px}.route .stop{padding:5px 8px 5px 5px}.route .stop.mini{padding:5px 3px}body .mctl{bottom:214px}}
 .demo{white-space:nowrap}
 @media (max-width:900px){
   .top{flex-wrap:wrap}.logo{margin-right:auto}.route{order:5;width:100%;justify-content:flex-start;padding-top:16px}
@@ -297,7 +298,9 @@ body:not(.mapv) .cmap,body:not(.mapv) .mctl{display:none}body.mapv .world{displa
 .mnm i{font-style:normal;display:inline-block;margin-bottom:6px;font:600 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;padding:3px 10px;border-radius:20px;background:rgba(0,0,0,.35)}
 .mnm b{display:block;font:800 46px var(--pop);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.7)}
 .mnm span{display:block;font:600 13px var(--mono);letter-spacing:.2em;text-transform:uppercase;opacity:.8;margin-top:2px}
-#cw.far .mnm b{font-size:78px}#cw.far .mnm span{font-size:20px}
+/* kraji, ki jih še ni v igri: samo »Kmalu«, brez imena */
+.mnm.fut b{font-size:30px;letter-spacing:.16em}#cw.far .mnm.fut b{font-size:54px}
+#cw.far .mnm:not(.fut) b{font-size:78px}#cw.far .mnm span{font-size:20px}
 .mfog{position:absolute;z-index:5;pointer-events:none;transition:opacity 1.8s ease,transform 2.4s ease}
 .mfog i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(206,222,224,.85),rgba(170,192,196,.5) 45%,rgba(120,146,150,0));animation:mdrift var(--d) ease-in-out infinite alternate}
 .mfog.gone{opacity:0;transform:scale(1.4)}
@@ -436,7 +439,12 @@ function route(){ const c0=cur(), here=c0<=NL?DATA.lv[c0-1].ch:0;
   $('#route').innerHTML=DATA.ch.map((c,i)=>{ const done=!!stars[c.to], open=chOpen(c.n);
     const q=prevC(c.n); return (i?`<span class="link"><i style="width:${q&&stars[DATA.ch[q-1].to]?100:q?wonOf(q)/10*100:0}%"></i></span>`:'')+`<button class="stop ${c.n===chSel?'on':''} ${done?'done':c.n===here?'here':''} ${open?'':'lk'}" data-c="${c.n}" title="${esc(c.place)}">${c.n===here?'<span class="pin">'+esc(MEI)+'</span>':''}<span class="dot">${done?'✓':lab(c.n)}</span><span><b>${esc(c.place)}</b><small>${open?'★ '+gotOf(c.n)+'/30':'zaprto'}</small></span></button>`; }).join('')+
     (DATA.soon?`<span class="link"><i style="width:${wonOf(NC)/10*100}%"></i></span><button class="stop soon" disabled><span class="dot">${NC+1}</span><span><b>${esc(DATA.soon)}</b><small>kmalu</small></span></button>`:'');
-  $('#route').classList.toggle('many',NC>6); const on=$('#route .stop.on'); if(on&&mob()) on.scrollIntoView({inline:'center',block:'nearest'}); else if(on){ const R=$('#route'), a=on.offsetLeft-R.offsetLeft; if(a<R.scrollLeft||a+on.offsetWidth>R.scrollLeft+R.clientWidth) R.scrollLeft=Math.max(0,a-40); } }
+  fitRoute(); const on=$('#route .stop.on'); if(on&&mob()) on.scrollIntoView({inline:'center',block:'nearest'}); else if(on){ const R=$('#route'), a=on.offsetLeft-R.offsetLeft; if(a<R.scrollLeft||a+on.offsetWidth>R.scrollLeft+R.clientWidth) R.scrollLeft=Math.max(0,a-40); } }
+/* ime pokažemo samo, če je zanj prostor: od izbrane vasi najbolj oddaljene ostanejo krogec s številko (ime je v namigu) */
+function fitRoute(){ const R=$('#route'); const st=$$('#route .stop'); st.forEach(s=>s.classList.remove('mini')); if(mob()) return;
+  const k=Math.max(0,st.findIndex(s=>s.classList.contains('on'))), far=st.map((s,i)=>[Math.abs(i-k),i,s]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+  for(const [,,s] of far){ if(R.scrollWidth<=R.clientWidth) break; s.classList.add('mini'); } }
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(DATA) fitRoute(); });
 const rwHTML=(c)=>(c.rw||[]).map(r=>`<div class="rwi ${r.got?'got':''}"><span class="rwc"><img src="backs/${r.img}.webp" alt="" loading="lazy"></span><span><small>${r.k==='boss'?'Za šefa':r.k==='boss3'?'Šef s 3 zvezdicami':'Vse zvezdice · '+gotOf(c.n)+'/30'}</small><b>${esc(r.name)}</b>${r.got?'<em>že imaš</em>':''}</span></div>`).join('');
 function dock(){ const c=DATA.ch[chSel-1], lv=lvOf(chSel), open=chOpen(chSel), v=lv.flatMap(l=>l.b.map(b=>b[1])), n=cur(), nl=DATA.lv[n-1], B=board(), me=B.findIndex(r=>r.me);
   $('#dk1').innerHTML=`<div class="k">Poglavje ${lab(c.n)} · ${c.place}</div><h2>${c.venue}</h2><div class="prog"><i style="width:${gotOf(chSel)/30*100}%"></i></div><div class="psm">${open?`<span class="star">★</span> ${gotOf(chSel)} od 30 · ${wonOf(chSel)} od 10 miz · do stopnje ${BOT[Math.max(...v)][0]}`:`Odpre se, ko premagaš šefa na mizi ${DATA.ch[prevC(chSel)-1].to}.`}</div>`;
@@ -523,7 +531,7 @@ function advance(n){ const l=DATA.lv[n-1], op=l.boss?opens(l.ch):[], nx=l.boss?(
     if(p<1) requestAnimationFrame(step); else { const nb=$(`.node[data-n="${nx}"]`); nb.classList.remove('pop'); void nb.offsetWidth; nb.classList.add('pop'); if(cross&&!mob()) camTo(l.ch*CW); } }; requestAnimationFrame(step); }
 const openMsg=(op)=>op.length>1?'Razcep: odprti sta '+op.map(c=>DATA.ch[c-1].place).join(' in ')+'. Izberi, kam greš najprej.':DATA.ch[op[0]-1].place+': nova vas je odprta. Pot gre naprej.';
 $('#back').onclick=()=>parent.postMessage({t:'back'},'*');
-let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!DATA) return; viewMode(); if(NEWV()){ mBuild(); focusLevel(Math.min(NL,cur())); return; } build(); focusLevel(Math.min(NL,cur())); cam=camT; lastCam=-1; },150); });
+let rz; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(()=>{ if(!DATA) return; viewMode(); fitRoute(); if(NEWV()){ mBuild(); focusLevel(Math.min(NL,cur())); return; } build(); focusLevel(Math.min(NL,cur())); cam=camT; lastCam=-1; },150); });
 
 /* ================= v102: zemljevid, vasi kot otoki (namizje); telefon ostane pri stari pokrajini ================= */
 const NEWV=()=>!mob();
@@ -556,8 +564,8 @@ function mBuild(){ ISL=islands(); MT={}; mGeo(); const r=mrnd(11); let g='',rd='
     if(t.real){ const dd2=pth([t.e,...t.pts,t.o]); rd+=`<path class="mroad" d="${dd2}" stroke="rgba(0,0,0,.35)" stroke-width="30"/><path class="mroad" d="${dd2}" stroke="rgba(255,255,255,.08)" stroke-width="18"/>`; lit+=`<path class="mroad mlit" data-c="${t.ch}" stroke="${t.col}" stroke-width="7"/>`; }
     const nm=t.split?`left:${t.x+MR+40}px;top:${t.y+40}px`:`left:${t.x}px;top:${t.y-MR*MY-70}px`;
     h+=`<div class="mplq" style="left:${t.x}px;top:${t.y+14}px;color:${t.col}"><div class="ic"><svg viewBox="0 0 64 64">${MIC[t.ic]}</svg></div>${op?`<div class="ss">★ ${gotOf(t.ch)} / ${lvOf(t.ch).length*3}</div>`:''}</div>
-      <div class="mnm ${t.split?'side':''}" style="${nm};color:${t.real?'#fff':'#6d7d7e'}"><i style="color:${t.col}">${t.real?'Poglavje '+lab(t.ch):esc(t.tag||'')}</i><b>${esc(t.place)}</b><span style="color:${t.col}">${esc(t.venue||'')}</span></div>`;
-    if(t.split){ const arms=ISL.filter(o=>o.prev===t.id).sort((a,b)=>a.x-b.x); h+=`<div class="msign ${arms.some(o=>o.real&&chOpen(o.ch))?'':'off'}" style="left:${(t.o.x+150)|0}px;top:${(t.o.y+10)|0}px"><div class="post"></div><div class="arm a1">◂ ${esc(arms[0].place)}</div>${arms[1]?`<div class="arm a2">${esc(arms[1].place)} ▸</div>`:''}</div>`; }
+      <div class="mnm ${t.split?'side':''} ${t.real?'':'fut'}" style="${nm};color:${t.real?'#fff':'#6d7d7e'}">${t.real?`<i style="color:${t.col}">Poglavje ${lab(t.ch)}</i>`:''}<b>${t.real?esc(t.place):'Kmalu'}</b><span style="color:${t.col}">${esc(t.venue||'')}</span></div>`;
+    if(t.split){ const arms=ISL.filter(o=>o.prev===t.id).sort((a,b)=>a.x-b.x); h+=`<div class="msign ${arms.some(o=>o.real&&chOpen(o.ch))?'':'off'}" style="left:${(t.o.x+150)|0}px;top:${(t.o.y+10)|0}px"><div class="post"></div><div class="arm a1">◂ ${arms[0].real?esc(arms[0].place):'Kmalu'}</div>${arms[1]?`<div class="arm a2">${arms[1].real?esc(arms[1].place):'Kmalu'} ▸</div>`:''}</div>`; }
     if(!(t.real&&chOpen(t.ch))||(t.real&&mLift.includes(t.ch))){ const f=mrnd((t.ch||t.place.length)*97+3); let c=''; for(let i=0;i<8;i++){ const s=240+f()*300,a=f()*6.28,d=f()*330; c+=`<i style="left:${(Math.cos(a)*d-s*.7)|0}px;top:${(Math.sin(a)*d*.7-s/2)|0}px;width:${(s*1.4)|0}px;height:${s|0}px;--d:${(7+f()*6).toFixed(1)}s;--dx:${((f()-.5)*80)|0}px;--dy:${((f()-.5)*40)|0}px"></i>`; } h+=`<div class="mfog" data-fog="${t.id}" style="left:${t.x}px;top:${t.y}px">${c}</div>`; } });
   h+=DATA.lv.map(l=>{ const p=MT[l.n]; return p?`<button class="tb ${l.boss?'boss':''}" data-n="${l.n}" style="left:${p.x|0}px;top:${p.y|0}px" aria-label="Miza ${l.n}, ${esc(l.t)}"></button>`:''; }).join('');
   h+=FR.map((f,i)=>`<span class="fp" data-f="${i}" style="background:${f.c}" title="${esc(f.n)}">${esc(f.n[0])}</span>`).join('')+`<div id="mtok">${esc(MEI)}</div>`;
@@ -574,7 +582,7 @@ function mPaint(){ const c=cur();
   $('#starTot').textContent=Object.values(stars).reduce((a,b)=>a+b,0); $('#starMax').textContent=NL*3; }
 /* kamera: vlečenje premika, kolešček poveča */
 const MW=()=>$('#cmap').clientWidth, MH=()=>$('#cmap').clientHeight;
-const mzMin=()=>Math.min(MW()/6400,(MH()-200)/3800)*1.05;
+const mzMin=()=>Math.min(MW()/6400,(MH()-240)/3800); // cel zemljevid med zgornjo vrstico in spodnjo ploščo
 function mApply(){ $('#cw').style.transform=`translate3d(${mc.x.toFixed(1)}px,${mc.y.toFixed(1)}px,0) scale(${mc.z.toFixed(4)})`; $('#cw').classList.toggle('far',mc.z<.36); }
 function mClamp(){ const ww=6400*mc.z, wh=3800*mc.z, m=180, vw=MW(), vh=MH();
   mc.x=ww+2*m<vw?(vw-ww)/2:clamp(mc.x,vw-ww-m,m); mc.y=wh+235<vh?85+(vh-235-wh)/2:clamp(mc.y,vh-wh-m-120,m+60); }
